@@ -98,6 +98,11 @@ export default {
 				return new Response(home.body, { status: 200, headers });
 			}
 		}
+		// Real static assets and prerendered pages (run_worker_first sends every
+		// request here first). Preserve the asset's own headers and cache rules.
+		const asset = await env.ASSETS.fetch(new URL(url.pathname + url.search, request.url));
+		if (asset.ok) return asset;
+
 		// The SPA shell — adapter-static's 200.html fallback (a neutral shell,
 		// unlike index.html, which is the prerendered home page). Served with a
 		// 200 so the client router can take over the requested URL.
