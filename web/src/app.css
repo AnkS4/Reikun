@@ -320,6 +320,7 @@ html {
 
 body {
 	margin: 0;
+	padding-top: var(--topbar-h); /* reserve room for the fixed top bar */
 	background: var(--bg);
 	color: var(--text);
 	line-height: 1.8;
@@ -410,42 +411,46 @@ ruby rt {
 	z-index: var(--z-brand-kanji);
 }
 
-/* Pinned brand chip: mirrors the control cluster's viewport-edge offset so
-   the whole top bar (brand left, chrome right) stays put while content scrolls. */
-.header-brand-chip {
+/* Fixed top bar — same shape as Lite's: full-width, opaque, logo left and
+   chrome right. Both children stay in its flow so they can never drift into
+   the centered content column. */
+.top-bar {
 	position: fixed;
-	top: 0.6rem;
-	left: 0.85rem;
-	margin-left: -8px;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: var(--topbar-h);
 	z-index: var(--z-header);
 	display: flex;
 	align-items: center;
-	font-size: var(--fs-md);
+	justify-content: space-between;
+	padding: 0 0.85rem;
+	background: var(--bg);
+}
+
+.header-brand-chip {
+	display: flex;
+	align-items: center;
 }
 
 .header-brand-chip .brand-icon {
-	width: 1.1rem;
-	height: 1.1rem;
+	width: 1.7rem;
+	height: 1.7rem;
 }
 
-.header-bar.compact .title-heading {
-	/* The fixed chip is the visible brand on inner pages; keep the heading's
-	   box for layout/a11y without painting a duplicate wordmark. */
-	visibility: hidden;
+.header-bar.compact {
+	/* The fixed top bar replaces the compact brand row entirely — no spacer
+	   between the bar and the page content. */
+	display: none;
 }
 
-/* Floating control cluster — bare ghost icons at the viewport edge,
-   decoupled from the centered column. The negative right margin keeps the
-   icons visually flush, but -15px pushed the border box ~1.4px past the
-   viewport — enough for Firefox's :focus-visible outline (which Chrome
-   doesn't paint on click) to clip. -8px leaves ~5.6px of clearance. */
+/* Chrome cluster in the fixed top bar — bare ghost icons at the right edge.
+   The negative right margin keeps them visually flush, but -15px pushed the
+   border box ~1.4px past the viewport — enough for Firefox's :focus-visible
+   outline (which Chrome doesn't paint on click) to clip. -8px leaves ~5.6px. */
 .header-controls {
 	--header-control-size: 2rem;
-	position: fixed;
-	top: 0.6rem;
-	right: 0.85rem;
 	margin-right: -8px;
-	z-index: var(--z-header);
 	display: flex;
 	align-items: center;
 	gap: 0.15rem;

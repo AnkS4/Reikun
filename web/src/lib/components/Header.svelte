@@ -116,24 +116,24 @@
 	}
 </script>
 
-<!-- Compact brand chip pinned to the viewport corner on every page, exactly
-     opposite the fixed chrome panel. The large home hero stays in flow. -->
-<div class="header-brand-chip">
-	<a class="title-home" href="/" title={isHome ? undefined : t('backToSearch')}>
-		<img src={emblemSrc()} alt="" class="brand-icon" aria-hidden="true" />
-		<span class="brand-wordmark" lang="en">{BRAND_SHORT}</span>
-		{#if pack === 'es'}<span class="alpha-tag" title="Initial release — the dictionary is still growing">ALPHA</span>{/if}
-	</a>
-</div>
+<!-- Fixed top bar, mirroring Lite: logo at the left edge, chrome at the right.
+     The large home hero stays in flow below it. -->
+<div class="top-bar">
+	<div class="header-brand-chip">
+		<a class="title-home" href="/" title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
+			<img src={emblemSrc()} alt="" class="brand-icon" aria-hidden="true" />
+		</a>
+	</div>
 
-<div class="header-controls">
-	<!-- The collapse/expand control is always present; no scroll thresholds. -->
-	<details class="header-more">
-		<summary class="btn tertiary" title={t('moreControls')} aria-label={t('moreControls')}>
-			<Icon name="expand-more" size={16} />
-		</summary>
-		<div class="header-actions">{@render controls()}</div>
-	</details>
+	<div class="header-controls">
+		<!-- Expanded by default; the chevron always stays visible to collapse it. -->
+		<details class="header-more" open>
+			<summary class="btn tertiary" title={t('moreControls')} aria-label={t('moreControls')}>
+				<Icon name="expand-more" size={16} />
+			</summary>
+			<div class="header-actions">{@render controls()}</div>
+		</details>
+	</div>
 </div>
 
 {#snippet controls()}
