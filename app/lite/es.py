@@ -121,6 +121,7 @@ def _render_page(request: Request, title: str, body: str, *, hero: bool = False)
         header_markup=_header(hero=True, lang=lang) if hero else "",
         brand_markup=_header(hero=False, lang=lang),
         footer_markup=_FOOTER,
+        canonical=request.url.path.removeprefix("/es"),
         description=description,
         status_pack="es",
         pack="es",
@@ -376,6 +377,7 @@ def es_lite_about(request: Request) -> HTMLResponse:
         request,
         brand_markup=_header(hero=False, lang=lang),
         footer_markup=_FOOTER,
+        canonical=request.url.path.removeprefix("/es"),
     )
 
 

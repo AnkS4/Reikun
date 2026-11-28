@@ -140,7 +140,7 @@ router = APIRouter(tags=["lite"], include_in_schema=False, route_class=_LiteRout
 _search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
 
 _CACHE_STATIC = "public, max-age=86400, stale-while-revalidate=604800"
-_CANONICAL_BASE = "https://reikun.app"
+_CANONICAL_BASE = "https://www.reikun.app"
 
 _BRAND_SUBTEXT = "Semantic Japanese Dictionary & Reading Assistant"
 _EXAMPLES = [
@@ -682,9 +682,10 @@ def _page(
     status_pack: str = "ja",
     pack: str = "ja",
 ) -> HTMLResponse:
+    canonical_href = f'{_CANONICAL_BASE}{"/es" if pack == "es" else ""}{esc(canonical)}' if canonical else ""
     head_extras = (
         f'<meta name="description" content="{esc(description or _t(lang, "lite_tagline"))}">\n'
-        + (f'<link rel="canonical" href="{_CANONICAL_BASE}{esc(canonical)}">\n' if canonical else "")
+        + (f'<link rel="canonical" href="{canonical_href}">\n' if canonical else "")
         + ('<meta name="robots" content="noindex">\n' if noindex else "")
     )
     document = f"""<!doctype html>
@@ -2180,6 +2181,7 @@ def lite_about(
     header_markup: str | None = None,
     brand_markup: str | None = None,
     footer_markup: str | None = None,
+    canonical: str = "/lite/about",
 ) -> HTMLResponse:
     # One About document for both editions/variants: the same structure, with
     # the data-source and feature paragraphs swapped for the active pack.
@@ -2280,12 +2282,12 @@ def lite_about(
         controls=_controls(request),
         theme=_read_theme(request),
         lang=lang,
-        canonical="/lite/about",
         status_pack="es" if es_pack else "ja",
         pack="es" if es_pack else "ja",
         header_markup=header_markup,
         brand_markup=brand_markup,
         footer_markup=footer_markup,
+        canonical=canonical,
     )
 
 

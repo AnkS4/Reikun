@@ -65,6 +65,8 @@ export default {
 				// which exist only at /lite/* on the canonical host.
 				const p = url.pathname;
 				const shared =
+					p === "/api" ||
+					p.startsWith("/api/") ||
 					p === "/lite/theme" ||
 					p === "/lite/lang" ||
 					p === "/lite/recent/clear" ||

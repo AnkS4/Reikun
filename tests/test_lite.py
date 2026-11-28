@@ -1078,3 +1078,10 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     assert "Wiktionary" in page.text and "Tatoeba" in page.text
     assert "JMdict" not in page.text and "KanjiVG" not in page.text
     assert "ALPHA" in page.text  # Spanish chrome, not the generic Japanese header
+
+
+def test_lite_canonicals_use_the_canonical_host_and_edition_prefix() -> None:
+    ja = client.get("/lite/about").text
+    assert '<link rel="canonical" href="https://www.reikun.app/lite/about">' in ja
+    es = client.get("/es/lite/about", headers={"x-reikun-language-pack": "es"}).text
+    assert '<link rel="canonical" href="https://www.reikun.app/es/lite/about">' in es
