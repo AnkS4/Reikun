@@ -95,6 +95,11 @@
 	const heading = $derived(
 		exactMatch || !fetchedRows ? word || t('conjugations') : fetchedHeadword
 	);
+	// With no ?word=, `heading` falls back to the "Conjugations" label — don't
+	// render "Conjugations conjugations" in the page title.
+	const pageTitle = $derived(
+		heading === t('conjugations') ? t('conjugations') : t('conjPageTitle', { word: heading })
+	);
 	// The ?reading= param describes the requested form — meaningless next to a
 	// different entry's headword, so it only shows while that entry is exact.
 	const displayReading = $derived(
@@ -103,7 +108,7 @@
 </script>
 
 <svelte:head>
-	<title>{t('conjPageTitle', { word: heading })} — Reikun</title>
+	<title>{pageTitle} — Reikun</title>
 </svelte:head>
 
 <Header />
