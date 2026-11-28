@@ -139,7 +139,8 @@ def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es") 
 
 def _origin_links(origins: list[str], lang: str) -> str:
     return " ".join(
-        f'<a class="pill" href="/lite/etymology?lang={quote(origin, safe="")}" lang="es">{esc(origin)}</a>'
+        f'<a class="pill" rel="nofollow" href="/lite/etymology?lang={quote(origin, safe="")}" '
+        f'lang="es">{esc(origin)}</a>'
         for origin in origins
     )
 
@@ -181,6 +182,11 @@ def _result_card(result: dict, lang: str = "es") -> str:
             f'<span class="conj-count">{len(forms)}</span> →</a></p>'
         )
     ipa_html = f'<span class="es-ipa" lang="es">{esc(ipa)}</span>' if ipa else ""
+    audio_url = result.get("audio_url")
+    audio_html = (
+        f'<audio class="es-audio" controls preload="none" src="{esc(audio_url)}" '
+        f'aria-label="{esc(_t(lang, "esAudio"))}"></audio>'
+    ) if isinstance(audio_url, str) and audio_url.startswith("https://") else ""
     examples_html = ""
     if examples := result.get("examples_es") or []:
         rows = []
@@ -204,7 +210,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
             )
     return (
         '<article class="result-card"><div class="result-head">'
-        f'<span class="headword es-headword" lang="es">{esc(reading)}</span>{ipa_html}{badges}</div>'
+        f'<span class="headword es-headword" lang="es">{esc(reading)}</span>{ipa_html}{audio_html}{badges}</div>'
         f'{english}{spanish}{examples_html}{conjugations}'
         + (
             f'<section class="es-lite-etymology"><p class="es-defs-label">'
@@ -220,7 +226,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
 def es_lite_home(request: Request) -> HTMLResponse:
     lang = _controls_lang(request)
     chips = "".join(
-        f'<a class="pill" href="/lite/search?q={quote(query, safe="")}">'
+        f'<a class="pill" rel="nofollow" href="/lite/search?q={quote(query, safe="")}">'
         f'<span lang="{example_lang}">{esc(query)}</span></a>'
         for query, example_lang in _EXAMPLES
     )
@@ -289,7 +295,7 @@ def es_lite_history(request: Request) -> HTMLResponse:
     if recent:
         # Plain pills, matching the Spanish Lite home's pinned searches.
         items = "".join(
-            f'<a class="pill" href="/lite/search?q={quote(query, safe="")}">{esc(query)}</a>'
+            f'<a class="pill" rel="nofollow" href="/lite/search?q={quote(query, safe="")}">{esc(query)}</a>'
             for query in recent
         )
         label = esc(_t(lang, "recentSearches"))

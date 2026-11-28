@@ -57,3 +57,17 @@ def test_es_families_endpoint_serves_the_built_index() -> None:
     assert len(families) > 20
     assert all(family["word"] and len(family["members"]) >= 4 for family in families)
     assert all(member["word"] for family in families for member in family["members"])
+
+
+def test_frequency_bands_are_five_fixed_cutoffs_then_six() -> None:
+    from scripts.build_chunks_es import assign_freq_bands
+
+    chunks = [{"freq_band": 0} for _ in range(11_002)]
+    assign_freq_bands(chunks)
+    bands = [c["freq_band"] for c in chunks]
+    assert bands[:1] == [1] * 1
+    assert bands[1_000:2_000] == [2] * 1_000
+    assert bands[2_000:4_000] == [3] * 2_000
+    assert bands[4_000:7_000] == [4] * 3_000
+    assert bands[7_000:11_000] == [5] * 4_000
+    assert bands[11_000:] == [6] * 2

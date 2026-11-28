@@ -136,7 +136,16 @@ def _chunk(entry: dict) -> dict:
                 all_glosses.append(g)
     meanings = all_glosses[:6]
     text = f"{word}: {'; '.join(meanings)}"
-    ipa = next((s.get("ipa") for s in (entry.get("sounds") or []) if s.get("ipa")), None)
+    sounds = entry.get("sounds") or []
+    ipa = next((s.get("ipa") for s in sounds if s.get("ipa")), None)
+    # Wikimedia-hosted pronunciation (hotlinked, no local audio cache). Prefer
+    # mp3, then ogg/wav — all reachable by browsers without extra storage.
+    audio_url = next(
+        (url for sound in sounds for url in (
+            sound.get("mp3_url"), sound.get("ogg_url"), sound.get("wav_url")
+        ) if isinstance(url, str) and url.startswith("https://")),
+        None,
+    )
     chunk = {
         "id": _stable_id(word, pos),
         "kanji_form": None,
@@ -156,6 +165,7 @@ def _chunk(entry: dict) -> dict:
         "senses": sense_rows[:12],
         "pos": pos,
         "ipa": ipa,
+        **({"audio_url": audio_url} if audio_url else {}),
     }
 
     etymology = list(dict.fromkeys(t.strip() for t in entry.get("etymology_texts", []) if t.strip()))
@@ -257,6 +267,19 @@ def _merge_en(chunk: dict, en_entry: dict | None) -> None:
             chunk["inflected_forms"] = combined
 
 
+def assign_freq_bands(chunks: list[dict]) -> None:
+    """Add a frequency-derived rank band 1-6 (proxy, not a CEFR label).
+
+    Cumulative cutoffs mirror common learner-list sizes: 1k / 2k / 4k / 7k /
+    11k words, then band 6. Chunks must already be sorted by descending
+    `wf_score`; the field is for filtering/display only, never a licensed
+    CEFR classification.
+    """
+    cutoffs = (1_000, 2_000, 4_000, 7_000, 11_000)
+    for rank, chunk in enumerate(chunks, start=1):
+        chunk["freq_band"] = next((i for i, cutoff in enumerate(cutoffs, start=1) if rank <= cutoff), 6)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Build Spanish chunks from the wiktextract self-run.")
@@ -304,6 +327,7 @@ def main() -> None:
         log.warning("Tatoeba examples skipped: %s", exc)
 
     chunks.sort(key=lambda c: (-c["wf_score"], c["reading"]))
+    assign_freq_bands(chunks)
     if args.limit:
         chunks = chunks[: args.limit]
 

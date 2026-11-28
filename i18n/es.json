@@ -312,5 +312,6 @@
 	"esTatoebaSentence": "Frase de Tatoeba #{id}",
 	"esTatoebaTranslation": "traducción #{id}",
 	"esTatoebaBy": "de {author}",
-	"es_lite_tatoeba": "Frases de Tatoeba:"
+	"es_lite_tatoeba": "Frases de Tatoeba:",
+	"esAudio": "Escuchar la pronunciación"
 }

@@ -22,6 +22,10 @@
 			<!-- Pronunciation — the es pack's furigana slot; muted mono badge -->
 			<span class="es-ipa" lang="es">{result.ipa}</span>
 		{/if}
+		{#if result.audioUrl}
+			<!-- Wikimedia-hosted pronunciation; hotlinked, no local audio cache. -->
+			<audio class="es-audio" controls preload="none" src={result.audioUrl} aria-label={t('esAudio')}></audio>
+		{/if}
 		{#each result.pos as pos (pos)}
 			<span class="badge pos">{esPosLabel(pos)}</span>
 		{/each}
@@ -93,6 +97,12 @@
 		background: var(--surface-soft);
 		border-radius: var(--radius-pill);
 		padding: 0.18rem 0.6rem;
+	}
+
+	.es-audio {
+		height: 1.75rem;
+		max-width: 12rem;
+		vertical-align: middle;
 	}
 
 	/* EN / ES labeled blocks. */

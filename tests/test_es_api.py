@@ -47,6 +47,8 @@ def test_es_search_returns_lemma_shape(monkeypatch):
         definitions_es=["Edificación destinada a vivienda."],
         etymology_es=["Del latín casa."],
         origin_languages=["latín"],
+        audio_url="https://upload.wikimedia.org/es/casa.mp3",
+        freq_band=2,
     )
     calls = _fake_query(monkeypatch, [
         casa,
@@ -60,6 +62,8 @@ def test_es_search_returns_lemma_shape(monkeypatch):
     assert body["results"][0]["definitions_es"] == ["Edificación destinada a vivienda."]
     assert body["results"][0]["etymology_es"] == ["Del latín casa."]
     assert body["results"][0]["origin_languages"] == ["latín"]
+    assert body["results"][0]["audio_url"] == "https://upload.wikimedia.org/es/casa.mp3"
+    assert body["results"][0]["freq_band"] == 2
     assert body["results"][1]["etymology_es"] == []
     # POS lives per-sense (the schema's canonical place — the old entry-level
     # pos union was deliberately removed); the es pack fills it the same way.

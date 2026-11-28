@@ -2376,6 +2376,28 @@
             ],
             "title": "Ipa"
           },
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Url"
+          },
+          "freq_band": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freq Band"
+          },
           "definitions_es": {
             "items": {
               "type": "string"

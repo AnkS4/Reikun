@@ -488,8 +488,8 @@ def _theme_toggle(theme: str, next_url: str, lang: str) -> str:
     if theme == "system":
         href_light = f"/lite/theme?v=light&next={quote(next_url, safe='')}"
         href_dark = f"/lite/theme?v=dark&next={quote(next_url, safe='')}"
-        sun = f'<a class="icon-link to-light" href="{href_light}" title="{esc(light_label)}"'
-        moon = f'<a class="icon-link to-dark" href="{href_dark}" title="{esc(dark_label)}"'
+        sun = f'<a class="icon-link to-light" rel="nofollow" href="{href_light}" title="{esc(light_label)}"'
+        moon = f'<a class="icon-link to-dark" rel="nofollow" href="{href_dark}" title="{esc(dark_label)}"'
         return (
             '<span class="theme-toggle">'
             f'{sun} aria-label="{esc(light_label)}">{_icon("sun")}</a>'
@@ -500,7 +500,10 @@ def _theme_toggle(theme: str, next_url: str, lang: str) -> str:
     href = f"/lite/theme?v={other}&next={quote(next_url, safe='')}"
     label = dark_label if other == "dark" else light_label
     glyph = "moon" if other == "dark" else "sun"
-    return f'<a class="icon-link" href="{href}" title="{esc(label)}" aria-label="{esc(label)}">{_icon(glyph)}</a>'
+    return (
+        f'<a class="icon-link" rel="nofollow" href="{href}" '
+        f'title="{esc(label)}" aria-label="{esc(label)}">{_icon(glyph)}</a>'
+    )
 
 
 def _lang_toggle(lang: str, next_url: str) -> str:
@@ -515,7 +518,7 @@ def _lang_toggle(lang: str, next_url: str) -> str:
         href = f"/lite/lang?v={code}&next={quote(next_url, safe='')}"
         current = ' aria-current="true"' if code == lang else ""
         items.append(
-            f'<li><a href="{href}" lang="{code}"{current}>{esc(name)}</a></li>'
+            f'<li><a href="{href}" rel="nofollow" lang="{code}"{current}>{esc(name)}</a></li>'
         )
     label = _t(lang, "languageTitle")
     return (
@@ -771,7 +774,7 @@ def _search_form(
     toggle_title = _t(lang, "furiganaShown" if furi else "furiganaHidden")
     toggle = f"/lite/furigana?next={quote(next_url, safe='')}"
     kana_link = (
-        f'<a class="btn furi{" off" if not furi else ""}" href="{toggle}"'
+        f'<a class="btn furi{" off" if not furi else ""}" rel="nofollow" href="{toggle}"'
         f' title="{esc(toggle_title)}">{esc(_t(lang, "lite_furiganaLabel"))}</a>'
     )
     search_btn = esc(_t(lang, "search"))
@@ -809,7 +812,8 @@ def lite_home(request: Request) -> HTMLResponse:
     )
     label = f'<p class="pills-label">{esc(_t(lang, "exampleSearches"))}</p>'
     pills = "".join(
-        f'<a class="pill" href="{_href("/lite/search", q=entry)}">{esc(entry)}</a>' for entry in _EXAMPLES
+        f'<a class="pill" rel="nofollow" href="{_href("/lite/search", q=entry)}">'
+        f'{esc(entry)}</a>' for entry in _EXAMPLES
     )
 
     # Browse tiles — same four destinations as the SPA homepage grid, drawn
@@ -987,7 +991,8 @@ def lite_history(request: Request) -> HTMLResponse:
     if recent:
         # Plain pills, same as the pinned searches below the Lite search box.
         items = "".join(
-            f'<a class="pill" href="{_href("/lite/search", q=query)}">{esc(query)}</a>' for query in recent
+            f'<a class="pill" rel="nofollow" href="{_href("/lite/search", q=query)}">'
+            f'{esc(query)}</a>' for query in recent
         )
         clear_url = _href("/lite/recent/clear", next="/lite/history")
         label = esc(_t(lang, "recentSearches"))

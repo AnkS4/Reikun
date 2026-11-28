@@ -414,6 +414,10 @@ class SearchResult(BaseModel):
     # Pronunciation (IPA) — the es pack's furigana slot (alphabetic language);
     # JMdict entries carry none.
     ipa: str | None = None
+    # es pack: Wikimedia-hosted pronunciation audio (hotlinked, optional).
+    audio_url: str | None = None
+    # es pack: frequency-derived rank band 1-6 (proxy, not a CEFR label).
+    freq_band: int | None = None
     # Native-Spanish definitions (es pack) — the display glosses beneath the
     # English `meanings`; JMdict entries carry none.
     definitions_es: list[str] = []

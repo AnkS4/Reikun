@@ -95,6 +95,9 @@ export default defineConfig(({ mode }) => {
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'font-src': ['self'],
+					// Spanish pronunciation audio is hotlinked from Wikimedia
+					// Commons (no local audio cache).
+					'media-src': ['self', 'https://upload.wikimedia.org'],
 					'connect-src': connectSrc,
 					'object-src': ['none'],
 					'base-uri': ['none'],

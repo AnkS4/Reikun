@@ -1001,6 +1001,10 @@ export interface components {
             lsource: components["schemas"]["EtymologySource"][];
             /** Ipa */
             ipa?: string | null;
+            /** Audio Url */
+            audio_url?: string | null;
+            /** Freq Band */
+            freq_band?: number | null;
             /**
              * Definitions Es
              * @default []

@@ -312,5 +312,6 @@
 	"esTatoebaSentence": "Tatoeba の例文 #{id}",
 	"esTatoebaTranslation": "翻訳 #{id}",
 	"esTatoebaBy": "投稿者: {author}",
-	"es_lite_tatoeba": "Tatoeba の例文:"
+	"es_lite_tatoeba": "Tatoeba の例文:",
+	"esAudio": "発音を聞く"
 }

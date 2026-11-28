@@ -150,6 +150,9 @@ def _es_hit_to_dict(hit, score: float | None = None) -> dict:
     result["definitions_es"] = result["meanings"] if definitions is None else definitions
     for field in ("etymology_es", _ORIGIN_FIELD, "examples_es"):
         result[field] = payload.get(field) or []
+    # Display-only extras from the es pack (both absent on ja entries).
+    result["audio_url"] = payload.get("audio_url")
+    result["freq_band"] = payload.get("freq_band")
     return result
 
 

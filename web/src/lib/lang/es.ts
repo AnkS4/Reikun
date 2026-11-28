@@ -39,6 +39,10 @@ export interface EsResult {
 	reading: string;
 	/** IPA transcription, when the extract ships one. */
 	ipa: string | null;
+	/** Wikimedia-hosted pronunciation audio, when the extract ships one. */
+	audioUrl: string | null;
+	/** Frequency-derived band 1–6 (a proxy, not a CEFR label). */
+	freqBand: number | null;
 	/** English glosses — the primary display. */
 	meanings: string[];
 	/** Native Spanish definitions — the secondary display. */
@@ -137,6 +141,8 @@ export function shapeEs(r: ApiResult): EsResult {
 	return {
 		reading: r.reading,
 		ipa: r.ipa ?? null,
+		audioUrl: r.audio_url ?? null,
+		freqBand: r.freq_band ?? null,
 		meanings: nativeOnly ? [] : meanings,
 		definitionsEs,
 		pos: [...new Set((r.senses ?? []).flatMap((sense) => sense.pos ?? []))],

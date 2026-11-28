@@ -312,5 +312,6 @@
 	"esTatoebaSentence": "Tatoeba sentence #{id}",
 	"esTatoebaTranslation": "translation #{id}",
 	"esTatoebaBy": "by {author}",
-	"es_lite_tatoeba": "Sentences from Tatoeba:"
+	"es_lite_tatoeba": "Sentences from Tatoeba:",
+	"esAudio": "Listen to pronunciation"
 }

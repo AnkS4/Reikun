@@ -312,5 +312,6 @@
 	"esTatoebaSentence": "Tatoeba वाक्य #{id}",
 	"esTatoebaTranslation": "अनुवाद #{id}",
 	"esTatoebaBy": "लेखक: {author}",
-	"es_lite_tatoeba": "Tatoeba वाक्य:"
+	"es_lite_tatoeba": "Tatoeba वाक्य:",
+	"esAudio": "उच्चारण सुनें"
 }

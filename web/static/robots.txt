@@ -1,5 +1,21 @@
 User-agent: *
 Allow: /
+# Lite's preference toggles and query-driven result pages aren't content:
+# crawlers following these links generated ~95k Cloud Run requests/day.
+Disallow: /lite/theme
+Disallow: /lite/lang
+Disallow: /lite/furigana
+Disallow: /lite/recent/clear
+Disallow: /lite/kanji/random
+Disallow: /lite/search
+
+# Heavy AI/SEO crawlers observed traversing those links in production logs
+# (Claude-SearchBot, meta-webindexer, MJ12bot). Training agents stay blocked
+# below; these are blocked at the edge as well via a Cloudflare WAF rule.
+User-agent: Claude-SearchBot
+User-agent: meta-webindexer
+User-agent: MJ12bot
+Disallow: /
 
 # AI training opt-out — edge-enforced by Cloudflare too; listed here as the
 # declared robots.txt intent. Answer/search agents (ChatGPT-User,

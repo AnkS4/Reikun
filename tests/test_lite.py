@@ -439,7 +439,7 @@ def test_recent_cookie_is_only_displayed_on_the_private_history_page() -> None:
         history = client.get("/lite/history")
         assert history.headers["cache-control"] == "no-store"
         assert 'name="robots" content="noindex"' in history.text
-        assert f'class="pill" href="/lite/search?q={quote("走る")}">走る</a>' in history.text
+        assert f'class="pill" rel="nofollow" href="/lite/search?q={quote("走る")}">走る</a>' in history.text
     finally:
         client.cookies.clear()
 

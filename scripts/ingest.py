@@ -192,8 +192,9 @@ def _payload(chunk: dict, sig: str) -> dict:
             for field in ("etymology_es", "origin_languages", "examples_es")
             if chunk.get(field)
         },
-        # Pronunciation (IPA) — display-only, no index.
+        # Pronunciation (IPA) and optional Wikimedia audio URL — display-only.
         "ipa": chunk.get("ipa"),
+        "audio_url": chunk.get("audio_url"),
         "text": chunk["text"],
         # All variant forms — keyword-indexed for exact match on alternates.
         "kanji_forms": chunk.get("kanji_forms", []),
@@ -418,6 +419,16 @@ def run(
     upload, and recover on the Cloud cluster — the cloud then never runs its
     own (hours-long) index build. Same drift checks apply, so anything
     unverified is embedded locally before the snapshot is taken."""
+    # Guard against the most dangerous operator error: --lang es with the
+    # default Japanese collection would delete 219k JMdict points as "stale".
+    if lang == "es" and "es" not in COLLECTION.lower():
+        raise ValueError(
+            f"--lang es needs QDRANT_COLLECTION=es_words, got {COLLECTION!r}"
+        )
+    if lang == "ja" and "es" in COLLECTION.lower():
+        raise ValueError(
+            f"--lang ja needs QDRANT_COLLECTION=jmdict_chunks, got {COLLECTION!r}"
+        )
     chunks = load_chunks(common_only, limit, freq_band_max, lang=lang)
     chunks_path = proc_dir(lang) / "chunks.json"
     log.info("Loaded %s chunks from %s", f"{len(chunks):,}", chunks_path.name)
