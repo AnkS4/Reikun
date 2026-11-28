@@ -957,6 +957,7 @@ def lite_theme(request: Request, v: str = "", next: str = "") -> Response:
             max_age=_COOKIE_MAX_AGE, samesite="lax", secure=_secure_cookie(request),
             domain=_shared_cookie_domain(request),
         )
+        _clear_legacy_host_cookie(response, _THEME_COOKIE, request)
     return response
 
 
@@ -972,6 +973,7 @@ def lite_lang(request: Request, v: str = "", next: str = "") -> Response:
             max_age=_COOKIE_MAX_AGE, samesite="lax", secure=_secure_cookie(request),
             domain=_shared_cookie_domain(request),
         )
+        _clear_legacy_host_cookie(response, _LANG_COOKIE, request)
     return response
 
 
@@ -1027,6 +1029,18 @@ def _shared_cookie_domain(request: Request) -> str | None:
     # callers and local dev.
     host = (request.headers.get("x-reikun-host") or request.headers.get("host", "")).split(":", 1)[0].lower()
     return "reikun.app" if host == "reikun.app" or host.endswith(".reikun.app") else None
+
+
+def _clear_legacy_host_cookie(response: Response, name: str, request: Request) -> None:
+    """Drop the pre-Domain, host-only copy of a shared preference cookie.
+
+    A Domain-scoped Set-Cookie cannot overwrite a host-only cookie — the
+    browser keeps both — so a stale value from an older visit would still be
+    sent back and could shadow the newer shared choice when Lite reads it.
+    Deletion is scoped to the current host, leaving the Domain cookie intact.
+    """
+    if _shared_cookie_domain(request):
+        response.delete_cookie(name, path="/", samesite="lax")
 
 
 def _int(value: str, default: int) -> int:

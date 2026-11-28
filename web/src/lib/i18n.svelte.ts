@@ -13,6 +13,7 @@
  */
 import { browser } from '$app/env';
 import { safeStorage } from './storage.ts';
+import { sharedCookieWrites } from './shared-cookie.ts';
 import en from '../../../i18n/en.json';
 import es from '../../../i18n/es.json';
 import hi from '../../../i18n/hi.json';
@@ -50,7 +51,6 @@ const KEY = 'reikun-locale';
  * cookie is authoritative in both directions, like the furigana preference.
  */
 const SHARED_COOKIE = 'lite_lang';
-const COOKIE_AGE = 2_592_000; // 30 days — same as lite's _COOKIE_MAX_AGE
 
 function readSharedCookie(): Locale | null {
 	if (!browser) return null;
@@ -60,11 +60,10 @@ function readSharedCookie(): Locale | null {
 
 function syncSharedCookie(next: Locale): void {
 	if (!browser) return;
-	// Parent-domain cookie: a language picked in any of the four variants
-	// (full/Lite × Japanese/Spanish) follows the visitor to the other three.
-	const host = location.hostname.toLowerCase();
-	const domain = host === 'reikun.app' || host.endsWith('.reikun.app') ? '; domain=reikun.app' : '';
-	document.cookie = `${SHARED_COOKIE}=${next}; path=/; max-age=${COOKIE_AGE}; samesite=lax${domain}`;
+	// A language picked in any of the four variants (full/Lite × JA/ES)
+	// follows the visitor to the other three; the helper also clears the
+	// pre-Domain, host-only copy left by older builds.
+	for (const cookie of sharedCookieWrites(SHARED_COOKIE, next, location.hostname)) document.cookie = cookie;
 }
 
 export type MessageKey = keyof typeof en;

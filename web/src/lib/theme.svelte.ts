@@ -9,6 +9,7 @@
  */
 import { browser } from '$app/env';
 import { safeStorage } from '#lib/storage.ts';
+import { sharedCookieWrites } from '#lib/shared-cookie.ts';
 
 export type ThemeChoice = 'system' | 'light' | 'dark' | 'oled';
 const KEY = 'reikun-theme';
@@ -21,7 +22,6 @@ const CHOICES: readonly ThemeChoice[] = ['system', 'light', 'dark', 'oled'];
 // A pinned light is shared as 'light'; dark and oled both share as 'dark'
 // (lite has a single dark = oled-black); system is shared as "no cookie".
 const SHARED_COOKIE = 'lite_theme';
-const COOKIE_AGE = 2_592_000; // 30 days — same as lite's _COOKIE_MAX_AGE
 
 function readSharedCookie(): 'light' | 'dark' | null {
 	if (!browser) return null;
@@ -32,16 +32,11 @@ function readSharedCookie(): 'light' | 'dark' | null {
 
 function syncSharedCookie(c: ThemeChoice): void {
 	if (!browser) return;
-	// A pinned choice is shared with the lite UI through the cookie; system
-	// removes it so lite falls back to its own system resolution. Domain=reikun.app
-	// makes it visible on both reikun.app and es.reikun.app (both variants);
-	// localhost stays host-only because browsers reject that domain there.
-	const host = location.hostname.toLowerCase();
-	const domain = host === 'reikun.app' || host.endsWith('.reikun.app') ? '; domain=reikun.app' : '';
-	const value = c === 'system' ? '' : c === 'light' ? 'light' : 'dark';
-	document.cookie =
-		(value === '' ? `${SHARED_COOKIE}=; path=/; max-age=0; samesite=lax` :
-			`${SHARED_COOKIE}=${value}; path=/; max-age=${COOKIE_AGE}; samesite=lax`) + domain;
+	// A pinned choice is shared with the lite UI; system removes it so lite
+	// falls back to its own system resolution. The shared-cookie helper also
+	// clears the pre-Domain, host-only copy that older builds left behind.
+	const value = c === 'system' ? null : c === 'light' ? 'light' : 'dark';
+	for (const cookie of sharedCookieWrites(SHARED_COOKIE, value, location.hostname)) document.cookie = cookie;
 }
 
 // Cached once at module load — avoids repeated matchMedia() calls in apply().

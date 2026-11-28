@@ -1009,13 +1009,24 @@ def test_theme_cookie_is_shared_across_editions_and_stays_local_offline() -> Non
     from app.api import app as api_app
 
     # The Worker states the browser host in x-reikun-host (it drops `host`).
+    def assert_shared_with_legacy_cleanup(response, name: str, value: str) -> None:
+        cookies = [c.lower() for c in response.headers.get_list("set-cookie")]
+        shared = next(c for c in cookies if "domain=reikun.app" in c)
+        assert f"{name}={value}" in shared
+        # Old builds wrote this cookie host-only; a Domain write cannot
+        # overwrite it, so the response must also delete the host-only copy.
+        assert any(
+            c.startswith(f"{name}=") and "max-age=0" in c and "domain=" not in c
+            for c in cookies
+        ), cookies
+
     for host in ("reikun.app", "es.reikun.app"):
         r = client.get(
             "/lite/theme", params={"v": "dark", "next": "/lite"},
             headers={"x-reikun-host": host}, follow_redirects=False,
         )
         assert r.status_code == 303
-        assert "domain=reikun.app" in r.headers["set-cookie"].lower()
+        assert_shared_with_legacy_cleanup(r, "lite_theme", "dark")
     # The interface-language cookie uses the same parent domain: picking a
     # language in any variant updates all four.
     for host in ("reikun.app", "es.reikun.app"):
@@ -1023,9 +1034,11 @@ def test_theme_cookie_is_shared_across_editions_and_stays_local_offline() -> Non
             "/lite/lang", params={"v": "hi", "next": "/lite"},
             headers={"x-reikun-host": host}, follow_redirects=False,
         )
-        assert "domain=reikun.app" in r.headers["set-cookie"].lower()
+        assert_shared_with_legacy_cleanup(r, "lite_lang", "hi")
     local = TestClient(api_app, base_url="http://localhost:8000")
     r = local.get("/lite/theme", params={"v": "dark", "next": "/lite"}, follow_redirects=False)
+    # No legacy cleanup locally: dev hosts never used a parent domain.
+    assert len(r.headers.get_list("set-cookie")) == 1
     assert "domain=" not in r.headers["set-cookie"].lower()
 
 
