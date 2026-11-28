@@ -66,7 +66,6 @@
 	"clear": "साफ़ करें",
 	"recentSearches": "हाल की खोजें",
 	"noRecentSearches": "अभी तक कोई खोज नहीं है।",
-	"moreControls": "और विकल्प",
 	"scrollTop": "शीर्ष पर स्क्रॉल करें",
 	"common": "सामान्य",
 	"copyAsTitle": "“शब्द【उच्चारण】— अर्थ” के रूप में कॉपी करें",
@@ -313,5 +312,7 @@
 	"esTatoebaTranslation": "अनुवाद #{id}",
 	"esTatoebaBy": "लेखक: {author}",
 	"es_lite_tatoeba": "Tatoeba वाक्य:",
-	"esAudio": "उच्चारण सुनें"
+	"esAudio": "उच्चारण सुनें",
+	"collapsePanel": "पैनल संकुचित करें",
+	"expandPanel": "पैनल विस्तृत करें"
 }

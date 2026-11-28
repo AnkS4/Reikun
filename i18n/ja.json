@@ -66,7 +66,6 @@
 	"clear": "クリア",
 	"recentSearches": "最近の検索",
 	"noRecentSearches": "検索履歴はまだありません。",
-	"moreControls": "その他の操作",
 	"scrollTop": "トップへ戻る",
 	"common": "常用",
 	"copyAsTitle": "「語【読み】— 意味」としてコピー",
@@ -313,5 +312,7 @@
 	"esTatoebaTranslation": "翻訳 #{id}",
 	"esTatoebaBy": "投稿者: {author}",
 	"es_lite_tatoeba": "Tatoeba の例文:",
-	"esAudio": "発音を聞く"
+	"esAudio": "発音を聞く",
+	"collapsePanel": "パネルを閉じる",
+	"expandPanel": "パネルを開く"
 }

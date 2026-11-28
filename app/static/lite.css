@@ -141,7 +141,7 @@ width:var(--control-size);height:var(--control-size);border-radius:999px;color:v
 .icon{display:inline-flex;align-items:center;justify-content:center;
 font:1.125rem/1 'reikun-icons',sans-serif}
 .controls .icon{width:1.125rem;height:1.125rem;flex:none}
-/* Sister edition: the other site's sun, matching the full UI's emblem pair. */
+/* Cross-edition emblem: the other edition's sun, matching the SPA. */
 .controls .edition-emblem{width:1.125rem;height:1.125rem;object-fit:contain;flex:none}
 :root[data-theme=dark] .edition-switch[data-edition=es] .edition-emblem{content:url('/icons/emblem-es-dark.svg')}
 :root[data-theme=dark] .edition-switch[data-edition=ja] .edition-emblem{content:url('/icons/emblem-dark.svg')}
@@ -580,11 +580,14 @@ form.search button[type=submit],form.search .btn{min-height:2.75rem}
    margins from nested lists/blocks. */
 .about :last-child{margin-bottom:0}
 
-/* Small screens: compact the pinned bar and search row (same token as SPA). */
+/* Small screens: compact bar and controls, with comfortable touch targets. */
 @media (max-width:63.99rem){
 :root{--topbar-h:3.25rem}
 .page-header{padding:0 .5rem}
 .page-header .brand-icon{width:1.3rem;height:1.3rem}
-.controls{--control-size:1.75rem;--controls-gap:.1rem}
+.controls{--control-size:2.25rem;--controls-gap:.1rem}
 form.search{padding:var(--space-1) 0}
 }
+/* Spanish hero badges stack compactly beside the wordmark: ALPHA over LITE. */
+.hero-title .header-tags{flex-direction:column;align-items:flex-end;gap:2px;margin-left:var(--space-1)}
+.hero-title .header-tags .tag{font-size:.62rem;line-height:1.2;padding:.05rem .35rem;letter-spacing:.04em}

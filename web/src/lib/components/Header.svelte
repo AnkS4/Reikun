@@ -13,6 +13,8 @@
 	import Icon from './Icon.svelte';
 
 	let { hero = false, home = false, tagline = '' }: { hero?: boolean; home?: boolean; tagline?: string } = $props();
+	// The chrome starts expanded; the summary toggles the whole panel.
+	let controlsOpen = $state(true);
 	const isHome = $derived(page.url.pathname === '/' || page.url.pathname === '/es');
 
 	// Derived from the pathname: both editions share one host (Spanish is /es/…).
@@ -130,8 +132,12 @@
 
 	<div class="header-controls">
 		<!-- Expanded by default; the chevron always stays visible to collapse it. -->
-		<details class="header-more" open>
-			<summary class="btn tertiary" title={t('moreControls')} aria-label={t('moreControls')}>
+		<details class="header-more" bind:open={controlsOpen}>
+			<summary
+				class="btn tertiary"
+				title={controlsOpen ? t('collapsePanel') : t('expandPanel')}
+				aria-label={controlsOpen ? t('collapsePanel') : t('expandPanel')}
+			>
 				<Icon name="expand-more" size={16} />
 			</summary>
 			<div class="header-actions">{@render controls()}</div>

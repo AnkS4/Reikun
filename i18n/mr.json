@@ -66,7 +66,6 @@
 	"clear": "साफ करा",
 	"recentSearches": "अलीकडील शोध",
 	"noRecentSearches": "अजून कोणताही शोध नाही.",
-	"moreControls": "आणखी पर्याय",
 	"scrollTop": "वर जा",
 	"common": "सामान्य",
 	"copyAsTitle": "“शब्द【उच्चार】— अर्थ” असे कॉपी करा",
@@ -313,5 +312,7 @@
 	"esTatoebaTranslation": "अनुवाद #{id}",
 	"esTatoebaBy": "लेखक: {author}",
 	"es_lite_tatoeba": "Tatoeba वाक्ये:",
-	"esAudio": "उच्चारण ऐका"
+	"esAudio": "उच्चारण ऐका",
+	"collapsePanel": "पॅनेल संकुचित करा",
+	"expandPanel": "पॅनेल विस्तृत करा"
 }

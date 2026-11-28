@@ -66,7 +66,6 @@
 	"clear": "Clear",
 	"recentSearches": "Recent searches",
 	"noRecentSearches": "No recent searches yet.",
-	"moreControls": "More controls",
 	"scrollTop": "Scroll to top",
 	"common": "common",
 	"copyAsTitle": "Copy as “word【reading】— meaning”",
@@ -313,5 +312,7 @@
 	"esTatoebaTranslation": "translation #{id}",
 	"esTatoebaBy": "by {author}",
 	"es_lite_tatoeba": "Sentences from Tatoeba:",
-	"esAudio": "Listen to pronunciation"
+	"esAudio": "Listen to pronunciation",
+	"collapsePanel": "Collapse panel",
+	"expandPanel": "Expand panel"
 }

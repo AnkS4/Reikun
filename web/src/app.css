@@ -659,14 +659,15 @@ ruby rt {
 .header-more {
 	position: relative;
 	min-height: var(--header-control-size);
-	padding-right: var(--header-control-size);
+	/* 4px inset keeps the summary's box-shadow inside the viewport edge. */
+	padding-right: calc(var(--header-control-size) + 4px);
 	border-radius: var(--radius-pill);
 }
 
 .header-more > summary {
 	position: absolute;
 	top: 0;
-	right: 0;
+	right: 4px;
 	list-style: none;
 	cursor: pointer;
 }
@@ -820,7 +821,8 @@ ruby rt {
 	/* Pin below the fixed top bar, not underneath it. */
 	top: var(--topbar-h);
 	padding: var(--space-3) 0;
-	background: var(--bg);
+	background: color-mix(in srgb, var(--bg) 82%, transparent);
+	backdrop-filter: blur(8px);
 	/* Hovered cards raise to --z-card (60) to avoid clipping their tooltips;
 	   the sticky search row must paint above them, or they cover its input
 	   while scrolling. Brand tooltip (100) and top bar (200) stay higher. */
@@ -4194,9 +4196,8 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	margin-bottom: 0;
 }
 
-/* Small screens: keep the two corner controls pinned, but compact the bar so
-   it doesn't dominate a narrow viewport. The 3D search buttons keep their
-   normal treatment — only vertical padding is reduced. */
+/* Small screens: compact the bar and its controls (touch targets stay
+   comfortably clickable), while the bar itself remains pinned. */
 @media (max-width: 63.99rem) {
 	:root {
 		--topbar-h: 3.25rem;
@@ -4212,11 +4213,45 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	}
 
 	.header-controls {
-		--header-control-size: 1.75rem;
+		--header-control-size: 2.25rem;
 		gap: 0.1rem;
 	}
 
 	.search-row {
 		padding: var(--space-1) 0;
+	}
+}
+
+/* Large screens: the wrapper is just layout — the brand chip and chrome are
+   pinned independently to the viewport corners. Only the search row is
+   sticky, so there is no opaque fixed bar across the content. */
+@media (min-width: 64rem) {
+	body {
+		padding-top: 0;
+	}
+
+	.top-bar {
+		position: static;
+		height: auto;
+		padding: 0;
+		background: transparent;
+	}
+
+	.header-brand-chip {
+		position: fixed;
+		top: 0.6rem;
+		left: 0.85rem;
+		margin-left: -8px;
+	}
+
+	.header-controls {
+		position: fixed;
+		top: 0.6rem;
+		right: 0.85rem;
+		margin-right: -2px;
+	}
+
+	.search-row {
+		top: 0;
 	}
 }

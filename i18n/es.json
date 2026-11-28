@@ -66,7 +66,6 @@
 	"clear": "Borrar",
 	"recentSearches": "Búsquedas recientes",
 	"noRecentSearches": "Aún no hay búsquedas recientes.",
-	"moreControls": "Más opciones",
 	"scrollTop": "Ir al inicio de la página",
 	"common": "Común",
 	"copyAsTitle": "Copiar como «palabra【pronunciación】— significado»",
@@ -313,5 +312,7 @@
 	"esTatoebaTranslation": "traducción #{id}",
 	"esTatoebaBy": "de {author}",
 	"es_lite_tatoeba": "Frases de Tatoeba:",
-	"esAudio": "Escuchar la pronunciación"
+	"esAudio": "Escuchar la pronunciación",
+	"collapsePanel": "Contraer panel",
+	"expandPanel": "Expandir panel"
 }
