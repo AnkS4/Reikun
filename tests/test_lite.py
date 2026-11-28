@@ -1045,10 +1045,11 @@ def test_lite_chips_share_the_same_wrapper_in_both_editions() -> None:
     assert ".header-tags{display:inline-flex;align-items:center;gap:var(--space-1);" in css
 
 
-def test_lite_explore_cards_sit_close_to_the_footer() -> None:
+def test_lite_footer_spacing_uses_the_global_token_everywhere() -> None:
     css = client.get("/lite/static/lite.css").text
-    assert "main:has(.browse-grid){flex-grow:0;padding-bottom:0}" in css
-    assert "main:has(.browse-grid) + footer{margin-top:var(--rule-gap)}" in css
+    assert "main{flex:0 0 auto;padding-bottom:var(--rule-gap)}" in css
+    assert "footer{margin-top:0;border-top:1px solid var(--border-soft);padding-top:var(--rule-gap);" in css
+    assert "main:has(" not in css
 
 
 def test_spanish_lite_explore_tiles_have_icons() -> None:

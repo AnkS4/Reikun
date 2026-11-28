@@ -347,13 +347,20 @@ a {
 }
 
 main {
-	flex: 1 0 auto;
+	/* Footer follows content on every page: one global --rule-gap of space
+	   above the rule, matched by the footer's own --rule-gap padding. */
+	flex: 0 0 auto;
 	width: 100%;
 	max-width: 50rem;
 	margin: 0 auto;
-	padding: 0 1.25rem var(--space-8);
+	padding: 0 1.25rem var(--rule-gap);
 	position: relative;
 	z-index: var(--z-inline);
+}
+
+/* Page-level bottom margins must not stack on top of --rule-gap. */
+main > :last-child {
+	margin-bottom: 0;
 }
 
 /* Wide screens: use the same 60rem column as the kanji-group page so the
@@ -2930,7 +2937,7 @@ a.kanji-tip {
 	   above and below the border comes from --rule-gap on both sides. */
 	flex-shrink: 0;
 	max-width: 50rem;
-	margin: var(--space-7) auto 0;
+	margin: 0 auto;
 	padding: var(--rule-gap) 1.25rem;
 	border-top: 1px solid var(--border-soft);
 }
@@ -3760,17 +3767,6 @@ button, a, input, summary {
 /* The Explore tiles are the last thing on either homepage: drop the usual
    page-bottom padding and footer gap there so the section doesn't float a
    full screen-height away from the rule. */
-main:has(.browse) {
-	/* Sticky-footer flex growth is what opens a huge void below the tiles on
-	   tall viewports; home pages let the footer follow the content instead. */
-	flex-grow: 0;
-	padding-bottom: 0;
-}
-
-main:has(.browse) + .footer {
-	margin-top: var(--rule-gap);
-}
-
 .browse-grid {
 	display: grid;
 	grid-template-columns: repeat(4, 1fr);

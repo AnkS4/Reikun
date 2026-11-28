@@ -53,7 +53,7 @@
 
 <style>
 	.history-page {
-		margin-block: var(--space-5);
+		margin-top: var(--section-gap);
 	}
 
 	.history-heading {
