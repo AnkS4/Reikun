@@ -266,7 +266,7 @@ def main() -> None:
     src = Path(SELF_RUN_PATH)
     if not src.exists():
         raise FileNotFoundError(
-            f"Missing: {src}\nRe-run the extraction: see local/research/sister-sites/spanish-sister-site-plan.md"
+            f"Missing: {src}\nRe-run the wiktextract extraction before building Spanish chunks."
         )
 
     t0 = time.time()

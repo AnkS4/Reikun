@@ -65,8 +65,9 @@ npm run gen:api && git diff --exit-code src/lib/openapi.d.ts
    fresh `## [Unreleased]` header.
 2. Bump `pyproject.toml`, `web/package.json` (+ `npm version --no-git-tag-version`
    for the lockfile), and regenerate `docs/api/openapi.json`.
-3. `gh release create vX.Y.Z --notes-file local/notes/releases/X.Y.Z.md`
+3. `gh release create vX.Y.Z` with the release notes copied from the
+   `[X.Y.Z]` section of CHANGELOG.md.
 4. `git push && gcloud run deploy reikun-api --source . --region europe-southwest1`
-   then `local/scripts/deploy/prune-revisions.sh` (the API redeploy is manual;
+   then prune the superseded revisions and images (the API redeploy is manual;
    the web app deploys itself on push via Cloudflare).
 

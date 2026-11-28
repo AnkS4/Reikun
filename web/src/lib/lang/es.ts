@@ -1,6 +1,6 @@
 /**
- * Spanish language pack — the web-side seam of the LanguagePack architecture
- * (local/research/sister-sites/spanish-sister-site-plan.md §3): this module is
+ * Spanish language pack — the web-side seam of the LanguagePack architecture:
+ * this module is
  * the single place that knows the shape of the /es/search payload. Components
  * render `EsResult` views and never touch the raw API types, so the ja pack's
  * SearchResult assumptions (kanji forms, ruby, JMdict POS tags) can't leak in.

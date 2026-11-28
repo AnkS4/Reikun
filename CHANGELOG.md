@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Interaction smoke suite**: `local/scripts/smoke/interactions.mjs` drives a headless Firefox over the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
+- **Interaction smoke suite**: an internal, opt-in headless-Firefox script drives the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
 
 ### Fixed
 - **Stale host-only cookies can no longer shadow a shared preference**: theme and language cookies now clear the host-only copies written by older builds alongside the Domain-scoped write, so switching to System in the SPA actually takes effect on Lite and a locale picked in either variant stays consistent across all four. The rules live in one pure helper used by both stores (covered by a dependency-free test), and the no-JS Lite pickers emit the same cleanup.

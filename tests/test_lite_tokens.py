@@ -22,8 +22,8 @@ def test_lite_tokens_in_sync() -> None:
 
 
 def test_vertical_rhythm_uses_the_shared_tokens_in_both_variants() -> None:
-    """Audited selectors must not drift back to bare lengths (see the spacing
-    plan in local/research/sister-sites/spacing-consistency-plan.md)."""
+    """Audited selectors must not drift back to bare lengths (see the shared
+    spacing plan)."""
     for path in (APP_CSS, LITE_CSS):
         css = path.read_text(encoding="utf-8")
         assert re.search(r"gap:\s*var\(--pill-gap\)", css), path
