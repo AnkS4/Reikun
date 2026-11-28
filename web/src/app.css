@@ -4193,3 +4193,43 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 .about :last-child {
 	margin-bottom: 0;
 }
+
+/* Large screens: the brand and chrome sit outside the content column, so they
+   can scroll with the page. Only the search row stays pinned, compacted and
+   transparent so it doesn't feel like a second fixed toolbar. */
+@media (min-width: 64rem) {
+	body {
+		padding-top: 0;
+	}
+
+	.top-bar {
+		position: static;
+		height: auto;
+		padding: 0.6rem 0.85rem;
+		background: transparent;
+	}
+
+	.search-row {
+		top: 0;
+		padding: var(--space-1) 0;
+		background: transparent;
+	}
+
+	.search-row .btn,
+	.search-row .btn-3d,
+	.search-row .btn-3d-primary,
+	.search-row .popover-wrap > .btn {
+		--py: 0.35rem;
+	}
+
+	.search-row .btn::before,
+	.search-row .btn-3d::before,
+	.search-row .btn-3d-primary::before,
+	.search-row .popover-wrap > .btn::before,
+	.search-row .btn::after,
+	.search-row .btn-3d::after,
+	.search-row .btn-3d-primary::after,
+	.search-row .popover-wrap > .btn::after {
+		background: transparent;
+	}
+}
