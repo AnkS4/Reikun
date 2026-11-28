@@ -48,10 +48,9 @@
 	},
 	"vars": {
 		"API_URL": "https://reikun-api-cmudl7elbq-no.a.run.app",
-		// Canonical host for the 301s (apex + legacy es host → www). Leave
-		// empty to keep redirects DORMANT; set to "www.reikun.app" only after
-		// the www custom domain resolves, then redeploy.
-		"CANONICAL_HOST": ""
+		// Canonical host: 301s send the apex and legacy es host to www, where
+		// both editions live (/ and /es/).
+		"CANONICAL_HOST": "www.reikun.app"
 	},
 	// PROXY_TOKEN (shared secret with the API's PROXY_IDENTITY_TOKEN, signing
 	// the client-IP header for the rate limiter) intentionally has no value
