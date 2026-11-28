@@ -60,10 +60,19 @@ export default {
 			target.protocol = "https:";
 			target.hostname = canonical;
 			if (url.hostname === "es.reikun.app") {
-				// Legacy Spanish host → /es prefix (never double-prefix).
+				// Legacy Spanish host → /es prefix (never double-prefix), except
+				// for the edition-agnostic preference endpoints and shared assets,
+				// which exist only at /lite/* on the canonical host.
 				const p = url.pathname;
-				target.pathname =
-					p === "/" ? "/es" : p === "/es" || p.startsWith("/es/") ? p : "/es" + p;
+				const shared =
+					p === "/lite/theme" ||
+					p === "/lite/lang" ||
+					p === "/lite/recent/clear" ||
+					/^\/lite\/(static|fonts)\//.test(p);
+				if (!shared) {
+					target.pathname =
+						p === "/" ? "/es" : p === "/es" || p.startsWith("/es/") ? p : "/es" + p;
+				}
 			}
 			return Response.redirect(target.toString(), 301);
 		}
