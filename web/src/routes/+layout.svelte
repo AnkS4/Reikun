@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { onNavigate } from '$app/navigation';
 	import { API_BASE, apiReadyShared } from '#lib/api.ts';
@@ -8,7 +9,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_TITLE } from '#lib/brand.ts';
-	import { esPath, jaPath } from '#lib/lang/pack.ts';
+	import { applyEditionToDom, esPath, jaPath } from '#lib/lang/pack.ts';
 	import '../app.css';
 	let { children } = $props();
 
@@ -21,6 +22,12 @@
 	const packPath = $derived(pathname.replace(/^\/es(?=\/|$)/, '') || '/');
 	const bilingual = $derived(BILINGUAL.has(packPath));
 	const canonical = $derived(`${CANONICAL_ORIGIN}${pathname}`);
+
+	// theme-init.js picks the pack before first paint; client-side edition
+	// switches must refresh the same DOM flags (brand artwork, favicons).
+	$effect(() => {
+		if (browser) applyEditionToDom(pathname);
+	});
 
 	// Persisted interface language. SSR/first render stay English (so the
 	// prerendered HTML matches); the stored choice applies right after mount.

@@ -817,9 +817,10 @@ ruby rt {
 	gap: var(--space-2);
 	align-items: stretch;
 	position: sticky;
-	top: 0;
+	/* Pin below the fixed top bar, not underneath it. */
+	top: var(--topbar-h);
 	padding: var(--space-3) 0;
-	background: transparent;
+	background: var(--bg);
 	/* Header tooltips must remain above the bar when they overlap it. */
 	z-index: var(--z-card);
 }
