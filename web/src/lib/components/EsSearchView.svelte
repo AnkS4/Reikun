@@ -8,7 +8,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_SHORT } from '#lib/brand.ts';
-	import { currentPack } from '#lib/lang/pack.ts';
+	import { packForPath } from '#lib/lang/pack.ts';
 	import { pushRecent } from '#lib/recent.ts';
 
 	// Retrieval is ~25 ms — a page of ten costs the same as five; "Show more" refetches.
@@ -144,13 +144,13 @@
 <svelte:head>
 	<title>{committed ? `${committed} — ${BRAND_SHORT}` : `${BRAND_SHORT} — Español`}</title>
 	<meta name="description" content={TAGLINE} />
-	{#if currentPack() === 'es'}
+	{#if packForPath(page.url.pathname) === 'es'}
 		<!-- The es edition's own origin: the share metadata points here (the
 		     site-wide statics in app.html describe the Japanese original). -->
 		<meta property="og:title" content="Reikun — The open Spanish dictionary" />
 		<meta property="og:description" content={TAGLINE} />
-		<meta property="og:url" content="https://es.reikun.app/" />
-		<meta property="og:image" content="https://es.reikun.app/images/og-image-es.png" />
+		<meta property="og:url" content="https://www.reikun.app/es/" />
+		<meta property="og:image" content="https://www.reikun.app/images/og-image-es.png" />
 	{/if}
 </svelte:head>
 

@@ -1,18 +1,38 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+	<!-- Japanese edition -->
 	<url>
-		<loc>https://reikun.app/</loc>
+		<loc>https://www.reikun.app/</loc>
 	</url>
 	<url>
-		<loc>https://reikun.app/about</loc>
+		<loc>https://www.reikun.app/about</loc>
 	</url>
 	<url>
-		<loc>https://reikun.app/privacy</loc>
+		<loc>https://www.reikun.app/privacy</loc>
 	</url>
 	<url>
-		<loc>https://reikun.app/loanwords</loc>
+		<loc>https://www.reikun.app/loanwords</loc>
 	</url>
 	<url>
-		<loc>https://reikun.app/kanji-group</loc>
+		<loc>https://www.reikun.app/kanji-group</loc>
+	</url>
+	<!-- Spanish edition -->
+	<url>
+		<loc>https://www.reikun.app/es</loc>
+	</url>
+	<url>
+		<loc>https://www.reikun.app/es/about</loc>
+	</url>
+	<url>
+		<loc>https://www.reikun.app/es/privacy</loc>
+	</url>
+	<url>
+		<loc>https://www.reikun.app/es/etymology</loc>
+	</url>
+	<url>
+		<loc>https://www.reikun.app/es/families</loc>
+	</url>
+	<url>
+		<loc>https://www.reikun.app/es/conjugations</loc>
 	</url>
 </urlset>

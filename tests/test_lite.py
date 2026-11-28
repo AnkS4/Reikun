@@ -38,14 +38,14 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
     page = client.get("/es/lite", headers={"x-reikun-language-pack": "es"})
     assert page.status_code == 200
     assert '<html lang="es"' in page.text
-    assert 'action="/lite/search"' in page.text
-    assert 'href="https://es.reikun.app"' in page.text
+    assert 'action="/es/lite/search"' in page.text
+    assert 'href="https://www.reikun.app/es"' in page.text
     assert "The open Spanish dictionary" in page.text
     assert "ALPHA" in page.text and ">Lite</span>" in page.text
     assert ">hablar<" in page.text and ">meander<" in page.text
     assert ">sobremesa<" in page.text and ">raining cats and dogs<" in page.text
-    assert "/lite/etymology" in page.text and "/lite/families" in page.text
-    assert "/lite/conjugations" not in page.text.split("<main", 1)[1]
+    assert "/es/lite/etymology" in page.text and "/es/lite/families" in page.text
+    assert "/es/lite/conjugations" not in page.text.split("<main", 1)[1]
     assert "kanji" not in page.text.lower()
     assert "About</a>" in page.text and "Dictionary data from" in page.text
     assert "Acerca de" not in page.text and "Wikcionario" not in page.text
@@ -55,12 +55,12 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
 def test_spanish_lite_carries_all_six_chrome_controls() -> None:
     page = client.get("/es/lite", headers={"x-reikun-language-pack": "es"})
     controls = page.text.split('class="controls"')[1].split("<main", 1)[0]
-    markers = ("sister-switch", "icon-full", "icon-history", "status-dot", "theme-toggle", "lang-menu")
+    markers = ("edition-switch", "icon-full", "icon-history", "status-dot", "theme-toggle", "lang-menu")
     assert all(marker in controls for marker in markers)
     order = [controls.index(marker) for marker in markers]
     assert order == sorted(order)
     # Sister switch stays inside this variant and wears the Japanese emblem.
-    assert 'href="https://reikun.app/lite"' in controls
+    assert 'href="https://www.reikun.app/lite"' in controls
     assert 'src="/icons/emblem.svg"' in controls
 
 
@@ -94,8 +94,8 @@ def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monke
     assert page.status_code == 200 and "<script" not in page.text.lower()
     assert "to speak" in page.text and "Expresar algo usando palabras." in page.text
     assert "Del castellano antiguo fablar." in page.text
-    assert 'href="/lite/etymology?lang=castellano%20antiguo"' in page.text
-    assert 'href="/lite/conjugations?word=hablar"' in page.text
+    assert 'href="/es/lite/etymology?lang=castellano%20antiguo"' in page.text
+    assert 'href="/es/lite/conjugations?word=hablar"' in page.text
     assert "Ayer hablé con Ana." in page.text
     assert 'href="https://tatoeba.org/en/sentences/show/101"' in page.text
     assert "lite_recent=" in page.headers.get("set-cookie", "")
@@ -108,7 +108,7 @@ def test_spanish_lite_history_reads_the_shared_cookie() -> None:
         history = client.get("/es/lite/history", headers={"x-reikun-language-pack": "es"})
         assert history.status_code == 200
         assert "Búsquedas recientes" in history.text
-        assert 'href="/lite/search?q=sobremesa"' in history.text
+        assert 'href="/es/lite/search?q=sobremesa"' in history.text
     finally:
         client.cookies.clear()
 
@@ -137,7 +137,7 @@ def test_spanish_lite_etymology_and_conjugations_use_pack_data(monkeypatch: pyte
     headers = {"x-reikun-language-pack": "es"}
     facets = client.get("/es/lite/etymology", headers=headers)
     assert facets.status_code == 200
-    assert 'href="/lite/etymology?lang=lat%C3%ADn"' in facets.text
+    assert 'href="/es/lite/etymology?lang=lat%C3%ADn"' in facets.text
     entries = client.get("/es/lite/etymology", params={"lang": "latín"}, headers=headers)
     assert "Del latín casa (choza)." in entries.text and "Wikcionario en español" in entries.text
     conjugations = client.get("/es/lite/conjugations", params={"word": "hablar"}, headers=headers)
@@ -295,11 +295,11 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     assert 'aria-label="Switch to the full interface"' in controls
     assert 'class="icon-link"' in controls and 'class="status-dot' in controls
     assert 'class="theme-toggle"' in controls and 'class="lang-menu"' in controls
-    # Same cluster order as the full UI: sister, variant, history, status,
+    # Same cluster order as the full UI: edition, variant, history, status,
     # appearance, language — the variant switch and History were swapped.
     order = [
         controls.index(marker)
-        for marker in ("sister-switch", "icon-full", "icon-history", "status-dot", "theme-toggle", "lang-menu")
+        for marker in ("edition-switch", "icon-full", "icon-history", "status-dot", "theme-toggle", "lang-menu")
     ]
     assert order == sorted(order)
     assert "http://127.0.0.1:5173" in controls
@@ -671,11 +671,11 @@ def test_about_page() -> None:
 
 def test_about_page_has_no_external_assets() -> None:
     # Lite stays lean: stylesheet, icon font, the wordmark emblem and the
-    # sister-switch emblem — nothing else is fetched from the network.
+    # edition-switch emblem — nothing else is fetched from the network.
     r = client.get("/lite/about")
     assert r.text.count("<img") == 2
     assert 'class="brand-icon" src="/icons/emblem.svg"' in r.text
-    assert 'class="sister-emblem"' in r.text and 'src="/icons/emblem-es.svg"' in r.text
+    assert 'class="edition-emblem"' in r.text and 'src="/icons/emblem-es.svg"' in r.text
     assert client.get("/lite/static/emblem.svg").status_code == 404
 
 
@@ -974,20 +974,20 @@ def test_spanish_lite_families_browse_and_members() -> None:
     listing = client.get("/es/lite/families", headers=headers)
     assert listing.status_code == 200 and "<script" not in listing.text.lower()
     first = es_families()[0]
-    assert f'href="/lite/families?word={quote(first["word"], safe="")}"' in listing.text
+    assert f'href="/es/lite/families?word={quote(first["word"], safe="")}"' in listing.text
     detail = client.get("/es/lite/families", params={"word": first["word"]}, headers=headers)
     assert detail.status_code == 200
-    assert f'href="/lite/search?q={quote(first["members"][0]["word"], safe="")}"' in detail.text
+    assert f'href="/es/lite/search?q={quote(first["members"][0]["word"], safe="")}"' in detail.text
     assert f"{len(first['members'])}" in detail.text or "familiesMembers" not in detail.text
 
 
-def test_sister_switch_never_carries_a_search_query() -> None:
+def test_edition_switch_never_carries_a_search_query() -> None:
     for path, headers in (("/lite/search", {}), ("/es/lite/search", {"x-reikun-language-pack": "es"})):
         page = client.get(path, params={"q": "azahar"}, headers=headers)
-        expected = "https://es.reikun.app/lite" if not headers else "https://reikun.app/lite"
+        expected = "https://www.reikun.app/lite" if headers else "https://www.reikun.app/es/lite"
         assert f'href="{expected}"' in page.text
-        sister = page.text.split('class="icon-link sister-switch"')[1].split(">")[0]
-        assert "q=azahar" not in sister
+        switch = page.text.split('class="icon-link edition-switch"')[1].split(">")[0]
+        assert "q=azahar" not in switch
 
 
 def test_wordmark_is_clickable_and_branded_in_both_lite_editions() -> None:

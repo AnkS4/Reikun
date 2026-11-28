@@ -6,9 +6,10 @@
 	//
 	// The DATA credits differ per edition (each site attributes the sources it
 	// actually serves); the design and the brand lines stay identical.
-	import { currentPack } from '#lib/lang/pack.ts';
+	import { page } from '$app/state';
+	import { packForPath } from '#lib/lang/pack.ts';
 
-	const pack = currentPack();
+	const pack = $derived(packForPath(page.url.pathname));
 </script>
 
 <footer class="footer">

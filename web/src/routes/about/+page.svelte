@@ -1,13 +1,14 @@
 <script lang="ts">
 	import { t } from '#lib/i18n.svelte.ts';
 	import Header from '#lib/components/Header.svelte';
-	import { currentPack } from '#lib/lang/pack.ts';
+	import { page } from '$app/state';
+	import { packForPath } from '#lib/lang/pack.ts';
 
 	// Build-time version, inlined by Vite from web/package.json (vite.config.ts
 	// `define`, declared in src/app.d.ts) — no runtime API call, works offline.
 	const version = __APP_VERSION__;
 
-	const pack = currentPack();
+	const pack = $derived(packForPath(page.url.pathname));
 </script>
 
 <svelte:head>

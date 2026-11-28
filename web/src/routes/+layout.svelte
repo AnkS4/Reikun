@@ -8,8 +8,19 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_TITLE } from '#lib/brand.ts';
+	import { esPath, jaPath } from '#lib/lang/pack.ts';
 	import '../app.css';
 	let { children } = $props();
+
+	// One canonical host (www) serves both editions: Japanese at / and Spanish
+	// under /es/. Canonical is self-referencing on that host, and hreflang
+	// alternates are emitted only for routes that exist in both editions.
+	const CANONICAL_ORIGIN = 'https://www.reikun.app';
+	const BILINGUAL = new Set(['/', '/about', '/privacy', '/conjugations', '/history']);
+	const pathname = $derived(page.url.pathname);
+	const packPath = $derived(pathname.replace(/^\/es(?=\/|$)/, '') || '/');
+	const bilingual = $derived(BILINGUAL.has(packPath));
+	const canonical = $derived(`${CANONICAL_ORIGIN}${pathname}`);
 
 	// Persisted interface language. SSR/first render stay English (so the
 	// prerendered HTML matches); the stored choice applies right after mount.
@@ -57,7 +68,12 @@
 	<title>{BRAND_TITLE}</title>
 	<!-- Canonical is per-route (the app is also served on the workers.dev
 	     mirror); prerendered into the HTML since SSR is on. -->
-	<link rel="canonical" href="https://reikun.app{page.url.pathname}" />
+	<link rel="canonical" href={canonical} />
+	{#if bilingual}
+		<link rel="alternate" hreflang="ja" href={`${CANONICAL_ORIGIN}${jaPath(pathname)}`} />
+		<link rel="alternate" hreflang="es" href={`${CANONICAL_ORIGIN}${esPath(pathname)}`} />
+		<link rel="alternate" hreflang="x-default" href={`${CANONICAL_ORIGIN}${jaPath(pathname)}`} />
+	{/if}
 	<!-- An API on another origin: open the connection while the JS boots
 	     (a same-origin /api base needs no preconnect). -->
 	{#if /^https?:\/\//.test(API_BASE)}<link rel="preconnect" href={API_BASE} crossorigin="anonymous" />{/if}

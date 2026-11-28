@@ -142,12 +142,12 @@ width:var(--control-size);height:var(--control-size);border-radius:999px;color:v
 font:1.125rem/1 'reikun-icons',sans-serif}
 .controls .icon{width:1.125rem;height:1.125rem;flex:none}
 /* Sister edition: the other site's sun, matching the full UI's emblem pair. */
-.controls .sister-emblem{width:1.125rem;height:1.125rem;object-fit:contain;flex:none}
-:root[data-theme=dark] .sister-switch[data-sister=es] .sister-emblem{content:url('/icons/emblem-es-dark.svg')}
-:root[data-theme=dark] .sister-switch[data-sister=ja] .sister-emblem{content:url('/icons/emblem-dark.svg')}
+.controls .edition-emblem{width:1.125rem;height:1.125rem;object-fit:contain;flex:none}
+:root[data-theme=dark] .edition-switch[data-edition=es] .edition-emblem{content:url('/icons/emblem-es-dark.svg')}
+:root[data-theme=dark] .edition-switch[data-edition=ja] .edition-emblem{content:url('/icons/emblem-dark.svg')}
 @media (prefers-color-scheme:dark){
-:root[data-theme=system] .sister-switch[data-sister=es] .sister-emblem{content:url('/icons/emblem-es-dark.svg')}
-:root[data-theme=system] .sister-switch[data-sister=ja] .sister-emblem{content:url('/icons/emblem-dark.svg')}
+:root[data-theme=system] .edition-switch[data-edition=es] .edition-emblem{content:url('/icons/emblem-es-dark.svg')}
+:root[data-theme=system] .edition-switch[data-edition=ja] .edition-emblem{content:url('/icons/emblem-dark.svg')}
 }
 .icon-sun::before{content:"\f5a2"}
 .icon-moon::before{content:"\f497"}

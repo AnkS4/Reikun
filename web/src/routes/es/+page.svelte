@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The /es route renders the shared Spanish search view — the same view the
-	// es.reikun.app home renders (see lib/lang/pack.ts for the host switch).
+	// Spanish search home: the edition lives under /es on the canonical host
+	// (see lib/lang/pack.ts for path-based pack detection).
 	import EsSearchView from '#lib/components/EsSearchView.svelte';
 </script>
 

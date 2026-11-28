@@ -5,7 +5,7 @@
 	import { theme } from '#lib/theme.svelte.ts';
 	import { i18n, t, LOCALES, LOCALE_NAMES, LOCALE_TAGS } from '#lib/i18n.svelte.ts';
 	import { BRAND_SHORT } from '#lib/brand.ts';
-	import { brandSubtext, currentPack, emblemSrc } from '#lib/lang/pack.ts';
+	import { brandSubtext, emblemSrc, packForPath } from '#lib/lang/pack.ts';
 	import { page } from '$app/state';
 	import { PUBLIC_API_BASE } from '$app/env/public';
 	import KanjiText from './KanjiText.svelte';
@@ -13,18 +13,16 @@
 	import Icon from './Icon.svelte';
 
 	let { hero = false, home = false, tagline = '' }: { hero?: boolean; home?: boolean; tagline?: string } = $props();
-	const isHome = $derived(page.url.pathname === '/');
+	const isHome = $derived(page.url.pathname === '/' || page.url.pathname === '/es');
 
-	// Fixed per origin (es.reikun.app vs everything else) — safe to read once.
-	const pack = currentPack();
+	// Derived from the pathname: both editions share one host (Spanish is /es/…).
+	const pack = $derived(packForPath(page.url.pathname));
 
 	// Context-aware: land on the equivalent page in the lite UI instead of
 	// always the home page, so switching variants feels continuous.
 	const LITE_URL = $derived.by(() => {
-		// Lite is served by the API at its own /lite path. An absolute API base
-		// (local dev: http://localhost:8000) is a different origin, so prefix it.
-		// A relative base (production: /api via the Worker proxy) means lite is
-		// same-origin at /lite, not /api/lite.
+		// Lite mirrors this edition under its own prefix: Japanese /lite,
+		// Spanish /es/lite (both same-origin behind the Worker in production).
 		const api = (PUBLIC_API_BASE || '').replace(/\/+$/, '');
 		const base = /^https?:\/\//.test(api) ? api : '';
 		let path = '/';
@@ -42,20 +40,25 @@
 		} catch {
 			// prerendering — url.search/searchParams unavailable
 		}
-		if (path === '/') {
-			if (q) return `${base}/lite/search?q=${encodeURIComponent(q)}`;
-			return `${base}/lite`;
+		const es = packForPath(path) === 'es';
+		const lite = es ? '/es/lite' : '/lite';
+		// Pack-relative path: strip the /es prefix before mapping.
+		const rel = es ? path.slice(3) || '/' : path;
+		if (rel === '/') {
+			if (q) return `${base}${lite}/search?q=${encodeURIComponent(q)}`;
+			return `${base}${lite}`;
 		}
-		if (path === '/about') return `${base}/lite/about`;
-		if (path === '/privacy') return `${base}/lite/privacy`;
-		if (path === '/history') return `${base}/lite/history`;
-		if (path === '/etymology') return `${base}/lite/etymology${search}`;
-		if (path === '/kana') {
+		if (rel === '/about') return `${base}${lite}/about`;
+		if (rel === '/privacy') return `${base}${lite}/privacy`;
+		if (rel === '/history') return `${base}${lite}/history`;
+		if (rel === '/etymology') return `${base}${lite}/etymology${search}`;
+		if (rel === '/families') return `${base}${lite}/families${search}`;
+		if (rel === '/kana') {
 			const variant = page.url.searchParams.get('variant') === 'katakana' ? '?variant=katakana' : '';
-			return `${base}/lite/kana${variant}`;
+			return `${base}${lite}/kana${variant}`;
 		}
-		if (path.startsWith('/kanji/')) return `${base}/lite${path}${search}`;
-		if (path === '/kanji-group') {
+		if (rel.startsWith('/kanji/')) return `${base}${lite}${rel}${search}`;
+		if (rel === '/kanji-group') {
 			// SPA pages by ?page= (48/page); lite pages by ?n=&offset= (items).
 			const kgPage = Number(page.url.searchParams.get('page') ?? 0);
 			const params = new URLSearchParams();
@@ -65,26 +68,26 @@
 			if (value) params.set('value', value);
 			params.set('n', '48');
 			if (Number.isInteger(kgPage) && kgPage > 0) params.set('offset', String(kgPage * 48));
-			return `${base}/lite/kanji/group?${params}`;
+			return `${base}${lite}/kanji/group?${params}`;
 		}
-		if (path === '/conjugations') return `${base}/lite/conjugations${search}`;
-		if (path === '/loanwords') {
-			if (!lwLang) return `${base}/lite/loanwords`;
+		if (rel === '/conjugations') return `${base}${lite}/conjugations${search}`;
+		if (rel === '/loanwords') {
+			if (!lwLang) return `${base}${lite}/loanwords`;
 			// SPA pages by ?page= (50/page); lite pages by ?offset= (item count).
 			const off = Number.isInteger(lwPage) && lwPage > 0 ? `?offset=${lwPage * 50}` : '';
-			return `${base}/lite/loanwords/${encodeURIComponent(lwLang)}${off}`;
+			return `${base}${lite}/loanwords/${encodeURIComponent(lwLang)}${off}`;
 		}
-		return `${base}/lite`;
+		return `${base}${lite}`;
 	});
 
-	// The sister-edition switch: the same round icon-button grammar as the
+	// The cross-edition switch: the same round icon-button grammar as the
 	// lite switch, but wearing the other edition's sun — the gold Spanish
 	// mark on the Japanese site, the red Japanese mark on the Spanish one
 	// (the `languages` glyph is already the UI-language popover trigger).
 	// Plain-English titles (es-page chrome rule: no new shared i18n keys).
-	const SISTER_URL = pack === 'es' ? 'https://reikun.app' : 'https://es.reikun.app';
-	const SISTER_TITLE = pack === 'es' ? 'Try the Japanese dictionary' : 'Try the Spanish dictionary';
-	const SISTER_EMBLEM = pack === 'es' ? '/icons/emblem.svg' : '/icons/emblem-es.svg';
+	const EDITION_URL = $derived(pack === 'es' ? '/' : '/es');
+	const EDITION_TITLE = $derived(pack === 'es' ? 'Try the Japanese dictionary' : 'Try the Spanish dictionary');
+	const EDITION_EMBLEM = $derived(pack === 'es' ? '/icons/emblem.svg' : '/icons/emblem-es.svg');
 	const historyUrl = $derived.by(() => {
 		try {
 			const level = page.url.searchParams.get('level');
@@ -120,7 +123,7 @@
      The large home hero stays in flow below it. -->
 <div class="top-bar">
 	<div class="header-brand-chip">
-		<a class="title-home" href="/" title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
+		<a class="title-home" href={pack === 'es' ? '/es' : '/'} title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
 			<img src={emblemSrc()} alt="" class="brand-icon" aria-hidden="true" />
 		</a>
 	</div>
@@ -139,8 +142,8 @@
 {#snippet controls()}
 	<!-- Sister-edition switch: the other edition's sun crosses between the
 	     Japanese and Spanish hosts (each pack decides the target). -->
-	<a class="btn tertiary header-es" href={SISTER_URL} title={SISTER_TITLE} aria-label={SISTER_TITLE} rel="noopener">
-		<img class="sister-emblem" src={SISTER_EMBLEM} alt="" aria-hidden="true" />
+	<a class="btn tertiary header-edition" href={EDITION_URL} title={EDITION_TITLE} aria-label={EDITION_TITLE} rel="noopener">
+		<img class="edition-emblem" src={EDITION_EMBLEM} alt="" aria-hidden="true" />
 	</a>
 	<!-- Variant switch, drawn like the popover triggers: a plain 2rem round
 	     icon button — a lightning bolt for the quick, lightweight variant,
@@ -238,7 +241,7 @@
 			</div>
 		{/if}
 		<h1 class="title-heading" class:hero-heading={hero} class:compact-title={!hero}>
-			<a class="title-home" href="/" title={isHome ? undefined : t('backToSearch')}>
+			<a class="title-home" href={pack === 'es' ? '/es' : '/'} title={isHome ? undefined : t('backToSearch')}>
 				<img
 					src={emblemSrc()}
 					alt=""
@@ -247,7 +250,7 @@
 				/>
 				<span class="brand-wordmark" lang="en">{BRAND_SHORT}</span>
 			</a>
-			{#if hero && currentPack() === 'ja'}
+			{#if hero && pack === 'ja'}
 				<!-- 例訓 clarifies the name on the Japanese edition only — it would
 				     be nonsense on the Spanish edition's header. -->
 				<span class="brand-kanji" lang="ja">(<KanjiText text="例訓" />)</span>

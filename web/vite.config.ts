@@ -112,7 +112,9 @@ export default defineConfig(({ mode }) => {
 				// proxy (web/worker.js), not by this static build: skip them, and
 				// keep every other broken link a build error.
 				handleHttpError: ({ path, message }) => {
-					if (/^\/(api|lite)(\/|$)/.test(path)) return;
+					// Server-rendered/proxied by the Worker, not part of the
+					// static build: /api, /lite (Japanese) and /es/lite (Spanish).
+					if (/^\/(api|lite|es\/lite)(\/|$)/.test(path)) return;
 					throw new Error(message);
 				}
 			}

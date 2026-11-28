@@ -1,22 +1,45 @@
 /**
- * The active language pack — which dictionary this origin serves.
+ * The active language pack — which dictionary this URL serves.
  *
- * The Spanish edition serves from es.reikun.app (its own host); every other
- * origin is the Japanese original. The pack is fixed per origin, so a plain
- * function (not reactive state) is enough — components call it where needed.
- *
- * Why the pack exists: the same SPA build serves both sites. The prerendered
- * home (index.html) is the Japanese one; the Worker serves the neutral shell
- * (200.html) for the es host's "/" so the client can render the Spanish home
- * instead (web/worker.js).
+ * Both editions live on one host: Japanese at `/`, Spanish under `/es/`
+ * (`/es`, `/es/about`, `/es/etymology`, `/es/lite/...`). Deriving the pack from
+ * the pathname (not the hostname) is what makes one canonical host serve both,
+ * which consolidates SEO signals and keeps the shared preference cookies
+ * host-only.
  */
+
 export type Pack = 'ja' | 'es';
 
-const ES_HOST = 'es.reikun.app';
+/** Spanish routes live under this prefix on the canonical host. */
+const ES_PREFIX = '/es';
 
+/** Pack for an absolute pathname — usable during SSR/prerender. */
+export function packForPath(pathname: string): Pack {
+	return pathname === ES_PREFIX || pathname.startsWith(`${ES_PREFIX}/`) ? 'es' : 'ja';
+}
+
+/** Pack for the current browser URL (client-only; 'ja' during prerender). */
 export function currentPack(): Pack {
-	if (typeof location !== 'undefined' && location.hostname === ES_HOST) return 'es';
-	return 'ja';
+	if (typeof location === 'undefined') return 'ja';
+	return packForPath(location.pathname);
+}
+
+/** The same page in the other edition, as a path on the canonical host. */
+export function counterpartPath(pathname: string, search = ''): string {
+	if (packForPath(pathname) === 'es') {
+		return (pathname.slice(ES_PREFIX.length) || '/') + search;
+	}
+	return (pathname === '/' ? ES_PREFIX : `${ES_PREFIX}${pathname}`) + search;
+}
+
+/** The Spanish path for a Japanese one (used for hreflang pairs). */
+export function esPath(pathname: string, search = ''): string {
+	return packForPath(pathname) === 'es' ? pathname + search : counterpartPath(pathname, search);
+}
+
+/** The Japanese path for a Spanish one (used for hreflang pairs). */
+export function jaPath(pathname: string, search = ''): string {
+	return packForPath(pathname) === 'ja' ? pathname + search : counterpartPath(pathname, search);
 }
 
 /** The emblem artwork per pack — the Spanish sun takes the flag's gold. */

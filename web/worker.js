@@ -9,8 +9,8 @@
  *
  *   /api/*   → the Cloud Run API, with the `/api` prefix stripped
  *              (the SPA bakes PUBLIC_API_BASE=/api at build time)
- *   /lite*   → the Cloud Run API's server-rendered lite UI; on the Spanish host
- *              /lite* maps to its Spanish pack while fonts/preferences stay shared
+ *   /lite*   → the Cloud Run API's server-rendered Japanese lite UI
+ *   /es/lite* → the Spanish lite UI (same API routes, pack header set here)
  *   (other)  → static assets (handled by the assets router before this
  *              script unless `run_worker_first` lists the path), falling
  *              back to the neutral SPA shell for client-rendered deep links.
@@ -49,36 +49,48 @@
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
+
+		// Canonical host: one origin serves both editions (Japanese at /,
+		// Spanish under /es/). Dormant until CANONICAL_HOST is set in the
+		// Worker vars — set it only after the www custom domain is attached,
+		// so a deploy can never redirect to a host that does not resolve yet.
+		const canonical = (env.CANONICAL_HOST || "").toLowerCase();
+		if (canonical && url.hostname !== canonical) {
+			const target = new URL(request.url);
+			target.protocol = "https:";
+			target.hostname = canonical;
+			if (url.hostname === "es.reikun.app") {
+				// Legacy Spanish host → /es prefix (never double-prefix).
+				const p = url.pathname;
+				target.pathname =
+					p === "/" ? "/es" : p === "/es" || p.startsWith("/es/") ? p : "/es" + p;
+			}
+			return Response.redirect(target.toString(), 301);
+		}
+
 		const api = (env.API_URL || "").replace(/\/+$/, "");
 		if (api) {
+			// Spanish Lite is browser-visible at /es/lite/* (same path the API
+			// serves); the pack header drives its Spanish chrome.
+			if (url.pathname === "/es/lite" || url.pathname.startsWith("/es/lite/")) {
+				const headers = new Headers(request.headers);
+				headers.set("x-reikun-language-pack", "es");
+				return proxy(new Request(request, { headers }), api + url.pathname + url.search, env);
+			}
+			// Japanese Lite (and the shared preference/asset routes it owns).
 			if (url.pathname === "/lite" || url.pathname.startsWith("/lite/")) {
-				const spanish = url.hostname === "es.reikun.app";
-				const sharedAsset = /^\/lite\/(static|fonts)\//.test(url.pathname);
-				const sharedPreference = /^\/lite\/(theme|lang|recent\/clear)$/.test(url.pathname);
-				const path = spanish && !sharedAsset && !sharedPreference
-					? url.pathname.replace(/^\/lite(?=\/|$)/, "/es/lite")
-					: url.pathname;
-				if (spanish) {
-					const headers = new Headers(request.headers);
-					headers.set("x-reikun-language-pack", "es");
-					request = new Request(request, { headers });
-				}
-				return proxy(request, api + path + url.search, env);
+				return proxy(request, api + url.pathname + url.search, env);
 			}
 			if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
 				const path = url.pathname.slice("/api".length) || "/";
 				return proxy(request, api + path + url.search, env);
 			}
 		}
-		// "/" reaches the Worker (run_worker_first): the Spanish edition's host
-		// serves the neutral SPA shell — index.html is the *prerendered
-		// Japanese home*, and es.reikun.app's home is the Spanish search
-		// (lib/lang/pack.ts switches on the hostname after hydration). Every
-		// other host gets the prerendered home as before.
+		// "/" reaches the Worker (run_worker_first): the Japanese home is the
+		// prerendered index.html. The Spanish home (/es) is client-rendered and
+		// falls through to the neutral shell below.
 		if (url.pathname === "/") {
-			const home = await env.ASSETS.fetch(
-				new URL(url.hostname === "es.reikun.app" ? "/200.html" : "/index.html", request.url)
-			);
+			const home = await env.ASSETS.fetch(new URL("/index.html", request.url));
 			if (home.ok) {
 				const headers = new Headers(home.headers);
 				headers.set("content-type", "text/html; charset=utf-8");

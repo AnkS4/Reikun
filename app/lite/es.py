@@ -1,6 +1,6 @@
 """Spanish edition of the JavaScript-free Lite UI.
 
-The Worker rewrites es.reikun.app's browser-visible /lite paths to /es/lite
+The Worker serves these pages on the canonical host at browser-visible /es/lite
 and forwards X-Reikun-Language-Pack: es. Static CSS/fonts and shared preference
 endpoints remain at /lite/*.
 """
@@ -75,7 +75,7 @@ def _header(*, hero: bool, lang: str) -> str:
     tags = '<span class="tag">ALPHA</span><span class="tag">Lite</span>'
     note = (
         f'<p class="lite-note">{esc(_t(lang, "lite_note"))} '
-        f'<a href="/lite/about#lite">{esc(_t(lang, "lite_noteLink"))}</a></p>'
+        f'<a href="/es/lite/about#lite">{esc(_t(lang, "lite_noteLink"))}</a></p>'
     )
     return _shared_header(
         hero, lang,
@@ -91,8 +91,8 @@ def _header(*, hero: bool, lang: str) -> str:
 # Lite): legal/credit lines stay untranslatable in both variants.
 _FOOTER = """<footer>
 <p>Reikun © 2026 Aniket Satbhai ·
-<a href="/lite/about">About</a> ·
-<a href="/lite/privacy">Privacy</a> ·
+<a href="/es/lite/about">About</a> ·
+<a href="/es/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
 <a href="https://github.com/AnkS4/Reikun/blob/main/LICENSE" target="_blank"
 rel="noopener noreferrer">Apache-2.0</a></p>
@@ -130,7 +130,7 @@ def _render_page(request: Request, title: str, body: str, *, hero: bool = False)
 def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es") -> str:
     focus = " autofocus" if autofocus else ""
     return (
-        '<form class="search" action="/lite/search" method="get" role="search">'
+        '<form class="search" action="/es/lite/search" method="get" role="search">'
         f'<input type="search" name="q" value="{esc(query)}" placeholder="{esc(_t(lang, "es_lite_placeholder"))}" '
         f'aria-label="{esc(_t(lang, "search"))}" autocomplete="off" autocapitalize="none" spellcheck="false"{focus}>'
         f'<button type="submit">{esc(_t(lang, "search"))}</button></form>'
@@ -139,7 +139,7 @@ def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es") 
 
 def _origin_links(origins: list[str], lang: str) -> str:
     return " ".join(
-        f'<a class="pill" rel="nofollow" href="/lite/etymology?lang={quote(origin, safe="")}" '
+        f'<a class="pill" rel="nofollow" href="/es/lite/etymology?lang={quote(origin, safe="")}" '
         f'lang="es">{esc(origin)}</a>'
         for origin in origins
     )
@@ -176,7 +176,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
     forms = result.get("inflected_forms") or []
     conjugations = ""
     if forms:
-        href = "/lite/conjugations?" + quote("word", safe="") + "=" + quote(reading, safe="")
+        href = "/es/lite/conjugations?" + quote("word", safe="") + "=" + quote(reading, safe="")
         conjugations = (
             f'<p><a class="conj-toggle" href="{href}">{esc(_t(lang, "conjugations"))} '
             f'<span class="conj-count">{len(forms)}</span> →</a></p>'
@@ -226,7 +226,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
 def es_lite_home(request: Request) -> HTMLResponse:
     lang = _controls_lang(request)
     chips = "".join(
-        f'<a class="pill" rel="nofollow" href="/lite/search?q={quote(query, safe="")}">'
+        f'<a class="pill" rel="nofollow" href="/es/lite/search?q={quote(query, safe="")}">'
         f'<span lang="{example_lang}">{esc(query)}</span></a>'
         for query, example_lang in _EXAMPLES
     )
@@ -235,11 +235,11 @@ def es_lite_home(request: Request) -> HTMLResponse:
         f'<div class="pills">{chips}</div>'
         f'<section class="es-lite-browse"><p class="pills-label">{esc(_t(lang, "es_lite_explore"))}</p>'
         '<div class="browse-grid two-up">'
-        '<a class="browse-tile" href="/lite/etymology">'
+        '<a class="browse-tile" href="/es/lite/etymology">'
         f'<span class="browse-icon">{_icon("blend")}</span>'
         f'<span class="browse-name">{esc(_t(lang, "es_lite_etymology"))}</span>'
         f'<span class="browse-desc">{esc(_t(lang, "es_lite_browse_etymology"))}</span></a>'
-        '<a class="browse-tile" href="/lite/families">'
+        '<a class="browse-tile" href="/es/lite/families">'
         f'<span class="browse-icon">{_icon("school")}</span>'
         f'<span class="browse-name">{esc(_t(lang, "es_lite_families"))}</span>'
         f'<span class="browse-desc">{esc(_t(lang, "es_lite_browse_families"))}</span></a></div></section>'
@@ -295,18 +295,18 @@ def es_lite_history(request: Request) -> HTMLResponse:
     if recent:
         # Plain pills, matching the Spanish Lite home's pinned searches.
         items = "".join(
-            f'<a class="pill" rel="nofollow" href="/lite/search?q={quote(query, safe="")}">{esc(query)}</a>'
+            f'<a class="pill" rel="nofollow" href="/es/lite/search?q={quote(query, safe="")}">{esc(query)}</a>'
             for query in recent
         )
         label = esc(_t(lang, "recentSearches"))
         body += (
             f'<div class="pills" aria-label="{label}">{items}</div>'
-            '<p><a href="/lite/recent/clear?next=%2Flite%2Fhistory">'
+            '<p><a href="/lite/recent/clear?next=%2Fes%2Flite%2Fhistory">'
             f'{esc(_t(lang, "clear"))}</a></p>'
         )
     else:
         body += f'<p>{esc(_t(lang, "noRecentSearches"))}</p>'
-    body += f'<p><a href="/lite">{esc(_t(lang, "backToSearch"))}</a></p>'
+    body += f'<p><a href="/es/lite">{esc(_t(lang, "backToSearch"))}</a></p>'
     return _render_page(request, _t(lang, "recentSearches"), body)
 
 
@@ -315,7 +315,7 @@ def es_lite_conjugations(request: Request, word: str = Query(default="", max_len
     lang = _controls_lang(request)
     query = word.strip()
     body = (
-        f'<p><a class="btn" href="/lite/search?q={quote(query, safe="")}">'
+        f'<p><a class="btn" href="/es/lite/search?q={quote(query, safe="")}">'
         f'← {esc(_t(lang, "backTo", word=query))}</a></p>'
     )
     if not query:
@@ -394,7 +394,7 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
     if not lang:
         facets = es_etymology_facets()
         cards = "".join(
-            f'<li><a class="browse-tile" href="/lite/etymology?lang={quote(item["lang"], safe="")}">'
+            f'<li><a class="browse-tile" href="/es/lite/etymology?lang={quote(item["lang"], safe="")}">'
             f'<span class="browse-name">{esc(item["name"])}</span><span class="browse-desc">'
             f'{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(item["count"], ui_lang)))}</span></a></li>'
             for item in facets
@@ -409,19 +409,19 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
     paging = []
     if offset:
         paging.append(
-            f'<a class="btn" href="/lite/etymology?lang={quote(lang, safe="")}&offset={max(0, offset-_PAGE_SIZE)}">'
+            f'<a class="btn" href="/es/lite/etymology?lang={quote(lang, safe="")}&offset={max(0, offset-_PAGE_SIZE)}">'
             f'← {esc(_t(ui_lang, "previous"))}</a>'
         )
     if offset + _PAGE_SIZE < page["total"]:
         paging.append(
-            f'<a class="btn" href="/lite/etymology?lang={quote(lang, safe="")}&offset={offset+_PAGE_SIZE}">'
+            f'<a class="btn" href="/es/lite/etymology?lang={quote(lang, safe="")}&offset={offset+_PAGE_SIZE}">'
             f'{esc(_t(ui_lang, "next"))} →</a>'
         )
     body = (
         f'<h1 lang="es">{esc(page["name"])}</h1>'
         f'<p class="pills-label">{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(page["total"], ui_lang)))}</p>'
         f'{cards}<nav class="kg-pager">{" ".join(paging)}</nav>'
-        f'<p><a href="/lite/etymology">← {esc(_t(ui_lang, "es_lite_all_origins"))}</a></p>'
+        f'<p><a href="/es/lite/etymology">← {esc(_t(ui_lang, "es_lite_all_origins"))}</a></p>'
     )
     return _render_page(request, f"{page['name']} — {title}", body)
 
@@ -435,7 +435,7 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
     chosen = next((f for f in families if f["word"].lower() == word.strip().lower()), None) if word else None
     if chosen:
         cards = "".join(
-            f'<li><a class="kg-card" href="{_href("/lite/search", q=member["word"])}">'
+            f'<li><a class="kg-card" href="{_href("/es/lite/search", q=member["word"])}">'
             f'<span class="kv-value" lang="es">{esc(member["word"])}</span>'
             f'<span class="kg-meta">{esc(member["gloss"])}</span></a></li>'
             for member in chosen["members"]
@@ -446,14 +446,14 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
             f'<h1 lang="es">{esc(chosen["word"])}</h1>'
             f'<p class="pills-label">{label}</p>'
             f'<ul class="kg-grid">{cards}</ul>'
-            f'<p><a href="/lite/families">← {esc(_t(ui_lang, "familiesBack"))}</a></p>'
+            f'<p><a href="/es/lite/families">← {esc(_t(ui_lang, "familiesBack"))}</a></p>'
         )
         return _render_page(request, f"{chosen['word']} — {title}", body)
     def _card(family: dict) -> str:
         count = _fmt_count(len(family["members"]), ui_lang)
         label = esc(_t(ui_lang, "familiesMembers", count=count))
         return (
-            f'<li><a class="kg-card" href="{_href("/lite/families", word=family["word"])}">'
+            f'<li><a class="kg-card" href="{_href("/es/lite/families", word=family["word"])}">'
             f'<span class="kv-value" lang="es">{esc(family["word"])}</span>'
             f'<span class="kg-meta">{label}</span></a></li>'
         )

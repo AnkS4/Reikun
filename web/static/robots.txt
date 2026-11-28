@@ -33,5 +33,4 @@ User-agent: FacebookBot
 User-agent: Bytespider
 Disallow: /
 
-Sitemap: https://reikun.app/sitemap.xml
-Sitemap: https://es.reikun.app/sitemap-es.xml
+Sitemap: https://www.reikun.app/sitemap.xml

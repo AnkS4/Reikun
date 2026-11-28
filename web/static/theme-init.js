@@ -33,12 +33,13 @@
 				var bg = { light: '#fcfaf6', dark: '#0f1620', oled: '#000000' }[resolved] || '#fcfaf6';
 				var meta = document.getElementById('theme-color');
 				if (meta) meta.setAttribute('content', bg);
-				// The Spanish edition's origin swaps the brand artwork for the
+				// Spanish routes (/es, /es/…) swap the brand artwork for the
 				// gold-sun set (same mark, Spanish accent) — icon + touch icon +
 				// manifest + the data-pack flag the CSS theme rules key on (the
 				// dark emblem swap in app.css picks the es artwork through it).
 				// The favicon SVG already adapts to dark chrome via its own styles.
-				if (location.hostname === 'es.reikun.app') {
+				var p = location.pathname;
+				if (p === '/es' || p.indexOf('/es/') === 0) {
 					document.documentElement.dataset.pack = 'es';
 					var icon = document.querySelector('link[rel="icon"][type="image/svg+xml"]');
 					if (icon) icon.setAttribute('href', icon.getAttribute('href').replace(/favicon\.svg$/, 'favicons/favicon-es.svg'));

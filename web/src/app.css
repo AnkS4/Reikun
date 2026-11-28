@@ -621,20 +621,20 @@ ruby rt {
 	content: url('/icons/emblem-es-dark.svg');
 }
 
-/* The sister-edition switch wears the *other* site's sun: gold on the
+/* The cross-edition switch wears the *other* edition's sun: gold on the
    Japanese host, red on the Spanish one. The dark pair follows the same
    source-order trick as the brand icon above. */
-.sister-emblem {
+.edition-emblem {
 	width: 18px;
 	height: 18px;
 	object-fit: contain;
 }
 
-:is([data-theme='dark'], [data-theme='oled']) .header-es .sister-emblem {
+:is([data-theme='dark'], [data-theme='oled']) .header-edition .edition-emblem {
 	content: url('/icons/emblem-es-dark.svg');
 }
 
-[data-pack='es']:is([data-theme='dark'], [data-theme='oled']) .header-es .sister-emblem {
+[data-pack='es']:is([data-theme='dark'], [data-theme='oled']) .header-edition .edition-emblem {
 	content: url('/icons/emblem-dark.svg');
 }
 

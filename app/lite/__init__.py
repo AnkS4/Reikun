@@ -544,7 +544,7 @@ def _controls_lang(request: Request) -> str:
 def _full_switch_url(request: Request) -> str:
     """Map the current Lite page to its full-UI equivalent."""
     if _is_es_pack(request):
-        base = "https://es.reikun.app"
+        base = "https://www.reikun.app/es"
         path = request.url.path.removeprefix("/es")
         if path == "/lite":
             return base
@@ -613,17 +613,18 @@ def _full_switch_url(request: Request) -> str:
     return base
 
 
-def _sister_switch(request: Request) -> tuple[str, str]:
-    """The sister-edition control: always the other pack's Lite *home*.
+def _edition_switch(request: Request) -> tuple[str, str]:
+    """The cross-edition control: always the other pack's Lite *home*.
 
     A query belongs to the dictionary it was typed in — carrying `?q=azahar`
     over to the Japanese dictionary would search a Spanish word there. The
     variant switch (Lite ↔ full) stays context-aware; the edition switch
-    deliberately starts fresh. Returns the URL and the sister pack.
+    deliberately starts fresh. Returns the URL and the other pack.
     """
-    sister = "ja" if _is_es_pack(request) else "es"
-    base = "https://reikun.app" if sister == "ja" else "https://es.reikun.app"
-    return f"{base}/lite", sister
+    other_pack = "ja" if _is_es_pack(request) else "es"
+    # Both editions share one canonical host now: Japanese /lite, Spanish /es/lite.
+    url = "https://www.reikun.app/lite" if other_pack == "ja" else "https://www.reikun.app/es/lite"
+    return url, other_pack
 
 
 def _controls(request: Request) -> str:
@@ -631,20 +632,16 @@ def _controls(request: Request) -> str:
     lang = _controls_lang(request)
     theme = _read_theme(request)
     next_url = _current_path(request)
-    if _is_es_pack(request):
-        # API-side es routes are prefixed internally; redirects return to the
-        # browser-visible /lite namespace, which the Worker maps back to /es/lite.
-        next_url = next_url.removeprefix("/es")
     parts = []
-    # Same six controls as the full UI, in the same order: sister edition,
+    # Same six controls as the full UI, in the same order: other edition,
     # variant switch, history, status, appearance, language.
-    sister_url, sister = _sister_switch(request)
-    sister_label = "Try the Japanese dictionary" if sister == "ja" else "Try the Spanish dictionary"
-    emblem = "/icons/emblem.svg" if sister == "ja" else "/icons/emblem-es.svg"
+    edition_url, other_pack = _edition_switch(request)
+    edition_label = "Try the Japanese dictionary" if other_pack == "ja" else "Try the Spanish dictionary"
+    emblem = "/icons/emblem.svg" if other_pack == "ja" else "/icons/emblem-es.svg"
     parts.append(
-        f'<a class="icon-link sister-switch" href="{esc(sister_url)}" data-sister="{sister}"'
-        f' rel="noopener" title="{esc(sister_label)}" aria-label="{esc(sister_label)}">'
-        f'<img class="sister-emblem" src="{emblem}" alt="" aria-hidden="true"></a>'
+        f'<a class="icon-link edition-switch" href="{esc(edition_url)}" data-edition="{other_pack}"'
+        f' rel="noopener" title="{esc(edition_label)}" aria-label="{esc(edition_label)}">'
+        f'<img class="edition-emblem" src="{emblem}" alt="" aria-hidden="true"></a>'
     )
     full_url = _full_switch_url(request)
     if full_url:
@@ -1024,10 +1021,10 @@ def _secure_cookie(request: Request) -> bool:
 def _shared_cookie_domain(request: Request) -> str | None:
     """Make a shared preference cookie visible to both editions and variants.
 
-    `reikun.app` and `es.reikun.app` are separate hosts; a host-only cookie
-    set on one is invisible on the other. A parent-domain cookie keeps the
-    theme choice shared across all four combinations. Local/dev hosts stay
-    host-only (browsers reject Domain=reikun.app on localhost).
+    Both editions share one canonical host (`www.reikun.app`), so a host-only
+    cookie already spans full and Lite. A parent-domain cookie also covers the
+    legacy `es.reikun.app` redirect host and any future subdomain. Local/dev
+    hosts stay host-only (browsers reject Domain=reikun.app on localhost).
     """
     # The edge proxy drops `host` (Cloud Run validates its own), so it states
     # the original hostname in x-reikun-host. Fall back to `host` for direct

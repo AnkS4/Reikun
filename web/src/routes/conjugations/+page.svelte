@@ -1,10 +1,11 @@
 <script lang="ts">
 	import EsConjugationsView from '#lib/components/EsConjugationsView.svelte';
 	import JaConjugationsView from '#lib/components/JaConjugationsView.svelte';
-	import { currentPack } from '#lib/lang/pack.ts';
+	import { page } from '$app/state';
+	import { packForPath } from '#lib/lang/pack.ts';
 </script>
 
-{#if currentPack() === 'es'}
+{#if packForPath(page.url.pathname) === 'es'}
 	<EsConjugationsView />
 {:else}
 	<JaConjugationsView />

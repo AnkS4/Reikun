@@ -19,6 +19,7 @@
 	// edition on its subdomain. Both create their DNS records + certs
 	// automatically — the zone lives in the same account.
 	"routes": [
+		{ "pattern": "www.reikun.app", "custom_domain": true },
 		{ "pattern": "reikun.app", "custom_domain": true },
 		{ "pattern": "es.reikun.app", "custom_domain": true }
 	],
@@ -30,7 +31,7 @@
 		// The proxy paths must reach the Worker FIRST — the assets router
 		// otherwise answers (or claims) them before any fetch-handler logic.
 		// Patterns, not plain prefixes: "/api/*" does not match "/api" itself.
-		"run_worker_first": ["/", "/api", "/api/*", "/lite", "/lite/*"],
+		"run_worker_first": ["/", "/api", "/api/*", "/lite", "/lite/*", "/es/lite", "/es/lite/*"],
 		// Unmatched paths are handled by the Worker's fetch handler, which
 		// serves the neutral SPA shell (200.html). NOT
 		// "single-page-application": that mode serves index.html, and
@@ -46,7 +47,11 @@
 		"crons": ["17 9 * * *"]
 	},
 	"vars": {
-		"API_URL": "https://reikun-api-cmudl7elbq-no.a.run.app"
+		"API_URL": "https://reikun-api-cmudl7elbq-no.a.run.app",
+		// Canonical host for the 301s (apex + legacy es host → www). Leave
+		// empty to keep redirects DORMANT; set to "www.reikun.app" only after
+		// the www custom domain resolves, then redeploy.
+		"CANONICAL_HOST": ""
 	},
 	// PROXY_TOKEN (shared secret with the API's PROXY_IDENTITY_TOKEN, signing
 	// the client-IP header for the rate limiter) intentionally has no value
