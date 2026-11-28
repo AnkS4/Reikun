@@ -15,23 +15,4 @@
 	<url>
 		<loc>https://reikun.app/kanji-group</loc>
 	</url>
-	<!-- Spanish edition -->
-	<url>
-		<loc>https://es.reikun.app/</loc>
-	</url>
-	<url>
-		<loc>https://es.reikun.app/about</loc>
-	</url>
-	<url>
-		<loc>https://es.reikun.app/privacy</loc>
-	</url>
-	<url>
-		<loc>https://es.reikun.app/etymology</loc>
-	</url>
-	<url>
-		<loc>https://es.reikun.app/families</loc>
-	</url>
-	<url>
-		<loc>https://es.reikun.app/conjugations</loc>
-	</url>
 </urlset>

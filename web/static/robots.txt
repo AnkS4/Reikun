@@ -34,3 +34,4 @@ User-agent: Bytespider
 Disallow: /
 
 Sitemap: https://reikun.app/sitemap.xml
+Sitemap: https://es.reikun.app/sitemap-es.xml
