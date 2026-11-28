@@ -312,8 +312,8 @@ def _header(
     """Shared Lite header for both editions.
 
     Japanese passes only its pack; the Spanish renderer supplies its own
-    subtext/tagline/chips/note. Both get the same brand link and emblem, so
-    the wordmark is clickable on every page in both variants.
+    subtext/tagline/chips/note. Both get the same clickable emblem chip; the
+    hero keeps the wordmark, the compact bar is logo-only.
     """
     emblem = _emblem(pack)
     wordmark = '<span class="brand-wordmark" lang="en">Reikun</span>'
@@ -347,8 +347,12 @@ def _header(
             f'{note or default_note}'
             "</header>"
         )
+    # Compact top-bar chip: emblem only, like the SPA (the name is redundant
+    # in a fixed bar). The hero keeps the full wordmark. aria-label names the
+    # link for screen readers since the decorative image has no alt text.
+    label = esc(_t(lang, "backToSearch"))
     return (
-        f'<header><a class="brand" href="/lite" title="{esc(_t(lang, "backToSearch"))}">{emblem}{wordmark}</a>'
+        f'<header><a class="brand" href="/lite" title="{label}" aria-label="{label}">{emblem}</a>'
         f'{header_tags}</header>'
     )
 

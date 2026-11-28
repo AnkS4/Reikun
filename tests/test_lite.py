@@ -251,7 +251,8 @@ def test_brand_lockup_follows_page_and_locale(lang: str) -> None:
     home = brand_link("/lite")
     inside = brand_link("/lite/kana")
     wordmark = '<span class="brand-wordmark" lang="en">Reikun</span>'
-    assert wordmark in home and wordmark in inside
+    assert wordmark in home and wordmark not in inside  # hero title, logo-only chip
+    assert 'class="brand-icon"' in inside and 'aria-label="' in inside
     assert 'class="brand-kanji"' in home
     assert ">例</a>" in home and ">訓</a>" in home
     assert 'class="brand-kanji"' not in inside

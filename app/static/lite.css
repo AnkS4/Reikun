@@ -98,6 +98,8 @@ font-weight:400;text-wrap:balance}
 /* The SPA's emblem, reused in both Lite wordmarks; CSS picks the edition's
    artwork and its dark pair, exactly like web/src/app.css. */
 .brand-icon{width:1.08cap;height:1.08cap;flex:none;object-fit:contain;vertical-align:middle}
+/* Logo-only chip in the fixed bar: same 27px mark as the SPA's chip. */
+.page-header .brand-icon{width:1.7rem;height:1.7rem}
 :root[data-theme=dark] .brand-icon{content:url('/icons/emblem-dark.svg')}
 :root[data-pack=es] .brand-icon{content:url('/icons/emblem-es.svg')}
 :root[data-pack=es]:root[data-theme=dark] .brand-icon{content:url('/icons/emblem-es-dark.svg')}
