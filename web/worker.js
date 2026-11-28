@@ -55,7 +55,9 @@ export default {
 		// Worker vars — set it only after the www custom domain is attached,
 		// so a deploy can never redirect to a host that does not resolve yet.
 		const canonical = (env.CANONICAL_HOST || "").toLowerCase();
-		if (canonical && url.hostname !== canonical) {
+		// API calls are not indexable pages: leave them reachable on every host
+		// (the deploy readiness probe calls apex /api/ready directly).
+		if (canonical && url.hostname !== canonical && !/^\/api(\/|$)/.test(url.pathname)) {
 			const target = new URL(request.url);
 			target.protocol = "https:";
 			target.hostname = canonical;
