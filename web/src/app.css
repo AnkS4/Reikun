@@ -4185,9 +4185,8 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	letter-spacing: normal;
 }
 
-/* About pages end with prose: keep the global --rule-gap uncontested. Only
-   the article's own last child — a descendant selector would also strip
-   margins from nested lists/blocks. */
-.about > :last-child {
+/* About pages end with nested prose: clear the deepest last-child margin so
+   the footer rule keeps the same --rule-gap as every other page. */
+.about :last-child {
 	margin-bottom: 0;
 }
