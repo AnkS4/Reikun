@@ -52,7 +52,7 @@
    or a system won't decode WOFF2, every face above falls back to the system
    stacks below — lite then behaves exactly like it did before the mirror. */
 /* >>> generated from web/src/app.css (scripts/sync_lite_tokens.py) — do not edit */
-:root{--font:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-display:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-japanese:'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';--font-devanagari:'IBM Plex Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';--font-mono:'IBM Plex Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;--radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:22px;--radius-pill:9999px;--shadow-sm:0 1px 3px rgba(35, 30, 25, 0.05);--fs-2xs:0.72rem;--fs-xs:0.78rem;--fs-sm:0.85rem;--fs-md:0.9rem;--fs-base:0.95rem;--fs-body:1rem;--fs-lg:1.05rem;--fs-xl:1.15rem;--fs-2xl:1.25rem;--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem;--space-8:4rem;--section-gap:var(--space-4);--rule-gap:var(--space-4);--topbar-h:4rem;--z-search:80;--z-floating:90;--z-header:200;--z-skip:1000;--dur-fast:100ms;--dur-base:150ms;--dur-slow:250ms;}
+:root{--font:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-display:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-japanese:'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';--font-devanagari:'IBM Plex Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';--font-mono:'IBM Plex Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;--radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:22px;--radius-pill:9999px;--shadow-sm:0 1px 3px rgba(35, 30, 25, 0.05);--fs-2xs:0.72rem;--fs-xs:0.78rem;--fs-sm:0.85rem;--fs-md:0.9rem;--fs-base:0.95rem;--fs-body:1rem;--fs-lg:1.05rem;--fs-xl:1.15rem;--fs-2xl:1.25rem;--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem;--space-8:4rem;--section-gap:var(--space-4);--rule-gap:var(--space-4);--pill-gap:var(--space-2);--card-gap:var(--space-3);--topbar-h:4rem;--z-search:80;--z-floating:90;--z-header:200;--z-skip:1000;--dur-fast:100ms;--dur-base:150ms;--dur-slow:250ms;}
 /* <<< generated from web/src/app.css */
 /* Body metrics mirror the SPA's main container (web/src/app.css): 50rem
    column, same side padding and bottom scroll room — more air, same rhythm. */
@@ -240,7 +240,7 @@ padding:.55rem .95rem;font-size:var(--fs-md);font-weight:500;background:var(--su
 ;text-decoration:none;white-space:nowrap;color:var(--text);
 }
 .furi.off{opacity:.55;color:var(--text-muted)}
-.pills{display:flex;flex-wrap:wrap;gap:.45rem;margin:var(--section-gap) 0 0;padding:0;justify-content:center}
+.pills{display:flex;flex-wrap:wrap;gap:var(--pill-gap);margin:var(--section-gap) 0 0;padding:0;justify-content:center}
 .pill{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--border-soft);
 border-radius:var(--radius-pill);padding:.375rem .85rem;text-decoration:none;font-size:var(--fs-md);
 background:var(--surface);color:var(--text-muted);
@@ -270,14 +270,14 @@ margin:var(--section-gap) 0 var(--space-2);text-align:left}
 .es-conj-table{width:100%;border-collapse:collapse;background:var(--surface);font-size:var(--fs-sm)}
 .es-conj-table th,.es-conj-table td{padding:.35rem .5rem;border-bottom:1px solid var(--border-soft);text-align:left}
 .es-conj-table tbody th{font-weight:500;color:var(--text-muted)}
-.browse-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-3);margin-top:var(--section-gap)}
+.browse-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--card-gap);margin-top:var(--section-gap)}
 @media (max-width:40rem){.browse-grid{grid-template-columns:repeat(2,1fr)}}
 /* Spanish Explore has two cards; let them fill the row like the full UI. */
 .browse-grid.two-up{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pick-grid{grid-template-columns:repeat(3,1fr)}
 @media (max-width:40rem){.pick-grid{grid-template-columns:1fr}}
-.browse-tile{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;
-padding:.85rem .9rem;border:1px solid var(--border-soft);border-radius:var(--radius-lg);
+.browse-tile{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1);
+padding:var(--space-3) var(--space-4);border:1px solid var(--border-soft);border-radius:var(--radius-lg);
 background:var(--surface);text-decoration:none;color:inherit}
 .browse-tile:active{border-color:var(--border-hover)}
 .browse-icon{display:inline-flex;align-items:center;justify-content:center;
@@ -292,7 +292,7 @@ background:var(--surface-soft);color:var(--text-muted)}
 .browse-desc{font-size:var(--fs-sm);color:var(--text-muted);line-height:1.4}
 
 .entry{border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--surface);
-padding:1.35rem var(--space-5);margin:1.15rem 0;
+padding:var(--space-5);margin:var(--section-gap) 0;
 }
 .entry:hover{border-color:var(--border-hover)}
 ruby rt{font-size:.6em;font-weight:500;letter-spacing:0;color:var(--text-muted)}
@@ -392,7 +392,7 @@ display:flex;align-items:center;gap:.35rem}
 .seg-title .badge{margin:0}
 .stats-meta{font-size:var(--fs-xs);color:var(--text-faint)}
 .stats-line{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;font-family:var(--font-mono);
-font-size:var(--fs-sm);color:var(--text-muted);margin:var(--space-5) 0 var(--space-4);padding-bottom:var(--space-3);
+font-size:var(--fs-sm);color:var(--text-muted);margin:var(--section-gap) 0 var(--rule-gap);padding-bottom:var(--space-3);
 border-bottom:1px solid var(--border-soft)}
 .stats-count{font-weight:500;color:var(--text)}
 .seg-row{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:stretch}
@@ -476,7 +476,7 @@ text-overflow:ellipsis;margin-top:.1rem}
 .kgroup-title{display:flex;align-items:baseline;gap:.6rem;margin:var(--space-3) 0 var(--space-1);font-size:2rem;font-weight:700}
 .kgroup-total{font-family:var(--font-mono);font-size:var(--fs-body);font-weight:500;color:var(--text-faint)}
 .kgroup-sub{margin:0 0 1.25rem;color:var(--text-muted);font-size:var(--fs-base)}
-.kg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));grid-auto-rows:1fr;gap:var(--space-3);
+.kg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));grid-auto-rows:1fr;gap:var(--card-gap);
 margin:0;padding:0;list-style:none}
 .kg-card{border:1px solid var(--border-soft);border-radius:var(--radius-md);background:var(--surface);text-align:center;
 display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;padding:.8rem .6rem .6rem;
@@ -572,3 +572,7 @@ button[type=submit],.btn{border:1px solid ButtonText}
 form.search button[type=submit],form.search .btn{min-height:2.75rem}
 .pill{min-height:2.75rem}
 .kbadges a.badge{display:inline-flex;align-items:center;min-height:2.75rem;padding-block:.3rem}
+}
+
+/* About pages end with prose: keep the global --rule-gap uncontested. */
+.about :last-child{margin-bottom:0}

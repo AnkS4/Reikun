@@ -56,6 +56,8 @@ TOKENS = [
     "--space-8",
     "--section-gap",
     "--rule-gap",
+    "--pill-gap",
+    "--card-gap",
     "--topbar-h",
     "--z-search",
     "--z-floating",
