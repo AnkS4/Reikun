@@ -30,4 +30,4 @@ def test_vertical_rhythm_uses_the_shared_tokens_in_both_variants() -> None:
         assert re.search(r"gap:\s*var\(--card-gap\)", css), path
         assert re.search(r"margin:\s*var\(--section-gap\) 0 var\(--rule-gap\)", css), path
         assert re.search(r"padding:\s*var\(--space-5\);\s*margin:\s*var\(--section-gap\) 0", css), path
-        assert re.search(r"\.about\s+:last-child\s*\{\s*margin-bottom:\s*0", css), path
+        assert re.search(r"\.about\s*>\s*:last-child\s*\{\s*margin-bottom:\s*0", css), path

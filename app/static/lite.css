@@ -574,5 +574,7 @@ form.search button[type=submit],form.search .btn{min-height:2.75rem}
 .kbadges a.badge{display:inline-flex;align-items:center;min-height:2.75rem;padding-block:.3rem}
 }
 
-/* About pages end with prose: keep the global --rule-gap uncontested. */
-.about :last-child{margin-bottom:0}
+/* About pages end with prose: keep the global --rule-gap uncontested. Only
+   the article's own last child — a descendant selector would also strip
+   margins from nested lists/blocks. */
+.about>:last-child{margin-bottom:0}
