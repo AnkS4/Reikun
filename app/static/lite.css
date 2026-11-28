@@ -580,12 +580,11 @@ form.search button[type=submit],form.search .btn{min-height:2.75rem}
    margins from nested lists/blocks. */
 .about :last-child{margin-bottom:0}
 
-/* Large screens: the Lite bar can scroll with the page; only the search row
-   is pinned, compact and transparent (same as the SPA). */
-@media (min-width:64rem){
-body{padding-top:0}
-.page-header{position:static;min-height:0;background:transparent;padding:.6rem 1.25rem}
-.controls{position:static;margin-left:auto}
-form.search{top:0;padding:var(--space-1) 0;background:transparent}
-form.search button[type=submit],form.search .btn{background:transparent}
+/* Small screens: compact the pinned bar and search row (same token as SPA). */
+@media (max-width:63.99rem){
+:root{--topbar-h:3.25rem}
+.page-header{padding:0 .5rem}
+.page-header .brand-icon{width:1.3rem;height:1.3rem}
+.controls{--control-size:1.75rem;--controls-gap:.1rem}
+form.search{padding:var(--space-1) 0}
 }

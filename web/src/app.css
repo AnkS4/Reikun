@@ -4194,42 +4194,29 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	margin-bottom: 0;
 }
 
-/* Large screens: the brand and chrome sit outside the content column, so they
-   can scroll with the page. Only the search row stays pinned, compacted and
-   transparent so it doesn't feel like a second fixed toolbar. */
-@media (min-width: 64rem) {
-	body {
-		padding-top: 0;
+/* Small screens: keep the two corner controls pinned, but compact the bar so
+   it doesn't dominate a narrow viewport. The 3D search buttons keep their
+   normal treatment — only vertical padding is reduced. */
+@media (max-width: 63.99rem) {
+	:root {
+		--topbar-h: 3.25rem;
 	}
 
 	.top-bar {
-		position: static;
-		height: auto;
-		padding: 0.6rem 0.85rem;
-		background: transparent;
+		padding: 0 0.5rem;
+	}
+
+	.header-brand-chip .brand-icon {
+		width: 1.3rem;
+		height: 1.3rem;
+	}
+
+	.header-controls {
+		--header-control-size: 1.75rem;
+		gap: 0.1rem;
 	}
 
 	.search-row {
-		top: 0;
 		padding: var(--space-1) 0;
-		background: transparent;
-	}
-
-	.search-row .btn,
-	.search-row .btn-3d,
-	.search-row .btn-3d-primary,
-	.search-row .popover-wrap > .btn {
-		--py: 0.35rem;
-	}
-
-	.search-row .btn::before,
-	.search-row .btn-3d::before,
-	.search-row .btn-3d-primary::before,
-	.search-row .popover-wrap > .btn::before,
-	.search-row .btn::after,
-	.search-row .btn-3d::after,
-	.search-row .btn-3d-primary::after,
-	.search-row .popover-wrap > .btn::after {
-		background: transparent;
 	}
 }
