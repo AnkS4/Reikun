@@ -7,8 +7,7 @@
 	import EsCard from '#lib/components/EsCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
-	import { BRAND_SHORT } from '#lib/brand.ts';
-	import { packForPath } from '#lib/lang/pack.ts';
+	import { BRAND_DESCRIPTION_ES, BRAND_SHORT } from '#lib/brand.ts';
 	import { pushRecent } from '#lib/recent.ts';
 
 	// Retrieval is ~25 ms — a page of ten costs the same as five; "Show more" refetches.
@@ -27,9 +26,8 @@
 
 	// Hero tagline + meta description — es-page specific chrome (the shared
 	// t('tagline') describes the Japanese dictionary); plain English until es
-	// keys exist in shared i18n.
-	const TAGLINE =
-		'Search Spanish words — English meanings, native Spanish definitions and full conjugation tables.';
+	// keys exist in shared i18n. The same string is the layout's social card.
+	const TAGLINE = BRAND_DESCRIPTION_ES;
 
 	// Reassigned whole, never mutated.
 	let resp = $state.raw<SearchResponse | null>(null);
@@ -144,14 +142,6 @@
 <svelte:head>
 	<title>{committed ? `${committed} — ${BRAND_SHORT}` : `${BRAND_SHORT} — Español`}</title>
 	<meta name="description" content={TAGLINE} />
-	{#if packForPath(page.url.pathname) === 'es'}
-		<!-- The es edition's own origin: the share metadata points here (the
-		     site-wide statics in app.html describe the Japanese original). -->
-		<meta property="og:title" content="Reikun — The open Spanish dictionary" />
-		<meta property="og:description" content={TAGLINE} />
-		<meta property="og:url" content="https://www.reikun.app/es/" />
-		<meta property="og:image" content="https://www.reikun.app/images/og-image-es.png" />
-	{/if}
 </svelte:head>
 
 <Header hero={!hasResults && !searching} tagline={TAGLINE} />

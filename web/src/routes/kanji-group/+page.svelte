@@ -170,6 +170,10 @@
 	<title>
 		{req ? `${valueLabel(req.by, req.value)} ${t('kanjiSuffix')} — Reikun` : 'Reikun'}
 	</title>
+	<meta
+		name="description"
+		content="Browse kanji by stroke count, school grade, JLPT level or frequency on Reikun."
+	/>
 </svelte:head>
 
 <Header />

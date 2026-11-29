@@ -18,7 +18,7 @@
 	import { furigana } from '#lib/furigana.svelte.ts';
 	import { typewriter } from '#lib/typewriter.svelte.ts';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
-	import { BRAND_TITLE } from '#lib/brand.ts';
+	import { BRAND_DESCRIPTION, BRAND_TITLE } from '#lib/brand.ts';
 
 	// Floating button state
 	let showBackToTop = $state(false);
@@ -404,6 +404,7 @@
 
 <svelte:head>
 	<title>{committed ? `${committed} — Reikun` : BRAND_TITLE}</title>
+	<meta name="description" content={BRAND_DESCRIPTION} />
 </svelte:head>
 
 <svelte:window onkeydown={handleWindowKeydown} onscroll={handleScroll} />

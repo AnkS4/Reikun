@@ -1,2 +1,3 @@
-// Client-rendered: the active pack and query params select the content.
-export const prerender = false;
+// Prerendered so the Spanish conjugation route ships its own canonical and
+// social metadata; ?word= selects the table after hydration.
+export const prerender = true;

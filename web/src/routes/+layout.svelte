@@ -8,8 +8,8 @@
 	import WakeBanner from '#lib/components/WakeBanner.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import { i18n, t } from '#lib/i18n.svelte.ts';
-	import { BRAND_TITLE } from '#lib/brand.ts';
-	import { applyEditionToDom, esPath, jaPath } from '#lib/lang/pack.ts';
+	import { BRAND_DESCRIPTION, BRAND_DESCRIPTION_ES, BRAND_SHORT, BRAND_TITLE } from '#lib/brand.ts';
+	import { applyEditionToDom, brandSubtext, esPath, jaPath, packForPath } from '#lib/lang/pack.ts';
 	import '../app.css';
 	let { children } = $props();
 
@@ -22,6 +22,12 @@
 	const packPath = $derived(pathname.replace(/^\/es(?=\/|$)/, '') || '/');
 	const bilingual = $derived(BILINGUAL.has(packPath));
 	const canonical = $derived(`${CANONICAL_ORIGIN}${pathname}`);
+	const pack = $derived(packForPath(pathname));
+	const seoTitle = $derived(pack === 'es' ? `${BRAND_SHORT} — ${brandSubtext('es')}` : BRAND_TITLE);
+	const seoDescription = $derived(pack === 'es' ? BRAND_DESCRIPTION_ES : BRAND_DESCRIPTION);
+	const seoImage = $derived(
+		`${CANONICAL_ORIGIN}/images/${pack === 'es' ? 'og-image-es.png' : 'og-image.png'}`
+	);
 
 	// theme-init.js picks the pack before first paint; client-side edition
 	// switches must refresh the same DOM flags (brand artwork, favicons).
@@ -81,6 +87,23 @@
 		<link rel="alternate" hreflang="es" href={`${CANONICAL_ORIGIN}${esPath(pathname)}`} />
 		<link rel="alternate" hreflang="x-default" href={`${CANONICAL_ORIGIN}${jaPath(pathname)}`} />
 	{/if}
+	<!-- One edition-aware social card for every route. Pages set their own
+	     <title>/description; these stay brand-level so there is exactly one
+	     OG/Twitter set in the HTML (app.html no longer hardcodes Japanese). -->
+	<meta property="og:type" content="website" />
+	<meta property="og:site_name" content="Reikun" />
+	<meta property="og:locale" content={pack === 'es' ? 'es_ES' : 'en_US'} />
+	<meta property="og:title" content={seoTitle} />
+	<meta property="og:description" content={seoDescription} />
+	<meta property="og:url" content={canonical} />
+	<meta property="og:image" content={seoImage} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content={seoTitle} />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:title" content={seoTitle} />
+	<meta name="twitter:description" content={seoDescription} />
+	<meta name="twitter:image" content={seoImage} />
 	<!-- An API on another origin: open the connection while the JS boots
 	     (a same-origin /api base needs no preconnect). -->
 	{#if /^https?:\/\//.test(API_BASE)}<link rel="preconnect" href={API_BASE} crossorigin="anonymous" />{/if}

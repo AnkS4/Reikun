@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { ApiError, esConjugations } from '#lib/api.ts';
 	import { groupInflections, type EsInflectionGroup } from '#lib/lang/es.ts';
@@ -6,7 +7,8 @@
 	import Header from './Header.svelte';
 	import Icon from './Icon.svelte';
 
-	const word = $derived((page.url.searchParams.get('word') ?? '').trim());
+	// The shell is prerendered without a query string; ?word= is applied on hydration.
+	const word = $derived(browser ? (page.url.searchParams.get('word') ?? '').trim() : '');
 	const backHref = $derived(word ? `/?${new URLSearchParams({ q: word })}` : '/');
 	let table = $state.raw<{ word: string; groups: EsInflectionGroup[] } | null>(null);
 	let error = $state('');
@@ -35,6 +37,10 @@
 
 <svelte:head>
 	<title>{t('conjPageTitle', { word: table?.word || word || t('conjugations') })} — Reikun</title>
+	<meta
+		name="description"
+		content="Full Spanish conjugation tables — indicative, subjunctive and imperative forms, including irregular verbs."
+	/>
 </svelte:head>
 
 <Header />

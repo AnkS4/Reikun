@@ -71,6 +71,12 @@ import { t } from '#lib/i18n.svelte.ts';
 
 <svelte:head>
 	<title>{char ? `${char} — Reikun` : 'Reikun'}</title>
+	<meta
+		name="description"
+		content={char
+			? `Kanji ${char} — readings, meanings, stroke order and compounds.`
+			: 'Browse kanji readings, meanings, stroke order and compounds on Reikun.'}
+	/>
 </svelte:head>
 
 <Header />
