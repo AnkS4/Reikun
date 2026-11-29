@@ -113,11 +113,6 @@
 
 <Header />
 <div class="conj-page-wrap">
-	<nav class="group-nav-bar">
-		<button type="button" class="btn-3d" onclick={goBack} title={word ? t('backTo', { word }) : t('goBack')}>
-			← {#if word}{t('backTo', { word })}{:else}{t('backToSearch')}{/if}
-		</button>
-	</nav>
 	{#if !word}
 		<p class="notice"><Icon name="info" size={18} /> {t('noWord')}</p>
 	{:else}

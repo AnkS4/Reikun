@@ -663,6 +663,29 @@ def test_conjugations_without_word_shows_notice() -> None:
     assert "No word given" in r.text
 
 
+def test_conjugations_keep_only_the_bottom_back_button(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A table page used to carry the same back link above and below the rows.
+    # Keep the bottom one (the SPA now does the same) so the layout is consistent.
+    class FakeResults:
+        def __init__(self) -> None:
+            self.results = [
+                {
+                    "kanji_form": "発見",
+                    "reading": "はっけん",
+                    "inflected_forms": [
+                        {"form": "辞書形", "surface": "発見する", "kana": "はっけんする"}
+                    ],
+                }
+            ]
+
+    monkeypatch.setattr(lite, "search", lambda *args, **kwargs: FakeResults())
+    r = client.get("/lite/conjugations", params={"word": "発見"})
+    assert r.status_code == 200
+    assert 'class="conj-nav"' not in r.text
+    assert r.text.count('class="conj-page-back"') == 1
+    assert r.text.count('href="/lite/search?q=') == 1
+
+
 def test_no_explain_in_lite() -> None:
     # Grammar explanations are intentionally absent from lite (LLM cost/ethics):
     # the route must not exist and the search page must not link to it.

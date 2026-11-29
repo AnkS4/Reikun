@@ -1579,8 +1579,7 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
         f'<thead><tr><th>{esc(_t(lang, "form"))}</th><th>{esc(_t(lang, "written"))}</th>'
         f'<th>{esc(_t(lang, "kana"))}</th></tr></thead>'
     )
-    body = f"""<div class="conj-page"><nav class="conj-nav">{back}</nav>
-<h1 lang="ja" class="conj-title">{shown_reading}
+    body = f"""<div class="conj-page"><h1 lang="ja" class="conj-title">{shown_reading}
 <span class="conj-label">{esc(_t(lang, "conjugations"))}</span>
 <span class="kgroup-total">{_fmt_count(len(rows), lang)}</span></h1>
 <p class="conj-sub">{_t(lang, "lite_conjSub", word=f'<span lang="ja">{esc(headword)}</span>')}</p>
