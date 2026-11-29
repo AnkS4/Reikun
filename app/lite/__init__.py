@@ -320,7 +320,9 @@ def _header(
     # One wrapper keeps the gap before the first chip and between chips at 4px
     # in both the hero and the compact header (the old flex gap was 8px there).
     default_tags = '<span class="tag">lite</span>'
-    header_tags = f'<span class="header-tags">{tags or default_tags}</span>'
+    # In the Spanish top bar the two chips hug the bar's top/bottom edges.
+    tag_class = "header-tags top-tags" if not hero and pack == "es" else "header-tags"
+    header_tags = f'<span class="{tag_class}">{tags or default_tags}</span>'
     if hero:
         # The kanji can't live inside the brand <a> — nested anchors are
         # invalid HTML and the parser would spit the links out of the span.

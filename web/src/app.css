@@ -821,7 +821,7 @@ ruby rt {
 	/* Pin below the fixed top bar, not underneath it. */
 	top: var(--topbar-h);
 	padding: var(--space-3) 0;
-	background: color-mix(in srgb, var(--bg) 82%, transparent);
+	background: color-mix(in srgb, var(--bg) 48%, transparent);
 	backdrop-filter: blur(8px);
 	/* Hovered cards raise to --z-card (60) to avoid clipping their tooltips;
 	   the sticky search row must paint above them, or they cover its input
@@ -4254,4 +4254,10 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	.search-row {
 		top: 0;
 	}
+}
+
+/* The pinned brand chip is a compact corner mark. */
+.header-brand-chip .brand-icon {
+	width: 1.2rem;
+	height: 1.2rem;
 }
