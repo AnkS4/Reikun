@@ -43,7 +43,7 @@
 	function browseHref(source: string, index = 0): string {
 		const params = new URLSearchParams({ lang: source });
 		if (index) params.set('page', String(index));
-		return `/etymology?${params}`;
+		return `/es/etymology?${params}`;
 	}
 </script>
 
@@ -91,6 +91,6 @@
 		<p>No etymology categories available yet.</p>
 	{/if}
 	{#if lang}
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/etymology">← {t('loanwordsAll')}</a></div>
+		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/es/etymology">← {t('loanwordsAll')}</a></div>
 	{/if}
 </div>

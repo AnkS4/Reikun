@@ -230,12 +230,12 @@
 	<div class="browse" aria-label={t('browse')}>
 		<p class="popover-title">{t('browse')}</p>
 		<div class="browse-grid two-up">
-			<a class="browse-tile" href="/etymology">
+			<a class="browse-tile" href="/es/etymology">
 				<span class="browse-icon"><Icon name="blend" size={22} /></span>
 				<span class="browse-name">Etymology</span>
 				<span class="browse-desc">Browse Spanish words by source language</span>
 			</a>
-			<a class="browse-tile" href="/families">
+			<a class="browse-tile" href="/es/families">
 				<span class="browse-icon"><Icon name="school" size={22} /></span>
 				<span class="browse-name">Word families</span>
 				<span class="browse-desc">Words that share an etymological root</span>

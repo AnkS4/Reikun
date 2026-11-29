@@ -81,6 +81,15 @@ export default {
 			return Response.redirect(target.toString(), 301);
 		}
 
+		// These browse views are Spanish-edition content; their old root URLs
+		// predate the /es prefix. Keep old links alive with a permanent redirect
+		// instead of leaving them to fall through to the neutral SPA shell.
+		if (/^\/(families|etymology)(\/|$)/.test(url.pathname)) {
+			const target = new URL(request.url);
+			target.pathname = "/es" + url.pathname;
+			return Response.redirect(target.toString(), 301);
+		}
+
 		const api = (env.API_URL || "").replace(/\/+$/, "");
 		if (api) {
 			// Spanish Lite is browser-visible at /es/lite/* (same path the API

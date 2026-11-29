@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Spanish edition alias: the same view as /families, rendered under /es.
-	import Page from '../../families/+page.svelte';
+	// Word families belong to the Spanish edition only; the view lives in
+	// lib/components so no Japanese root route exposes it.
+	import EsFamiliesView from '#lib/components/EsFamiliesView.svelte';
 </script>
 
-<Page />
+<EsFamiliesView />

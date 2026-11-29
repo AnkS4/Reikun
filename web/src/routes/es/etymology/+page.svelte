@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Spanish edition alias: the same view as /etymology, rendered under /es.
-	import Page from '../../etymology/+page.svelte';
+	// Etymology browse belongs to the Spanish edition only; the view lives in
+	// lib/components so no Japanese root route exposes it.
+	import EsEtymologyView from '#lib/components/EsEtymologyView.svelte';
 </script>
 
-<Page />
+<EsEtymologyView />

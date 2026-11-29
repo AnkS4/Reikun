@@ -23,11 +23,11 @@
 	);
 
 	function wordHref(word: string): string {
-		return `/?q=${encodeURIComponent(word)}`;
+		return `/es?q=${encodeURIComponent(word)}`;
 	}
 
 	function familyHref(word: string): string {
-		return `/families?word=${encodeURIComponent(word)}`;
+		return `/es/families?word=${encodeURIComponent(word)}`;
 	}
 </script>
 
@@ -60,7 +60,7 @@
 				</a>
 			{/each}
 		</div>
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/families">← {t('familiesBack')}</a></div>
+		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/es/families">← {t('familiesBack')}</a></div>
 	{:else if data.families.length}
 		<div class="kg-grid">
 			{#each data.families as item (item.word)}

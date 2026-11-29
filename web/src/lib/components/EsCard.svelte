@@ -60,7 +60,7 @@
 			{#if result.originLanguages.length}
 				<div class="es-origins">
 					{#each result.originLanguages as lang (lang)}
-						<a class="pill" href="/etymology?{new URLSearchParams({ lang })}" lang="es">{lang}</a>
+						<a class="pill" href="/es/etymology?{new URLSearchParams({ lang })}" lang="es">{lang}</a>
 					{/each}
 				</div>
 			{/if}
