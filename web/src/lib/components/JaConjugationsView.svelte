@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { apiSearch, type SearchResult } from '#lib/api.ts';
@@ -13,9 +12,8 @@
 
 	type ConjRow = { form: string; surface: string; kana?: string | null };
 
-	// Prerendered without ?word=/?reading=; the query is applied on hydration.
-	let word = $derived(browser ? (page.url.searchParams.get('word') ?? '') : '');
-	let reading = $derived(browser ? (page.url.searchParams.get('reading') ?? '') : '');
+	let word = $derived(page.url.searchParams.get('word') ?? '');
+	let reading = $derived(page.url.searchParams.get('reading') ?? '');
 
 	function goBack() {
 		if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -111,10 +109,6 @@
 
 <svelte:head>
 	<title>{pageTitle} — Reikun</title>
-	<meta
-		name="description"
-		content="Japanese conjugation tables — polite, plain, te-form, conditional and more, with readings."
-	/>
 </svelte:head>
 
 <Header />
