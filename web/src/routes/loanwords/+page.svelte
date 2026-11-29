@@ -77,6 +77,10 @@
 	});
 
 	const pages = $derived(listing ? Math.ceil(listing.total / PAGE_SIZE) : 0);
+	// The wasei title is pinned in UI strings, not taken from the API's language name.
+	const displayName = $derived(
+		listing ? (lang === 'wasei' ? t('loanwordsWaseiTitle') : listing.name) : ''
+	);
 
 	function pageHref(p: number): string {
 		// `level` is display-only (ResultCard badges) but must survive
@@ -99,14 +103,14 @@
 </script>
 
 <svelte:head>
-	<title>{listing ? `${listing.name} — ${t('loanwordsTitle')} — Reikun` : `${t('loanwordsTitle')} — Reikun`}</title>
+	<title>{displayName ? `${displayName} — ${t('loanwordsTitle')} — Reikun` : `${t('loanwordsTitle')} — Reikun`}</title>
 	<meta name="description" content={t('loanwordsTagline')} />
 </svelte:head>
 
 <Header />
 <div class="kgroup-wrap">
 	<h1 class="kgroup-title">
-		{#if listing}{listing.name}{:else}{t('loanwordsTitle')}{/if}
+		{#if listing}{displayName}{:else}{t('loanwordsTitle')}{/if}
 		{#if listing}<span class="kgroup-total">{formatNumber(listing.total)}</span>{/if}
 	</h1>
 	{#if lang !== 'wasei'}<p class="kgroup-sub">{t('loanwordsTagline')}</p>{/if}

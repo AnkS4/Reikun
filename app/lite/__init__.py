@@ -2087,11 +2087,15 @@ def lite_loanwords_lang(
     )
 
     if lang == "wasei":
+        name = _t(ui_lang, "loanwordsWaseiTitle")
         sub = _t(ui_lang, "loanwordsWaseiTagline")
+        title = name
     else:
-        sub = _t(ui_lang, "loanwordsFromTagline", name=page["name"])
+        name = page["name"]
+        sub = _t(ui_lang, "loanwordsFromTagline", name=name)
+        title = _t(ui_lang, "loanwordsTitle")
     body = (
-        f'<h1 class="kgroup-title">{esc(page["name"])} '
+        f'<h1 class="kgroup-title">{esc(name)} '
         f'<span class="kgroup-total">{_fmt_count(int(page["total"]), ui_lang)}</span></h1>'
         f'<p class="kgroup-sub">{esc(sub)}</p>'
         f'{cards}{pagination}'
@@ -2099,7 +2103,7 @@ def lite_loanwords_lang(
         f'<a class="btn" href="/lite/loanwords">← {esc(_t(ui_lang, "loanwordsAll"))}</a></div>'
     )
     return _page(
-        _t(ui_lang, "loanwordsTitle"),
+        title,
         body,
         cache=_CACHE_STATIC,
         controls=_controls(request),
