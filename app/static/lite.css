@@ -583,14 +583,19 @@ form.search button[type=submit],form.search .btn{min-height:2.75rem}
 /* Small screens: compact bar and controls, with comfortable touch targets. */
 @media (max-width:63.99rem){
 :root{--topbar-h:3.25rem}
-.page-header{padding:0 .5rem}
 .controls{--control-size:2.25rem;--controls-gap:.1rem}
 form.search{padding:var(--space-1) 0}
 }
 
 /* Spanish top bar: ALPHA hugs the top edge, LITE the bottom edge. */
+.page-header{padding:0 .85rem}
 .page-header>header{align-self:stretch;align-items:center}
-.page-header .header-brand-chip{align-self:flex-start}
-.page-header .header-tags.top-tags{display:flex;flex-direction:column;align-self:stretch;
- justify-content:space-between;gap:0;margin-left:var(--space-1)}
-.page-header .header-tags.top-tags .tag{font-size:.55rem;line-height:1;padding:.02rem .3rem;letter-spacing:.04em}
+/* Same viewport corner as the SPA's fixed brand chip. */
+.page-header header>.brand{align-self:flex-start;margin-left:-8px;margin-top:.6rem}
+/* Badges fit inside the icon's 1.2rem height: ALPHA above, LITE below. */
+.page-header .header-tags.top-tags{display:flex;flex-direction:column;height:1.2rem;
+ align-self:flex-start;margin-top:.6rem;margin-left:4px;justify-content:space-between;gap:0}
+.page-header .header-tags.top-tags .tag{font-size:.5rem;line-height:1;padding:0 .25rem;letter-spacing:.04em}
+/* Homepage badges stack within the wordmark's height, like the corner pair. */
+.hero-title .header-tags{flex-direction:column;align-items:flex-start;gap:1px;margin-left:var(--space-2)}
+.hero-title .header-tags .tag{font-size:.7rem;line-height:1.2;padding:.05rem .4rem}
