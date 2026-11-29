@@ -314,5 +314,6 @@
 	"es_lite_tatoeba": "Sentences from Tatoeba:",
 	"esAudio": "Listen to pronunciation",
 	"collapsePanel": "Collapse panel",
-	"expandPanel": "Expand panel"
+	"expandPanel": "Expand panel",
+	"lite_headerControls": "Header controls"
 }

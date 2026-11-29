@@ -135,6 +135,9 @@ _ICONS = {
         "M6 13h2",
         "M6 9h2",
     ),
+    # chevron-down and check — panel disclosure and selected language (Lucide, ISC)
+    "F10B": ("m6 9 6 6 6-6",),
+    "F10C": ("M20 6 9 17l-5-5",),
 }
 
 
@@ -182,19 +185,19 @@ def main() -> None:
     glyph_order = [".notdef"]
     glyphs = {".notdef": TTGlyphPen(None).glyph()}
     cmap = {}
-    metrics = {".notdef": (UPM, 0)}
     for i, (code, ds) in enumerate(_ICONS.items()):
         name = f"icon-{i:03d}"
         glyph_order.append(name)
         glyphs[name] = glyph_from_svg(ds)
         cmap[int(code, 16)] = name
-        metrics[name] = (UPM, 0)
 
     fb = FontBuilder(UPM, isTTF=True)
     fb.setupGlyphOrder(glyph_order)
     fb.setupCharacterMap(cmap)
     fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics(metrics)
+    # Preserve the centered outline. A zero bearing pulls the ink to the
+    # left edge, which becomes a vertical offset when the chevron rotates.
+    fb.setupHorizontalMetrics({name: (UPM, glyph.xMin) for name, glyph in glyphs.items()})
     fb.setupHorizontalHeader(ascent=UPM, descent=0)
     fb.setupOS2()
     fb.setupPost()

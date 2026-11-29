@@ -182,7 +182,7 @@ def test_lite_top_bar_is_fixed_with_corner_chrome() -> None:
     css = client.get("/lite/static/lite.css").text
     assert ".header-brand-chip,.controls{position:fixed;top:var(--header-top);" in css
     assert ".header-brand-chip{left:var(--header-inset);" in css
-    assert ".controls{right:calc(var(--header-inset) + var(--space-1));" in css
+    assert ".controls{right:var(--header-inset);" in css
     assert "padding:var(--topbar-h) 1.25rem var(--space-8)" in css
     assert "--topbar-h:4rem;" in css
     assert "--section-gap:var(--space-4);--rule-gap:var(--space-4);" in css
@@ -297,7 +297,7 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     assert 'class="icon icon-sun"' in controls and 'class="icon icon-moon"' in controls
     assert 'class="icon icon-lang"' in controls
     assert 'class="icon icon-history"' in controls
-    assert 'class="more-controls"' not in controls
+    assert 'class="icon icon-chevron-down"' in controls
     assert 'aria-label="Switch to the full interface"' in controls
     assert 'class="icon-link"' in controls and 'class="status-dot' in controls
     assert 'class="theme-toggle"' in controls and 'class="lang-menu"' in controls
@@ -311,7 +311,7 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     assert "http://127.0.0.1:5173" in controls
     interior = client.get("/lite/history").text
     interior_controls = interior.split('class="controls"')[1].split("<main", 1)[0]
-    assert 'class="more-controls"' not in interior_controls
+    assert 'class="icon icon-chevron-down"' in interior_controls
     assert 'class="icon icon-full"' in interior_controls and 'class="icon icon-history"' in interior_controls
     assert 'href="http://127.0.0.1:5173/history"' in interior_controls
     monkeypatch.undo()
@@ -385,6 +385,19 @@ def test_status_chip_is_a_native_disclosure() -> None:
     assert 'class="status-line"' in home.text and 'class="status-sub"' in home.text
     controls = home.text.split('class="controls"')[1]
     assert controls.index("status-dot") < controls.index("theme-toggle") < controls.index("lang-menu")
+
+
+@pytest.mark.parametrize(("path", "label"), [("/lite", "Header controls"), ("/es/lite", "Controles de la cabecera")])
+def test_header_panel_starts_open_with_native_disclosures(path: str, label: str) -> None:
+    client.cookies.clear()
+    home = client.get(path).text
+    panel_start = f'<details class="controls" open><summary class="icon-link" title="{label}" aria-label="{label}">'
+    assert f'{panel_start}<span class="icon icon-chevron-down" aria-hidden="true"></span></summary>' in home
+    actions = home.split('<div class="header-actions">', 1)[1].split("</main>", 1)[0]
+    assert 'class="status-menu" name="header-menu"' in actions
+    assert 'class="lang-menu" name="header-menu"' in actions
+    assert actions.count('class="icon icon-check"') == 1
+    assert "<script" not in home
 
 
 def test_status_refresh_coalesces_onto_one_probe(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -314,5 +314,6 @@
 	"es_lite_tatoeba": "Frases de Tatoeba:",
 	"esAudio": "Escuchar la pronunciación",
 	"collapsePanel": "Contraer panel",
-	"expandPanel": "Expandir panel"
+	"expandPanel": "Expandir panel",
+	"lite_headerControls": "Controles de la cabecera"
 }

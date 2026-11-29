@@ -602,6 +602,11 @@ ruby rt {
 	gap: var(--header-control-gap);
 }
 
+/* Keep popover triggers on the same centerline as the direct icon buttons. */
+.header-actions > .popover-wrap {
+	display: flex;
+}
+
 .header-more {
 	position: relative;
 	min-height: var(--header-control-size);

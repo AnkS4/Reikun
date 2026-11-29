@@ -458,7 +458,7 @@ def _status_chip(lang: str, pack: str = "ja") -> str:
         mark = "err"
         aria = _t(lang, "statusAriaOffline", msg=error or _t(lang, "lite_statusUnavailable"))
     return (
-        f'<details class="status-menu"><summary class="status-dot {state}" '
+        f'<details class="status-menu" name="header-menu"><summary class="status-dot {state}" '
         f'aria-label="{esc(aria)}">{_icon("db")}</summary>'
         f'<div class="status-pop"><span class="popover-title">{esc(_t(lang, "statusTitle"))}</span>'
         f'<span class="status-line"><span class="status-mark{" " + mark if mark else ""}"></span>{esc(line)}</span>'
@@ -466,7 +466,7 @@ def _status_chip(lang: str, pack: str = "ja") -> str:
     )
 
 
-# Lite keeps the same control row visible on every page.
+# Lite renders the same control row on every page.
 #
 # Lite's icon language otherwise stays minimal:
 #   - wayfinding: typographic arrows in link text (←, →, from lite/i18n.py);
@@ -515,16 +515,20 @@ def _lang_toggle(lang: str, next_url: str) -> str:
     for code in _LANGS:
         name = _LANG_NAMES[code]
         href = f"/lite/lang?v={code}&next={quote(next_url, safe='')}"
-        current = ' aria-current="true"' if code == lang else ""
+        selected = code == lang
+        current = ' aria-current="true"' if selected else ""
+        check = _icon("check") if selected else ""
         items.append(
-            f'<li><a href="{href}" rel="nofollow" lang="{code}"{current}>{esc(name)}</a></li>'
+            f'<li><a href="{href}" rel="nofollow"{current}><span class="opt-check" aria-hidden="true">{check}</span>'
+            f'<span lang="{code}">{esc(name)}</span></a></li>'
         )
     label = _t(lang, "languageTitle")
     return (
-        f'<details class="lang-menu"><summary class="icon-link"'
+        f'<details class="lang-menu" name="header-menu"><summary class="icon-link"'
         f' title="{esc(label)}: {esc(_LANG_NAMES[lang])}"'
         f' aria-label="{esc(label)}: {esc(_LANG_NAMES[lang])}">{_icon("lang")}</summary>'
-        f'<ul class="lang-list">{"".join(items)}</ul></details>'
+        f'<div class="lang-panel"><p class="popover-title">{esc(_t(lang, "language"))}</p>'
+        f'<ul class="lang-list">{"".join(items)}</ul></div></details>'
     )
 
 
@@ -659,7 +663,11 @@ def _controls(request: Request) -> str:
     )
     parts.append(_status_chip(lang, "es" if _is_es_pack(request) else "ja"))
     parts.extend((_theme_toggle(theme, next_url, lang), _lang_toggle(lang, next_url)))
-    return '<div class="controls">' + "".join(parts) + '</div>'
+    label = esc(_t(lang, "lite_headerControls"))
+    return (
+        f'<details class="controls" open><summary class="icon-link" title="{label}" aria-label="{label}">'
+        f'{_icon("chevron-down")}</summary><div class="header-actions">{"".join(parts)}</div></details>'
+    )
 
 
 def _page(

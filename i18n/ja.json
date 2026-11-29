@@ -314,5 +314,6 @@
 	"es_lite_tatoeba": "Tatoeba の例文:",
 	"esAudio": "発音を聞く",
 	"collapsePanel": "パネルを閉じる",
-	"expandPanel": "パネルを開く"
+	"expandPanel": "パネルを開く",
+	"lite_headerControls": "ヘッダーの操作"
 }
