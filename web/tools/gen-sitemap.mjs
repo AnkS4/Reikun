@@ -17,6 +17,9 @@ const block =
 	[start, ...chars.map((c) => `\t<url>\n\t\t<loc>https://www.reikun.app/kanji/${encodeURIComponent(c)}</loc>\n\t</url>`), end].join('\n') + '\n';
 
 let xml = readFileSync(sitemapPath, 'utf8');
+// The Spanish edition is still alpha: only its root is indexable. Strip any
+// /es/... entries manually added to the static list (the /es root stays).
+xml = xml.replace(/\t<url>\n\t\t<loc>https:\/\/www\.reikun\.app\/es\/[^<]*<\/loc>\n\t<\/url>\n/g, '');
 xml = xml.replace(new RegExp(`${start.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[\\s\\S]*?${end.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n?`), '');
 xml = xml.replace('</urlset>', `${block}</urlset>`);
 writeFileSync(sitemapPath, xml);
