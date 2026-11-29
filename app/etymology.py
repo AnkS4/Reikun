@@ -74,7 +74,7 @@ def lang_name(code: str) -> str:
 def _label(item: dict) -> str:
     """The English etymology phrase for one lsource item."""
     if item.get("wasei"):
-        return "Wasei-eigo (Japanese-made English)"
+        return "Japanglish"
     name = lang_name(item.get("lang") or "")
     if item.get("type") == "part":
         return f"Partly from {name}"
@@ -100,7 +100,7 @@ def enrich_lsource(raw: list[dict] | None) -> list[dict]:
         # Pass the phase-2 fields through so re-enriching an already-enriched
         # list (the loanwords index enriches at build; lite cards enrich again
         # at render) stays idempotent — without them _label() degrades
-        # "Wasei-eigo"/"Partly from" back to a plain "From …".
+        # "Japanglish"/"Partly from" back to a plain "From …".
         for key in ("wasei", "type"):
             if item.get(key):
                 enriched[key] = item[key]

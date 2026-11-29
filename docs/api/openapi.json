@@ -1235,7 +1235,7 @@
           "label"
         ],
         "title": "EtymologySource",
-        "description": "One JMdict ``lsource`` item, display-enriched: ``label`` is the English\nphrase (\"From Portuguese\"), ``tag`` the BCP-47 ``lang`` attribute for the\nsource form (None → render without a lang tag). ``wasei`` is set for\nJapanese-made (wasei-eigo) coinages."
+        "description": "One JMdict ``lsource`` item, display-enriched: ``label`` is the English\nphrase (\"From Portuguese\"), ``tag`` the BCP-47 ``lang`` attribute for the\nsource form (None → render without a lang tag). ``wasei`` is set for\nJapanese-made (Japanglish) coinages."
       },
       "ExampleSentence": {
         "properties": {

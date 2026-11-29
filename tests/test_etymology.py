@@ -40,7 +40,7 @@ def test_enrich_lsource_phase2_fields() -> None:
     part = etym.enrich_lsource([{"lang": "eng", "text": "", "type": "part"}])
     assert part[0]["label"] == "Partly from English"
     wasei = etym.enrich_lsource([{"lang": "eng", "text": "", "wasei": "eng"}])
-    assert wasei[0]["label"] == "Wasei-eigo (Japanese-made English)"
+    assert wasei[0]["label"] == "Japanglish"
 
 
 def test_enrich_lsource_empty() -> None:
@@ -49,11 +49,11 @@ def test_enrich_lsource_empty() -> None:
 
 def test_enrich_lsource_is_idempotent() -> None:
     # The loanwords index enriches at build time and lite cards enrich again
-    # at render — phase-2 fields must survive the second pass or "Wasei-eigo"
+    # at render — phase-2 fields must survive the second pass or "Japanglish"
     # degrades to a plain "From English".
     once = etym.enrich_lsource([{"lang": "eng", "text": "", "wasei": "eng"}])
     twice = etym.enrich_lsource(once)
-    assert twice[0]["label"] == "Wasei-eigo (Japanese-made English)"
+    assert twice[0]["label"] == "Japanglish"
     part = etym.enrich_lsource([{"lang": "eng", "text": "x", "type": "part"}])
     assert etym.enrich_lsource(part)[0]["label"] == "Partly from English"
 

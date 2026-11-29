@@ -511,7 +511,7 @@ export interface components {
          * @description One JMdict ``lsource`` item, display-enriched: ``label`` is the English
          *     phrase ("From Portuguese"), ``tag`` the BCP-47 ``lang`` attribute for the
          *     source form (None → render without a lang tag). ``wasei`` is set for
-         *     Japanese-made (wasei-eigo) coinages.
+         *     Japanese-made (Japanglish) coinages.
          */
         EtymologySource: {
             /** Lang */
