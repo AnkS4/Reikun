@@ -1048,12 +1048,16 @@ def test_spanish_explain_feature_is_removed() -> None:
 
 
 def test_lite_chips_share_the_same_wrapper_in_both_editions() -> None:
-    for path, headers, chips in (
-        ("/lite", {}, '<span class="tag">lite</span>'),
-        ("/es/lite", {"x-reikun-language-pack": "es"}, '<span class="tag">ALPHA</span><span class="tag">Lite</span>'),
+    for path, headers, chips, tag_class in (
+        ("/lite", {}, '<span class="tag">lite</span>', "header-tags"),
+        (
+            "/es/lite", {"x-reikun-language-pack": "es"},
+            '<span class="tag">ALPHA</span><span class="tag">Lite</span>',
+            "header-tags compact-tags",
+        ),
     ):
         home = client.get(path, headers=headers).text
-        assert f'<span class="header-tags">{chips}</span>' in home
+        assert f'<span class="{tag_class}">{chips}</span>' in home
     css = client.get("/lite/static/lite.css").text
     assert ".header-tags{display:inline-flex;align-items:center;gap:var(--space-1);" in css
 

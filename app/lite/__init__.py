@@ -321,7 +321,10 @@ def _header(
     # in both the hero and the compact header (the old flex gap was 8px there).
     default_tags = '<span class="tag">lite</span>'
     # In the Spanish top bar the two chips hug the bar's top/bottom edges.
-    tag_class = "header-tags top-tags" if not hero and pack == "es" else "header-tags"
+    tag_classes = ["header-tags"]
+    if pack == "es":
+        tag_classes.append("top-tags" if not hero else "compact-tags")
+    tag_class = " ".join(tag_classes)
     header_tags = f'<span class="{tag_class}">{tags or default_tags}</span>'
     if hero:
         # The kanji can't live inside the brand <a> — nested anchors are
