@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import Header from '#lib/components/Header.svelte';
 	import KanjiCard from '#lib/components/KanjiCard.svelte';
@@ -13,11 +14,10 @@ import { t } from '#lib/i18n.svelte.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
 
 	const char = $derived(page.params.char ?? '');
-	// Back context threaded by the linking page: `from` is the previous page's
-	// label (a search word, another kanji, or a kanji-group label), and `gq` is
-	// a pre-encoded copy of the group page's params when that page was a group.
-	const from = $derived(page.url.searchParams.get('from') ?? '');
-	const gq = $derived(page.url.searchParams.get('gq') ?? '');
+	// The back context lives in the query string; prerendering has no URLSearchParams.
+	const from = $derived(browser ? (page.url.searchParams.get('from') ?? '') : '');
+	const gq = $derived(browser ? (page.url.searchParams.get('gq') ?? '') : '');
+	let { data }: { data: { initialData: { card: import('#lib/api.ts').KanjiCard | null; missing: boolean; error: string } } } = $props();
 
 	let qInput = $state('');
 	let searchInput = $state<HTMLInputElement>();
@@ -41,7 +41,7 @@ import { t } from '#lib/i18n.svelte.ts';
 			const c = await apiRandomKanji(level);
 			// Same as the homepage shuffle: a random pick lands in recents.
 			pushRecent(c);
-			goto(`/kanji/${encodeURIComponent(c)}?from=${encodeURIComponent(char)}`);
+			window.location.assign(`/kanji/${encodeURIComponent(c)}?from=${encodeURIComponent(char)}`);
 		} catch {
 			// ignore
 		} finally {
@@ -58,11 +58,10 @@ import { t } from '#lib/i18n.svelte.ts';
 		if (gq) {
 			goto(`/kanji-group?${gq}`);
 		} else if (from) {
-			goto(
-				isKanji(from)
-					? `/kanji/${encodeURIComponent(from)}`
-					: `/?q=${encodeURIComponent(from)}`
-			);
+			const target = isKanji(from) ? `/kanji/${encodeURIComponent(from)}` : `/?q=${encodeURIComponent(from)}`;
+			// Kanji pages have no client data sidecar (prerender file budget).
+			if (target.startsWith('/kanji/')) window.location.assign(target);
+			else goto(target);
 		} else {
 			goto('/');
 		}
@@ -144,7 +143,7 @@ import { t } from '#lib/i18n.svelte.ts';
 	{#if !char || !isKanji(char)}
 		<p class="notice"><Icon name="info" size={20} /> {char ? t('notAKanji', { char }) : t('noKanjiGiven')}</p>
 	{:else}
-		<KanjiCard char={char} />
+		<KanjiCard char={char} initialData={data.initialData} />
 
 		<div class="kanji-page-back">
 			<button type="button" class="btn-3d" onclick={goBack} title={from ? t('backTo', { word: from }) : t('goBack')}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/env';
 	import type { StrokeData } from '#lib/api.ts';
 	import Icon from './Icon.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
@@ -9,6 +10,9 @@
 
 	// Calculate stroke lengths and durations for consistent drawing speed
 	const strokeInfo = $derived.by(() => {
+		// Measuring SVG paths needs a DOM. Prerendered HTML uses a neutral
+		// fallback; the browser recomputes the timing on hydration.
+		if (!browser) return stroke.strokes.map(() => ({ length: 0, duration: STEP }));
 		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 		svg.setAttribute('viewBox', stroke.view_box);
 		const paths = stroke.strokes.map((d) => {

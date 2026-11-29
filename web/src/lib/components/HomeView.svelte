@@ -342,7 +342,8 @@
 			const char = await apiRandomKanji(level);
 			// Random lookups also belong in the shared history.
 			pushRecent(char);
-			goto(`/kanji/${encodeURIComponent(char)}`);
+			// Kanji pages are prerendered without client data sidecars — full navigation.
+			window.location.assign(`/kanji/${encodeURIComponent(char)}`);
 		} catch (e) {
 			error = e instanceof Error ? e.message : t('randomFailed');
 		} finally {

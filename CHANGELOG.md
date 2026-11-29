@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Every kanji page is prerendered for SEO**: `/kanji/{char}` now ships static HTML with the full card — readings, meanings and stroke diagram — built from the committed kanji tables, and all 13,108 URLs are in the sitemap. The per-page client-data sidecars are pruned to stay under the Workers Free 20,000-file limit; links into kanji pages force a full navigation, while the page's controls still hydrate normally.
 - **Interaction smoke suite**: an internal, opt-in headless-Firefox script drives the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
 
 ### Fixed

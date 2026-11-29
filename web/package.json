@@ -8,7 +8,7 @@
 	},
 	"scripts": {
 		"dev": "vite dev",
-		"build": "node tools/sync-assets.mjs && vite build",
+		"build": "node tools/sync-assets.mjs && node tools/gen-sitemap.mjs && vite build && node tools/prune-kanji-data.mjs",
 		"preview": "vite preview",
 		"sync": "svelte-kit sync",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

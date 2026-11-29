@@ -128,7 +128,7 @@
 		{#if d?.meta.length}
 			<div class="tip-stroke">{d.meta.map((m) => m.label).join(' · ')}</div>
 		{/if}
-		<a class="tip-go" href={kanjiHref} onclick={() => close()}
+		<a class="tip-go" data-sveltekit-reload href={kanjiHref} onclick={() => close()}
 			>{t('tipOpen', { char })}</a
 		>
 	</span>
@@ -157,7 +157,7 @@
 	</span>
 {:else}
 	<!-- hover data still loading or failed — keep plain-link navigation -->
-	<a class="kanji-tip" href={kanjiHref} onclick={() => close()} {@attach clampTip}
+	<a class="kanji-tip" data-sveltekit-reload href={kanjiHref} onclick={() => close()} {@attach clampTip}
 		>{char}</a
 	>
 {/if}

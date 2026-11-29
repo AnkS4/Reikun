@@ -251,6 +251,7 @@
 				{#each data.kanjis as k (k.literal)}
 					<a
 					class="kg-card"
+					data-sveltekit-reload
 					href="/kanji/{encodeURIComponent(k.literal)}?from={encodeURIComponent(valueLabel(req.by, req.value))}&gq={gq}"
 					title={t('openKanji', { char: k.literal })}
 				>
