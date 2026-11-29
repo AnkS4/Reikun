@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import {
 		apiLoanwords,
@@ -17,7 +18,8 @@
 
 	const PAGE_SIZE = 50;
 
-	const lang = $derived(page.url.searchParams.get('lang') ?? '');
+	// Prerendering has no URLSearchParams; the querystring exists only in the browser.
+	const lang = $derived(browser ? (page.url.searchParams.get('lang') ?? '') : '');
 	const level = $derived.by((): Level => {
 		const l = page.url.searchParams.get('level') ?? '';
 		return (LEVELS as readonly string[]).includes(l) ? (l as Level) : 'N5';

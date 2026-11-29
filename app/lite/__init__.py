@@ -2086,10 +2086,14 @@ def lite_loanwords_lang(
         f'<nav class="kg-pager" aria-label="pages">{" ".join(nav)}</nav>' if nav else ""
     )
 
+    if lang == "wasei":
+        sub = _t(ui_lang, "loanwordsWaseiTagline")
+    else:
+        sub = _t(ui_lang, "loanwordsFromTagline", name=page["name"])
     body = (
         f'<h1 class="kgroup-title">{esc(page["name"])} '
         f'<span class="kgroup-total">{_fmt_count(int(page["total"]), ui_lang)}</span></h1>'
-        f'<p class="kgroup-sub">{esc(_t(ui_lang, "loanwordsWaseiTagline") if lang == "wasei" else _t(ui_lang, "loanwordsFromTagline", name=page["name"]))}</p>'
+        f'<p class="kgroup-sub">{esc(sub)}</p>'
         f'{cards}{pagination}'
         f'<div class="kgroup-bottom-actions">'
         f'<a class="btn" href="/lite/loanwords">← {esc(_t(ui_lang, "loanwordsAll"))}</a></div>'
