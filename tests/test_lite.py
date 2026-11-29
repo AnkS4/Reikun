@@ -105,10 +105,12 @@ def test_spanish_lite_history_reads_the_shared_cookie() -> None:
     client.cookies.clear()
     client.cookies.set("lite_recent", quote(json.dumps(["sobremesa"]), safe=""))
     try:
-        history = client.get("/es/lite/history", headers={"x-reikun-language-pack": "es"})
+        history = client.get("/es/lite/history")
         assert history.status_code == 200
         assert "Búsquedas recientes" in history.text
         assert 'href="/es/lite/search?q=sobremesa"' in history.text
+        assert '<a class="icon-link" href="/es/lite/history" title="Búsquedas recientes"' in history.text
+        assert 'aria-current="page"><span class="icon icon-history"' in history.text
     finally:
         client.cookies.clear()
 
@@ -178,12 +180,12 @@ def test_lite_top_bar_is_fixed_with_corner_chrome() -> None:
     """Both halves of the top bar are viewport-fixed. The bar used to sit in
     body's centered column, so right-alignment could never reach the corner."""
     css = client.get("/lite/static/lite.css").text
-    assert ".page-header{position:fixed;top:0;left:0;right:0;" in css
-    assert "position:fixed;top:.6rem;right:.85rem" in css
+    assert ".header-brand-chip,.controls{position:fixed;top:var(--header-top);" in css
+    assert ".header-brand-chip{left:var(--header-inset);" in css
+    assert ".controls{right:calc(var(--header-inset) + var(--space-1));" in css
     assert "padding:var(--topbar-h) 1.25rem var(--space-8)" in css
     assert "--topbar-h:4rem;" in css
     assert "--section-gap:var(--space-4);--rule-gap:var(--space-4);" in css
-    assert ".header-tags{display:inline-flex;align-items:center;gap:var(--space-1);" in css  # 4px
 
 
 def test_lite_serves_the_plex_mirror() -> None:
@@ -235,7 +237,7 @@ def test_home_mirrors_spa_hero_and_examples() -> None:
     assert "咲く" in r.text and "大君" in r.text and "courage" in r.text and "to walk" in r.text
     # The no-JS random button is a formaction submit, not a script.
     assert 'formaction="/lite/kanji/random"' in r.text
-    assert '<span class="tag">lite</span>' in r.text
+    assert '<span class="tag">Lite</span>' in r.text
     assert 'class="tagline"' in r.text
 
 
@@ -244,9 +246,13 @@ def test_brand_lockup_follows_page_and_locale(lang: str) -> None:
     def brand_link(path: str) -> str:
         response = client.get(path, headers={"Cookie": f"lite_lang={lang}"})
         assert response.status_code == 200
-        headers = re.findall(r"<header[^>]*>.*?</header>", response.text, re.S)
-        # The fixed bar's compact brand comes first; the hero header follows.
-        return headers[-1] if path == "/lite" else headers[0]
+        if path == "/lite":
+            pattern = r'<header class="hero">.*?</header>'
+        else:
+            pattern = r'<div class="header-brand-chip">.*?</div>'
+        match = re.search(pattern, response.text, re.S)
+        assert match is not None
+        return match.group()
 
     home = brand_link("/lite")
     inside = brand_link("/lite/kana")
@@ -996,11 +1002,11 @@ def test_wordmark_is_clickable_and_branded_in_both_lite_editions() -> None:
         ("/es/lite", {"x-reikun-language-pack": "es"}, "/icons/emblem-es.svg"),
     ):
         page = client.get(path, headers=headers)
-        assert '<a class="brand" href="/lite"' in page.text
+        assert f'<a class="title-home" href="{path}"' in page.text
         assert f'class="brand-icon" src="{emblem}"' in page.text
         assert f'data-pack="{"es" if headers else "ja"}"' in page.text
     results = client.get("/es/lite/search", params={"q": "hablar"}, headers={"x-reikun-language-pack": "es"})
-    assert '<a class="brand" href="/lite"' in results.text  # not just on the home page
+    assert '<a class="title-home" href="/es/lite"' in results.text  # not just on the home page
 
 
 def test_theme_cookie_is_shared_across_editions_and_stays_local_offline() -> None:
@@ -1047,19 +1053,18 @@ def test_spanish_explain_feature_is_removed() -> None:
     assert "/es/explain" not in client.get("/openapi.json").json()["paths"]
 
 
-def test_lite_chips_share_the_same_wrapper_in_both_editions() -> None:
+def test_lite_chips_match_between_the_corner_and_hero() -> None:
     for path, headers, chips, tag_class in (
-        ("/lite", {}, '<span class="tag">lite</span>', "header-tags"),
+        ("/lite", {}, '<span class="tag">Lite</span>', "header-tags"),
         (
             "/es/lite", {"x-reikun-language-pack": "es"},
-            '<span class="tag">ALPHA</span><span class="tag">Lite</span>',
-            "header-tags compact-tags",
+            '<span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span>'
+            '<span class="tag">Lite</span>',
+            "header-tags stacked",
         ),
     ):
         home = client.get(path, headers=headers).text
-        assert f'<span class="{tag_class}">{chips}</span>' in home
-    css = client.get("/lite/static/lite.css").text
-    assert ".header-tags{display:inline-flex;align-items:center;gap:var(--space-1);" in css
+        assert home.count(f'<span class="{tag_class}">{chips}</span>') == 2
 
 
 def test_lite_footer_spacing_uses_the_global_token_everywhere() -> None:

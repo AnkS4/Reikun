@@ -154,7 +154,7 @@
 	{/if}
 </svelte:head>
 
-<Header home={!committed} hero={!hasResults && !searching} tagline={TAGLINE} />
+<Header hero={!hasResults && !searching} tagline={TAGLINE} />
 
 <form class="search-row" role="search" onsubmit={submit}>
 	<div class="search-pair">

@@ -3,15 +3,17 @@
 	import Header from '#lib/components/Header.svelte';
 	import { BRAND_SHORT } from '#lib/brand.ts';
 	import { t } from '#lib/i18n.svelte.ts';
+	import { packForPath } from '#lib/lang/pack.ts';
 	import { clearRecent, loadRecent } from '#lib/recent.ts';
 
 	let recent = $state.raw(loadRecent());
+	const homeUrl = $derived(packForPath(page.url.pathname) === 'es' ? '/es' : '/');
 
 	function searchHref(query: string): string {
 		const params = new URLSearchParams({ q: query });
 		const level = page.url.searchParams.get('level');
-		if (level) params.set('level', level);
-		return `/?${params}`;
+		if (homeUrl === '/' && level) params.set('level', level);
+		return `${homeUrl}?${params}`;
 	}
 
 	function clearHistory() {
@@ -48,7 +50,7 @@
 	{:else}
 		<p class="history-empty" role="status">{t('noRecentSearches')}</p>
 	{/if}
-	<p><a class="history-back" href="/">{t('backToSearch')}</a></p>
+	<p><a class="history-back" href={homeUrl}>{t('backToSearch')}</a></p>
 </section>
 
 <style>

@@ -306,31 +306,25 @@ def _header(
     pack: str = "ja",
     subtext: str | None = None,
     tagline: str | None = None,
-    tags: str = "",
     note: str = "",
 ) -> str:
     """Shared Lite header for both editions.
 
-    Japanese passes only its pack; the Spanish renderer supplies its own
-    subtext/tagline/chips/note. Both get the same clickable emblem chip; the
-    hero keeps the wordmark, the compact bar is logo-only.
+    Both editions get a clickable emblem with badges beside it; only the
+    hero adds the wordmark. Spanish also shows its release status.
     """
     emblem = _emblem(pack)
+    home_url = "/es/lite" if pack == "es" else "/lite"
     wordmark = '<span class="brand-wordmark" lang="en">Reikun</span>'
-    # One wrapper keeps the gap before the first chip and between chips at 4px
-    # in both the hero and the compact header (the old flex gap was 8px there).
-    default_tags = '<span class="tag">lite</span>'
-    # In the Spanish top bar the two chips hug the bar's top/bottom edges.
-    tag_classes = ["header-tags"]
-    if pack == "es":
-        tag_classes.append("top-tags" if not hero else "compact-tags")
-    tag_class = " ".join(tag_classes)
-    header_tags = f'<span class="{tag_class}">{tags or default_tags}</span>'
+    alpha = '<span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span>'
+    lite = '<span class="tag">Lite</span>'
+    header_tags = (
+        f'<span class="header-tags stacked">{alpha}{lite}</span>'
+        if pack == "es" else f'<span class="header-tags">{lite}</span>'
+    )
     if hero:
         # The kanji can't live inside the brand <a> — nested anchors are
         # invalid HTML and the parser would spit the links out of the span.
-        # A .brand-line wrapper carries the hero font-size so the kanji can
-        # size itself in em relative to the wordmark.
         kanji = ""
         if pack == "ja":
             kanji = (
@@ -344,10 +338,9 @@ def _header(
         )
         return (
             '<header class="hero">'
-            f'<p class="hero-tag">{esc(subtext or _BRAND_SUBTEXT)}</p>'
-            f'<h1 class="hero-title"><span class="brand-line">'
-            f'<a class="brand" href="/lite">{emblem}{wordmark}</a>'
-            f'{kanji}</span>{header_tags}</h1>'
+            f'<p class="hero-badge-tag">{esc(subtext or _BRAND_SUBTEXT)}</p>'
+            f'<h1 class="hero-heading"><a class="title-home" href="{home_url}">{emblem}{wordmark}</a>'
+            f'{kanji}{header_tags}</h1>'
             f'<p class="tagline">{esc(tagline or _t(lang, "lite_tagline"))}</p>'
             f'{note or default_note}'
             "</header>"
@@ -357,8 +350,9 @@ def _header(
     # link for screen readers since the decorative image has no alt text.
     label = esc(_t(lang, "backToSearch"))
     return (
-        f'<header><a class="brand" href="/lite" title="{label}" aria-label="{label}">{emblem}</a>'
-        f'{header_tags}</header>'
+        f'<div class="header-brand-chip">'
+        f'<a class="title-home" href="{home_url}" title="{label}" aria-label="{label}">{emblem}</a>'
+        f'{header_tags}</div>'
     )
 
 
@@ -535,8 +529,9 @@ def _lang_toggle(lang: str, next_url: str) -> str:
 
 
 def _is_es_pack(request: Request) -> bool:
-    """The edge Worker selects the Spanish Lite renderer by pack header."""
-    return request.headers.get("x-reikun-language-pack") == "es"
+    """Recognize the canonical Spanish Lite routes and the edge pack header."""
+    path = request.url.path
+    return path == "/es/lite" or path.startswith("/es/lite/") or request.headers.get("x-reikun-language-pack") == "es"
 
 
 def _controls_lang(request: Request) -> str:
@@ -554,7 +549,7 @@ def _full_switch_url(request: Request) -> str:
         if path == "/lite":
             return base
         if path == "/lite/search" and (q := request.query_params.get("q", "")):
-            return f"{base}/?q={quote(q, safe='')}"
+            return f"{base}?q={quote(q, safe='')}"
         if path == "/lite/history":
             return f"{base}/history"
         if path == "/lite/etymology":
@@ -655,10 +650,11 @@ def _controls(request: Request) -> str:
             '<a class="icon-link" href="' + esc(full_url) + '" rel="noopener"'
             f' title="{esc(label)}" aria-label="{esc(label)}">{_icon("full")}</a>'
         )
+    history_url = "/es/lite/history" if other_pack == "ja" else "/lite/history"
     history_label = esc(_t(lang, "recentSearches"))
     current = ' aria-current="page"' if request.url.path.endswith("/lite/history") else ""
     parts.append(
-        f'<a class="icon-link" href="/lite/history" title="{history_label}"'
+        f'<a class="icon-link" href="{history_url}" title="{history_label}"'
         f' aria-label="{history_label}"{current}>{_icon("history")}</a>'
     )
     parts.append(_status_chip(lang, "es" if _is_es_pack(request) else "ja"))
@@ -708,8 +704,8 @@ def _page(
 {brand_markup if brand_markup is not None else _header(False, lang, pack=pack)}
 {controls}
 </div>
-{header_markup if header_markup is not None else (_header(hero, lang, pack=pack) if hero else "")}
 <main id="main" tabindex="-1">
+{header_markup if header_markup is not None else (_header(hero, lang, pack=pack) if hero else "")}
 {body}
 </main>
 {footer_markup if footer_markup is not None else _FOOTER}

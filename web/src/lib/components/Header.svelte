@@ -12,13 +12,14 @@
 	import Popover from './Popover.svelte';
 	import Icon from './Icon.svelte';
 
-	let { hero = false, home = false, tagline = '' }: { hero?: boolean; home?: boolean; tagline?: string } = $props();
+	let { hero = false, tagline = '' }: { hero?: boolean; tagline?: string } = $props();
 	// The chrome starts expanded; the summary toggles the whole panel.
 	let controlsOpen = $state(true);
 	const isHome = $derived(page.url.pathname === '/' || page.url.pathname === '/es');
 
 	// Derived from the pathname: both editions share one host (Spanish is /es/…).
 	const pack = $derived(packForPath(page.url.pathname));
+	const homeUrl = $derived(pack === 'es' ? '/es' : '/');
 
 	// Context-aware: land on the equivalent page in the lite UI instead of
 	// always the home page, so switching variants feels continuous.
@@ -90,14 +91,15 @@
 	const EDITION_URL = $derived(pack === 'es' ? '/' : '/es');
 	const EDITION_TITLE = $derived(pack === 'es' ? 'Try the Japanese dictionary' : 'Try the Spanish dictionary');
 	const EDITION_EMBLEM = $derived(pack === 'es' ? '/icons/emblem.svg' : '/icons/emblem-es.svg');
+	const historyPath = $derived(pack === 'es' ? '/es/history' : '/history');
 	const historyUrl = $derived.by(() => {
 		try {
 			const level = page.url.searchParams.get('level');
-			if (level) return `/history?${new URLSearchParams({ level })}`;
+			if (pack === 'ja' && level) return `${historyPath}?${new URLSearchParams({ level })}`;
 		} catch {
 			// Search params are unavailable during prerendering.
 		}
-		return '/history';
+		return historyPath;
 	});
 
 	// Readiness lives in shared reactive state (backend.ready — written by the
@@ -121,13 +123,13 @@
 	}
 </script>
 
-<!-- Fixed top bar, mirroring Lite: logo at the left edge, chrome at the right.
-     The large home hero stays in flow below it. -->
+<!-- Corner lockup and controls share a background only on narrow screens. -->
 <div class="top-bar">
 	<div class="header-brand-chip">
-		<a class="title-home" href={pack === 'es' ? '/es' : '/'} title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
-			<img src={emblemSrc()} alt="" class="brand-icon" aria-hidden="true" />
+		<a class="title-home" href={homeUrl} title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
+			<img src={emblemSrc(pack)} alt="" class="brand-icon" />
 		</a>
+		{#if pack === 'es'}{@render alphaTag()}{/if}
 	</div>
 
 	<div class="header-controls">
@@ -144,6 +146,10 @@
 		</details>
 	</div>
 </div>
+
+{#snippet alphaTag()}
+	<span class="header-tags stacked"><span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span></span>
+{/snippet}
 
 {#snippet controls()}
 	<!-- Sister-edition switch: the other edition's sun crosses between the
@@ -165,7 +171,7 @@
 		href={historyUrl}
 		title={t('recentSearches')}
 		aria-label={t('recentSearches')}
-		aria-current={page.url.pathname === '/history' ? 'page' : undefined}
+		aria-current={page.url.pathname === historyPath ? 'page' : undefined}
 	>
 		<Icon name="history" size={18} />
 	</a>
@@ -239,32 +245,21 @@
 	</Popover>
 {/snippet}
 
-<div class="header-bar" class:compact={!hero}>
-	<div class="header-title" class:hero>
-		{#if hero}
-			<div class="hero-badge-tag">
-				<span>{brandSubtext()}</span>
-			</div>
-		{/if}
-		<h1 class="title-heading" class:hero-heading={hero} class:compact-title={!hero}>
-			<a class="title-home" href={pack === 'es' ? '/es' : '/'} title={isHome ? undefined : t('backToSearch')}>
-				<img
-					src={emblemSrc()}
-					alt=""
-					class="brand-icon"
-					aria-hidden="true"
-				/>
+{#if hero}
+	<header class="hero">
+		<p class="hero-badge-tag">{brandSubtext(pack)}</p>
+		<h1 class="hero-heading">
+			<a class="title-home" href={homeUrl} title={isHome ? undefined : t('backToSearch')}>
+				<img src={emblemSrc(pack)} alt="" class="brand-icon" />
 				<span class="brand-wordmark" lang="en">{BRAND_SHORT}</span>
 			</a>
-			{#if hero && pack === 'ja'}
+			{#if pack === 'ja'}
 				<!-- 例訓 clarifies the name on the Japanese edition only — it would
 				     be nonsense on the Spanish edition's header. -->
 				<span class="brand-kanji" lang="ja">(<KanjiText text="例訓" />)</span>
 			{/if}
-			{#if pack === 'es'}
-				<span class="alpha-tag" title="Initial release — the dictionary is still growing">ALPHA</span>
-			{/if}
+			{#if pack === 'es'}{@render alphaTag()}{/if}
 		</h1>
-		{#if hero && tagline}<p class="tagline">{tagline}</p>{/if}
-	</div>
-</div>
+		{#if tagline}<p class="tagline">{tagline}</p>{/if}
+	</header>
+{/if}

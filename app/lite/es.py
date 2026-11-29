@@ -72,7 +72,6 @@ _POS = {
 
 def _header(*, hero: bool, lang: str) -> str:
     """Spanish chrome reuses the shared Lite header (emblem, brand link, note)."""
-    tags = '<span class="tag">ALPHA</span><span class="tag">Lite</span>'
     note = (
         f'<p class="lite-note">{esc(_t(lang, "lite_note"))} '
         f'<a href="/es/lite/about#lite">{esc(_t(lang, "lite_noteLink"))}</a></p>'
@@ -82,7 +81,6 @@ def _header(*, hero: bool, lang: str) -> str:
         pack="es",
         subtext=_BRAND_SUBTEXT_ES,
         tagline=_t(lang, "es_lite_tagline"),
-        tags=tags,
         note=note,
     )
 

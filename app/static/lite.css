@@ -52,7 +52,7 @@
    or a system won't decode WOFF2, every face above falls back to the system
    stacks below — lite then behaves exactly like it did before the mirror. */
 /* >>> generated from web/src/app.css (scripts/sync_lite_tokens.py) — do not edit */
-:root{--font:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-display:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-japanese:'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';--font-devanagari:'IBM Plex Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';--font-mono:'IBM Plex Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;--radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:22px;--radius-pill:9999px;--shadow-sm:0 1px 3px rgba(35, 30, 25, 0.05);--fs-2xs:0.72rem;--fs-xs:0.78rem;--fs-sm:0.85rem;--fs-md:0.9rem;--fs-base:0.95rem;--fs-body:1rem;--fs-lg:1.05rem;--fs-xl:1.15rem;--fs-2xl:1.25rem;--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem;--space-8:4rem;--section-gap:var(--space-4);--rule-gap:var(--space-4);--pill-gap:var(--space-2);--card-gap:var(--space-3);--topbar-h:4rem;--z-search:80;--z-floating:90;--z-header:200;--z-skip:1000;--dur-fast:100ms;--dur-base:150ms;--dur-slow:250ms;}
+:root{--font:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-display:'IBM Plex Sans', 'Segoe UI', Roboto, var(--font-japanese), var(--font-devanagari), -apple-system, BlinkMacSystemFont, sans-serif;--font-japanese:'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';--font-devanagari:'IBM Plex Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';--font-mono:'IBM Plex Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas, var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;--radius-xs:4px;--radius-sm:8px;--radius-md:12px;--radius-lg:16px;--radius-xl:22px;--radius-pill:9999px;--shadow-sm:0 1px 3px rgba(35, 30, 25, 0.05);--fs-2xs:0.72rem;--fs-xs:0.78rem;--fs-sm:0.85rem;--fs-md:0.9rem;--fs-base:0.95rem;--fs-body:1rem;--fs-lg:1.05rem;--fs-xl:1.15rem;--fs-2xl:1.25rem;--space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;--space-5:1.5rem;--space-6:2rem;--space-7:3rem;--space-8:4rem;--section-gap:var(--space-4);--rule-gap:var(--space-4);--pill-gap:var(--space-2);--card-gap:var(--space-3);--topbar-h:4rem;--header-inset:0.375rem;--header-top:0.6rem;--header-mark-size:1.2rem;--header-control-size:2rem;--header-control-width:var(--header-control-size);--header-control-gap:0.15rem;--hero-space:clamp(var(--space-6), 6vh, var(--space-8));--z-search:80;--z-floating:90;--z-header:200;--z-skip:1000;--dur-fast:100ms;--dur-base:150ms;--dur-slow:250ms;}
 /* <<< generated from web/src/app.css */
 /* Body metrics mirror the SPA's main container (web/src/app.css): 50rem
    column, same side padding and bottom scroll room — more air, same rhythm. */
@@ -67,39 +67,28 @@ text-rendering:optimizeLegibility}
 ::selection{background:var(--selection)}
 :focus-visible{outline:2px solid var(--primary);outline-offset:2px}
 a{color:inherit;text-decoration:none}
-/* Root cause of the "controls drifted inside the column" bug: this header
-   used to live inside body's centered 50rem column, so flow alignment could
-   never reach the viewport edge. Lift the whole bar out of that column and
-   pin it; the controls are fixed to the same viewport edge as in the SPA. */
-.page-header{position:fixed;top:0;left:0;right:0;z-index:var(--z-header);
- display:flex;align-items:center;gap:var(--space-2);min-height:var(--topbar-h);
- padding:0 1.25rem;background:var(--bg);margin-bottom:0}
-header{display:flex;align-items:baseline}
-/* The hero is a body-level block now (the fixed bar holds only the compact
-   brand). The old order/flex-basis belonged to the in-flow page-header. */
-header.hero{display:block;text-align:center;
-margin:var(--section-gap) 0 var(--space-5)}
-.hero-tag{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
+.header-brand-chip,.controls{position:fixed;top:var(--header-top);z-index:var(--z-header);
+ display:flex;align-items:center}
+.header-brand-chip{left:var(--header-inset);gap:var(--space-1)}
+.hero{container-type:inline-size;max-width:42rem;text-align:center;
+ margin:var(--hero-space) auto var(--space-5)}
+.hero-badge-tag{display:inline-block;font-family:var(--font-mono);font-size:var(--fs-xs);font-weight:500;
 letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);background:var(--surface-soft);
 border:1px solid var(--border-soft);border-radius:var(--radius-pill);padding:var(--space-1) var(--space-3);margin:0 0 var(--space-4)}
-.hero-title{margin:0;container-type:inline-size}
-/* .brand-line wraps wordmark + kanji so the kanji can size in em off the
-   wordmark's clamp() — it can't live inside the brand <a> (nested anchors
-   are invalid HTML; the parser would eject the kanji links). */
-.hero .brand-line{font-size:clamp(2.1rem,12cqw,3.8rem);line-height:1.08;white-space:nowrap}
-.hero .brand-line .brand{font-size:inherit;line-height:inherit}
+.hero .hero-heading{margin:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:var(--space-2);
+ font-family:var(--font-display);font-size:clamp(1.8rem,7vw,3.8rem);font-size:clamp(1.8rem,10cqw,3.8rem);
+ font-weight:500;line-height:1.08}
 .tagline{color:var(--text-muted);font-size:var(--fs-lg);max-width:38rem;margin:var(--space-3) auto 0;line-height:1.55;
 font-weight:400;text-wrap:balance}
 .lite-note{font-size:var(--fs-xs);color:var(--text-muted);margin:var(--space-2) auto 0;max-width:38rem;text-align:center}
 .lite-note a{color:var(--primary)}
-.brand{font-family:'IBM Plex Sans','Segoe UI',Roboto,sans-serif;font-size:var(--fs-2xl);font-weight:500;
- display:inline-flex;align-items:baseline;gap:.25rem;text-decoration:none;color:var(--text)}
-.brand:hover{opacity:.8}
+.title-home{font-family:'IBM Plex Sans','Segoe UI',Roboto,sans-serif;
+ display:inline-flex;align-items:center;gap:.25em;color:var(--text)}
+.title-home:hover{opacity:.8}
 /* The SPA's emblem, reused in both Lite wordmarks; CSS picks the edition's
    artwork and its dark pair, exactly like web/src/app.css. */
-.brand-icon{width:1.08cap;height:1.08cap;flex:none;object-fit:contain;vertical-align:middle}
-/* Logo-only chip in the fixed bar: same 27px mark as the SPA's chip. */
-.page-header .brand-icon{width:1.2rem;height:1.2rem}
+.brand-icon{width:.75em;height:.75em;width:1.08cap;height:1.08cap;flex:none;object-fit:contain;vertical-align:middle}
+.header-brand-chip .brand-icon{width:var(--header-mark-size);height:var(--header-mark-size)}
 :root[data-theme=dark] .brand-icon{content:url('/icons/emblem-dark.svg')}
 :root[data-pack=es] .brand-icon{content:url('/icons/emblem-es.svg')}
 :root[data-pack=es]:root[data-theme=dark] .brand-icon{content:url('/icons/emblem-es-dark.svg')}
@@ -107,28 +96,21 @@ font-weight:400;text-wrap:balance}
 :root[data-theme=system] .brand-icon{content:url('/icons/emblem-dark.svg')}
 :root[data-pack=es][data-theme=system] .brand-icon{content:url('/icons/emblem-es-dark.svg')}
 }
-.brand .brand-wordmark{letter-spacing:-.02em}
-/* -.17em lifts the kanji ink onto the Latin cap band — CJK glyphs sit low
-   on the shared baseline, so bare baseline alignment reads ~7px too low. */
+.title-home .brand-wordmark{letter-spacing:-.02em}
 .brand-kanji{font-family:var(--font-japanese);font-size:.72em;font-weight:400;
- color:var(--text-muted);margin-left:var(--space-3);display:inline-block;
- transform:translateY(-.17em);text-decoration:none}
+ color:var(--text-muted);position:relative;top:.075em;white-space:nowrap}
 .about h1 [lang=ja]{font-family:var(--font-japanese);font-size:.8em;font-weight:400;color:var(--text-muted);line-height:1.25}
-.tag{font-family:var(--font-mono);font-size:var(--fs-2xs);font-weight:500;color:var(--text-muted);
-background:var(--surface-soft);border:1px solid var(--border-soft);border-radius:var(--radius-pill);
-padding:.1rem var(--space-2);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
-/* Chips share one inline-flex wrapper in both hero and compact headers, so
-   the gap before ALPHA and between ALPHA/LITE is the same 4px everywhere. */
-.header-tags{display:inline-flex;align-items:center;gap:var(--space-1);
- margin-left:var(--space-1);vertical-align:baseline}
-/* Viewport-corner cluster, matching the SPA's fixed top-right chrome. The
-   parent bar is fixed too (see .page-header), so neither drifts with scroll. */
-.controls{--control-size:2rem;--controls-gap:.15rem;position:fixed;top:.6rem;right:.85rem;
- margin-right:-8px;z-index:var(--z-header);display:flex;align-items:center;gap:var(--controls-gap)}
-/* Top-right icon buttons, mirroring the SPA's header cluster: same 2rem round
-   hit area, muted until hover. Titles + aria-labels carry the meaning. */
+.header-tags{display:flex;align-items:flex-end;height:.75em;height:1.08cap}
+.header-tags.stacked{flex-direction:column;align-items:flex-start;justify-content:space-between}
+.header-tags .tag{font-family:var(--font-mono);font-size:clamp(.55rem,.25em,var(--fs-2xs));font-weight:500;color:var(--text-muted);
+ background:var(--surface-soft);outline:1px solid var(--border-soft);outline-offset:-1px;border-radius:var(--radius-pill);
+ padding:.05rem var(--space-2);line-height:1;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.header-brand-chip .header-tags{height:var(--header-mark-size)}
+.header-brand-chip .tag{font-size:.5rem;padding:0 var(--space-1)}
+.controls{right:calc(var(--header-inset) + var(--space-1));gap:var(--header-control-gap)}
+/* Icon buttons use the same targets as the SPA. */
 .controls .icon-link{display:inline-flex;align-items:center;justify-content:center;
-width:var(--control-size);height:var(--control-size);border-radius:999px;color:var(--text-muted)}
+ width:var(--header-control-width);height:var(--header-control-size);border-radius:var(--radius-pill);color:var(--text-muted)}
 .controls .icon-link:hover{color:var(--text)}
 .controls [aria-current=page]{background:var(--surface-soft);color:var(--text)}
 /* The control and browse glyphs are Lucide icons (ISC), traced to outlines
@@ -163,7 +145,7 @@ font:1.125rem/1 'reikun-icons',sans-serif}
 .icon-award::before{content:"\f103"}
 .icon-import::before{content:"\f104"}
 .controls .status-dot{display:inline-flex;align-items:center;justify-content:center;
-width:var(--control-size);height:var(--control-size);border-radius:999px;color:var(--text-faint);cursor:default}
+ width:var(--header-control-width);height:var(--header-control-size);border-radius:var(--radius-pill);color:var(--text-faint);cursor:default}
 .controls .status-dot.ok{color:var(--ok)}
 .controls .status-dot.err{color:var(--err)}
 /* Not probed yet: a step quieter than the other icons' --text-muted. */
@@ -174,7 +156,7 @@ width:var(--control-size);height:var(--control-size);border-radius:999px;color:v
 .controls .status-menu{position:relative;display:inline-flex}
 .controls .status-menu summary{list-style:none;cursor:pointer}
 .controls .status-menu summary::-webkit-details-marker{display:none}
-.status-pop{position:absolute;top:calc(100% + .35rem);right:calc(-2 * (var(--control-size) + var(--controls-gap)));z-index:var(--z-floating);margin:0;
+.status-pop{position:absolute;top:calc(100% + .35rem);right:calc(-2 * (var(--header-control-width) + var(--header-control-gap)));z-index:var(--z-floating);margin:0;
  min-width:13rem;max-width:min(20rem,calc(100vw - 3rem));padding:.7rem .9rem;background:var(--surface);
 border:1px solid var(--border);border-radius:var(--radius-md);
 box-shadow:0 .5rem 1.5rem rgb(0 0 0 / .18);font-size:var(--fs-sm);line-height:1.55;
@@ -218,7 +200,10 @@ position:sticky;top:var(--topbar-h);z-index:var(--z-search);background:var(--bg)
 /* Right-align every row, SPA-style: the input has flex-grow so full lines
    keep their layout, while wrapped button rows (small screens, large Android
    font scales) hug the right edge instead of stranding at the left. */
-justify-content:flex-end}
+ justify-content:flex-end}
+@supports (backdrop-filter:blur(8px)){
+ form.search{background:color-mix(in srgb,var(--bg) 48%,transparent);backdrop-filter:blur(8px)}
+}
 input,textarea,select,button{font:inherit;color:inherit;background:var(--surface);
 border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:var(--space-2) .7rem;
 }
@@ -513,9 +498,7 @@ line-height:1.15;white-space:normal;word-break:break-word}
 .kgroup-bottom-actions{margin-top:var(--space-6);display:flex;justify-content:flex-start}
 @media (max-width:680px){
 body{padding:var(--topbar-h) var(--space-4) var(--space-7)}
-.controls{--controls-gap:var(--space-1)}
-header.hero{margin:var(--section-gap) 0 var(--space-5)}
-.hero-tag{font-size:var(--fs-2xs);letter-spacing:.04em;padding:.2rem .65rem}
+.hero-badge-tag{font-size:var(--fs-2xs);letter-spacing:.04em;padding:.2rem .65rem}
 .tagline{font-size:var(--fs-md);line-height:1.5;max-width:22rem;color:var(--text-faint)}
 input[name=q]{font-size:var(--fs-body)}
 form.search button[type=submit],form.search .btn{min-height:2.75rem}
@@ -569,7 +552,6 @@ button[type=submit],.btn{border:1px solid ButtonText}
 :root:not([data-theme="light"]){--border:rgba(255,255,255,.45);--border-soft:rgba(255,255,255,.25)}
 }
 @media (pointer:coarse){
-.controls{--control-size:2.75rem}
 form.search button[type=submit],form.search .btn{min-height:2.75rem}
 .pill{min-height:2.75rem}
 .kbadges a.badge{display:inline-flex;align-items:center;min-height:2.75rem;padding-block:.3rem}
@@ -580,22 +562,15 @@ form.search button[type=submit],form.search .btn{min-height:2.75rem}
    margins from nested lists/blocks. */
 .about :last-child{margin-bottom:0}
 
-/* Small screens: compact bar and controls, with comfortable touch targets. */
-@media (max-width:63.99rem){
-:root{--topbar-h:3.25rem}
-.controls{--control-size:2.25rem;--controls-gap:.1rem}
+/* Desktop corners pin separately; narrower screens get a shared backplate. */
+@media (width < 64rem){
+:root{--topbar-h:3.25rem;--header-control-size:2.25rem;--header-control-gap:.1rem}
+.page-header{position:fixed;inset:0 0 auto;height:var(--topbar-h);z-index:var(--z-header);background:var(--bg)}
 form.search{padding:var(--space-1) 0}
 }
-
-/* Spanish top bar: ALPHA hugs the top edge, LITE the bottom edge. */
-.page-header{padding:0 .85rem}
-.page-header>header{align-self:stretch;align-items:center}
-/* Same viewport corner as the SPA's fixed brand chip. */
-.page-header header>.brand{align-self:flex-start;margin-left:-8px;margin-top:.6rem}
-/* Badges fit inside the icon's 1.2rem height: ALPHA above, LITE below. */
-.page-header .header-tags.top-tags{display:flex;flex-direction:column;height:1.2rem;
- align-self:flex-start;margin-top:.6rem;margin-left:4px;justify-content:space-between;gap:0}
-.page-header .header-tags.top-tags .tag{font-size:.5rem;line-height:1;padding:0 .25rem;letter-spacing:.04em}
-/* Homepage badges stack within the wordmark's height, like the corner pair. */
-.hero-title .header-tags.compact-tags{flex-direction:column;align-items:flex-start;gap:1px;margin-left:var(--space-2)}
-.hero-title .header-tags.compact-tags .tag{font-size:.7rem;line-height:1.2;padding:.05rem .4rem}
+@media (max-width:22rem){
+:root{--header-control-width:clamp(1.5rem,(100vw - 6rem) / 7,var(--header-control-size));--header-control-gap:0rem}
+}
+@media (min-width:92rem){
+form.search{top:0}
+}

@@ -90,6 +90,13 @@
 	--pill-gap: var(--space-2);
 	--card-gap: var(--space-3);
 	--topbar-h: 4rem;
+	--header-inset: 0.375rem;
+	--header-top: 0.6rem;
+	--header-mark-size: 1.2rem;
+	--header-control-size: 2rem;
+	--header-control-width: var(--header-control-size);
+	--header-control-gap: 0.15rem;
+	--hero-space: clamp(var(--space-6), 6vh, var(--space-8));
 
 	/* Z-index ladder — reuse, don't invent (see Design.md → Layering). */
 	--z-inline: 1; --z-stroke-art: 2; --z-replay: 10;
@@ -372,27 +379,6 @@ main > :last-child {
 	main {
 		max-width: 60rem;
 	}
-
-	.hero-heading {
-		max-width: 55rem;
-	}
-
-	.tagline {
-		max-width: 48rem;
-	}
-}
-
-/* Keep the three-part lockup together: full wording on narrow screens,
-   then progressively smaller until the normal hero scale fits. */
-@supports (width: 1cqw) {
-	.header-title {
-		container-type: inline-size;
-	}
-
-	.hero-heading.hero-heading {
-		flex-wrap: nowrap;
-		font-size: clamp(2.1rem, 12cqw, 3.8rem);
-	}
 }
 
 /* ---------- Ruby / Furigana ---------- */
@@ -410,100 +396,52 @@ ruby rt {
 }
 
 /* ---------- Header ---------- */
-.header-bar {
-	margin-top: var(--section-gap);
-	padding-bottom: var(--space-5);
-	position: relative;
-	/* The whole header paints above the sticky search row. Container queries
-	   inside the title make a stacking context, so the brand tip's own
-	   z-index cannot escape it; this is what lets it overlap the bar. */
-	z-index: var(--z-brand-kanji);
-}
-
-/* Fixed top bar — same shape as Lite's: full-width, opaque, logo left and
-   chrome right. Both children stay in its flow so they can never drift into
-   the centered content column. */
-.top-bar {
+.header-brand-chip,
+.header-controls {
 	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	height: var(--topbar-h);
+	top: var(--header-top);
 	z-index: var(--z-header);
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0 0.85rem;
-	background: var(--bg);
 }
 
 .header-brand-chip {
+	left: var(--header-inset);
 	display: flex;
 	align-items: center;
+	gap: var(--space-1);
 }
 
 .header-brand-chip .brand-icon {
-	width: 1.7rem;
-	height: 1.7rem;
+	width: var(--header-mark-size);
+	height: var(--header-mark-size);
 }
 
-.header-bar.compact {
-	/* The fixed top bar replaces the compact brand row entirely — no spacer
-	   between the bar and the page content. */
-	display: none;
-}
-
-/* Chrome cluster in the fixed top bar — bare ghost icons at the right edge.
-   The negative right margin keeps them visually flush, but -15px pushed the
-   border box ~1.4px past the viewport — enough for Firefox's :focus-visible
-   outline (which Chrome doesn't paint on click) to clip. -8px leaves ~5.6px. */
 .header-controls {
-	--header-control-size: 2rem;
-	margin-right: -8px;
-	display: flex;
-	align-items: center;
-	gap: 0.15rem;
+	right: var(--header-inset);
 }
 
-/* Compact pages keep the floating controls at their usual fixed spot and
-   lift the wordmark to their centre line instead of pulling the controls down. */
-.header-bar.compact {
-	margin-top: 0.6rem;
-}
-
-.header-bar.compact .compact-title {
-	margin-top: 0;
-}
-
-.title-heading {
-	margin: 0;
-	display: flex;
-	align-items: center;
-	gap: 0.4rem;
-	flex-wrap: wrap;
-}
-
-.header-title {
-	flex: 1;
-	min-width: 0;
-}
-
-.header-title.hero {
+.hero {
+	/* The container forms a stacking context; raise it so kanji tips can
+	   overlap sticky search without being clipped by the title. */
+	container-type: inline-size;
+	position: relative;
+	z-index: var(--z-brand-kanji);
 	text-align: center;
-	margin: clamp(var(--space-7), 12vh, 6rem) auto var(--space-5);
+	margin: var(--hero-space) auto var(--space-5);
 	max-width: 42rem;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
 }
 
 .hero-heading {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: var(--space-2);
 	font-family: var(--font-display);
-	font-size: clamp(2.5rem, 7vw, 3.8rem);
+	font-size: clamp(1.8rem, 7vw, 3.8rem);
+	font-size: clamp(1.8rem, 10cqw, 3.8rem);
 	font-weight: 500;
 	line-height: 1.08;
-	color: var(--text);
-	justify-content: center;
 }
 
 .hero-heading .brand-kanji {
@@ -512,7 +450,6 @@ ruby rt {
 	color: var(--text-muted);
 	font-size: 0.72em;
 	line-height: inherit;
-	margin-left: var(--space-1);
 	/* `top` not `transform`: any transform makes this span a stacking
 	   context, which would trap .kanji-tip-body's z-index inside it and
 	   leave the popup painting under the sticky search row. 0.075em:
@@ -523,7 +460,7 @@ ruby rt {
 }
 
 .hero .tagline {
-	font-size: calc(var(--fs-lg) + 0.05rem);
+	font-size: var(--fs-lg);
 	color: var(--text-muted);
 	margin: var(--space-3) auto 0;
 	max-width: 38rem;
@@ -533,9 +470,7 @@ ruby rt {
 }
 
 .hero-badge-tag {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.4rem;
+	display: inline-block;
 	font-family: var(--font-mono);
 	font-size: var(--fs-xs);
 	font-weight: 500;
@@ -546,14 +481,7 @@ ruby rt {
 	background: var(--surface-soft);
 	border: 1px solid var(--border-soft);
 	color: var(--text-muted);
-	margin-bottom: var(--space-4);
-}
-
-.compact-title {
-	font-family: var(--font-display);
-	font-size: var(--fs-2xl);
-	font-weight: 500;
-	margin: 0.35rem 0 0;
+	margin: 0 0 var(--space-4);
 }
 
 .title-home {
@@ -570,25 +498,43 @@ ruby rt {
 	letter-spacing: -0.02em;
 }
 
-.title-heading:has(.alpha-tag) {
-	align-items: baseline;
-	gap: var(--space-2);
+.header-tags {
+	display: flex;
+	align-items: center;
 }
 
-/* Match the Lite wordmark tag: muted, compact and outside the home link. */
-.alpha-tag {
-	padding: 0.1rem var(--space-2);
-	border: 1px solid var(--border-soft);
+.header-tags.stacked {
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: space-between;
+	height: 0.75em;
+	height: 1.08cap;
+}
+
+.header-tags .tag {
+	padding: 0.05rem var(--space-2);
+	/* An inset border keeps the two text lines inside the emblem height. */
+	outline: 1px solid var(--border-soft);
+	outline-offset: -1px;
 	border-radius: var(--radius-pill);
 	background: var(--surface-soft);
 	color: var(--text-muted);
 	font-family: var(--font-mono);
-	font-size: var(--fs-2xs);
+	font-size: clamp(0.55rem, 0.25em, var(--fs-2xs));
 	font-weight: 500;
 	text-transform: uppercase;
 	letter-spacing: 0.05em;
-	line-height: 1.5;
+	line-height: 1;
 	white-space: nowrap;
+}
+
+.header-brand-chip .header-tags {
+	height: var(--header-mark-size);
+}
+
+.header-brand-chip .tag {
+	font-size: 0.5rem;
+	padding: 0 var(--space-1);
 }
 
 .title-home:hover {
@@ -644,7 +590,7 @@ ruby rt {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: var(--header-control-size);
+	width: var(--header-control-width);
 	height: var(--header-control-size);
 	padding: 0;
 	border-radius: var(--radius-pill);
@@ -653,21 +599,21 @@ ruby rt {
 .header-actions {
 	display: flex;
 	align-items: center;
-	gap: 0.15rem;
+	gap: var(--header-control-gap);
 }
 
 .header-more {
 	position: relative;
 	min-height: var(--header-control-size);
 	/* 4px inset keeps the summary's box-shadow inside the viewport edge. */
-	padding-right: calc(var(--header-control-size) + 4px);
+	padding-right: calc(var(--header-control-width) + var(--space-1));
 	border-radius: var(--radius-pill);
 }
 
 .header-more > summary {
 	position: absolute;
 	top: 0;
-	right: 4px;
+	right: var(--space-1);
 	list-style: none;
 	cursor: pointer;
 }
@@ -711,10 +657,6 @@ ruby rt {
 	}
 }
 
-@media (max-width: 22rem) {
-	.header-more .header-actions { gap: 0; }
-}
-
 .status-dot {
 	position: relative;
 	display: inline-flex;
@@ -736,7 +678,7 @@ ruby rt {
 	position: absolute;
 	z-index: var(--z-card);
 	top: calc(100% + 0.4rem);
-	right: calc(-2 * var(--header-control-size));
+	right: calc(-2 * var(--header-control-width) - 2 * var(--header-control-gap));
 	min-width: 13rem;
 	max-width: min(var(--tip-w), calc(100vw - var(--header-control-size) - 1.1rem));
 	width: max-content;
@@ -818,7 +760,7 @@ ruby rt {
 	gap: var(--space-2);
 	align-items: stretch;
 	position: sticky;
-	/* Pin below the fixed top bar, not underneath it. */
+	/* Clear the corner controls unless the viewport leaves room beside main. */
 	top: var(--topbar-h);
 	padding: var(--space-3) 0;
 	background: color-mix(in srgb, var(--bg) 48%, transparent);
@@ -3006,10 +2948,6 @@ a.kanji-tip {
 		padding-inline: var(--space-4);
 	}
 
-	.hero {
-		margin: clamp(2.25rem, 11vh, 4.5rem) 0 1.25rem;
-	}
-
 	/* Keep the same copy as desktop; shrink the badge/tagline instead of
 	   swapping in different text. */
 	.hero-badge-tag {
@@ -3078,19 +3016,8 @@ a.kanji-tip {
 	}
 }
 
-/* Touch devices: the floating chrome and kanji browse badges are small
-   secondary targets — give them a comfortable finger size without changing
-   the desktop density. */
+/* Touch targets beyond the compact header controls. */
 @media (pointer: coarse) {
-	.header-controls {
-		--header-control-size: 2.75rem;
-	}
-
-	/* Taller touch targets centre 4px lower; match that in the compact row. */
-	.header-bar.compact {
-		margin-top: 0.85rem;
-	}
-
 	.meta-badge.clickable {
 		min-height: 2.75rem;
 		padding-block: 0.3rem;
@@ -4196,25 +4123,21 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	margin-bottom: 0;
 }
 
-/* Small screens: compact the bar and its controls (touch targets stay
-   comfortably clickable), while the bar itself remains pinned. */
-@media (max-width: 63.99rem) {
+/* Corner controls stay independently fixed on desktop. On smaller screens
+   the bar supplies a backplate because the content spans nearly full width. */
+@media (width < 64rem) {
 	:root {
 		--topbar-h: 3.25rem;
+		--header-control-size: 2.25rem;
+		--header-control-gap: 0.1rem;
 	}
 
 	.top-bar {
-		padding: 0 0.5rem;
-	}
-
-	.header-brand-chip .brand-icon {
-		width: 1.3rem;
-		height: 1.3rem;
-	}
-
-	.header-controls {
-		--header-control-size: 2.25rem;
-		gap: 0.1rem;
+		position: fixed;
+		inset: 0 0 auto;
+		height: var(--topbar-h);
+		z-index: var(--z-header);
+		background: var(--bg);
 	}
 
 	.search-row {
@@ -4222,42 +4145,16 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	}
 }
 
-/* Large screens: the wrapper is just layout — the brand chip and chrome are
-   pinned independently to the viewport corners. Only the search row is
-   sticky, so there is no opaque fixed bar across the content. */
-@media (min-width: 64rem) {
-	body {
-		padding-top: 0;
-	}
-
-	.top-bar {
-		position: static;
-		height: auto;
-		padding: 0;
-		background: transparent;
-	}
-
-	.header-brand-chip {
-		position: fixed;
-		top: 0.6rem;
-		left: 0.85rem;
-		margin-left: -8px;
-	}
-
-	.header-controls {
-		position: fixed;
-		top: 0.6rem;
-		right: 0.85rem;
-		margin-right: -2px;
-	}
-
-	.search-row {
-		top: 0;
+@media (max-width: 22rem) {
+	:root {
+		/* Leave room for the logo, badges and scrollbar gutter. */
+		--header-control-width: clamp(1.5rem, (100vw - 6rem) / 7, var(--header-control-size));
+		--header-control-gap: 0rem;
 	}
 }
 
-/* The pinned brand chip is a compact corner mark. */
-.header-brand-chip .brand-icon {
-	width: 1.2rem;
-	height: 1.2rem;
+@media (min-width: 92rem) {
+	.search-row {
+		top: 0;
+	}
 }
