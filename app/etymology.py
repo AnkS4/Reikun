@@ -40,7 +40,7 @@ LANG_NAMES = {
 
     # Not a language — a pseudo-source for JMdict \`lsource\` entries tagged
     # with wasei (Japanese-made foreign words, almost always English-shaped).
-    "wasei": "Wasei-eigo",
+    "wasei": "Japanglish",
 }
 
 # JMdict code → BCP-47 language tag for the `lang` attribute. Bibliographic

@@ -107,7 +107,7 @@
 		{#if listing}{listing.name}{:else}{t('loanwordsTitle')}{/if}
 		{#if listing}<span class="kgroup-total">{formatNumber(listing.total)}</span>{/if}
 	</h1>
-	<p class="kgroup-sub">{t('loanwordsTagline')}</p>
+	{#if lang !== 'wasei'}<p class="kgroup-sub">{t('loanwordsTagline')}</p>{/if}
 
 	{#if busy}
 		<div class="kgroup-loading"><span class="spinner"></span></div>
@@ -117,7 +117,7 @@
 		<p class="notice"><Icon name="info" size={18} /> {t('loanwordsUnknownMsg')}</p>
 		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/loanwords">← {t('loanwordsAll')}</a></div>
 	{:else if listing}
-		<p class="kgroup-sub">{t('loanwordsFromTagline', { name: listing.name })}</p>
+		<p class="kgroup-sub">{lang === 'wasei' ? t('loanwordsWaseiTagline') : t('loanwordsFromTagline', { name: listing.name })}</p>
 		{#each listing.results as r, i (`${r.id ?? r.text}-${i}`)}
 			<ResultCard result={r} {level} onSearchWord={searchWord} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
 		{/each}
