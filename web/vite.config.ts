@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => {
 	type CspList<K extends 'script-src' | 'connect-src'> = NonNullable<
 		NonNullable<NonNullable<import('@sveltejs/kit/vite').Config['csp']>['directives']>[K]
 	>;
-	const scriptSrc: CspList<'script-src'> = ['self', 'sha256-u5qiMJj6cmTN2Q7HXdXBEfOVVdG1Ow5zDPgJLM1bx0k='];
+	const scriptSrc: CspList<'script-src'> = ['self', 'sha256-NxW5I8ou86vfi3r35+vU9wpgb+QNtMs6LSowCZooXYg='];
 	const connectSrc: CspList<'connect-src'> = ['self'];
 	if (publicEnv.PUBLIC_CF_ANALYTICS_TOKEN) {
 		scriptSrc.push('https://static.cloudflareinsights.com');
