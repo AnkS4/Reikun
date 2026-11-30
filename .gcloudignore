@@ -35,6 +35,7 @@ data/processed/es/*
 !data/processed/es/families.json
 data/monitoring/
 data/work/
+data/snapshots/
 
 # Models (pre-warmed in Dockerfile)
 models/
