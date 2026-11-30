@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import Header from '#lib/components/Header.svelte';
 	import KanjiCard from '#lib/components/KanjiCard.svelte';
@@ -14,9 +13,6 @@ import { t } from '#lib/i18n.svelte.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
 
 	const char = $derived(page.params.char ?? '');
-	// The back context lives in the query string; prerendering has no URLSearchParams.
-	const from = $derived(browser ? (page.url.searchParams.get('from') ?? '') : '');
-	const gq = $derived(browser ? (page.url.searchParams.get('gq') ?? '') : '');
 	let { data }: { data: { initialData: { card: import('#lib/api.ts').KanjiCard | null; missing: boolean; error: string } } } = $props();
 
 	let qInput = $state('');
@@ -41,29 +37,11 @@ import { t } from '#lib/i18n.svelte.ts';
 			const c = await apiRandomKanji(level);
 			// Same as the homepage shuffle: a random pick lands in recents.
 			pushRecent(c);
-			window.location.assign(`/kanji/${encodeURIComponent(c)}?from=${encodeURIComponent(char)}`);
+			window.location.assign(`/kanji/${encodeURIComponent(c)}`);
 		} catch {
 			// ignore
 		} finally {
 			randomBusy = false;
-		}
-	}
-
-	function goBack() {
-		if (typeof window !== 'undefined' && window.history.length > 1) {
-			window.history.back();
-			return;
-		}
-		// Deep-linked without history: reconstruct the page the context names.
-		if (gq) {
-			goto(`/kanji-group?${gq}`);
-		} else if (from) {
-			const target = isKanji(from) ? `/kanji/${encodeURIComponent(from)}` : `/?q=${encodeURIComponent(from)}`;
-			// Kanji pages have no client data sidecar (prerender file budget).
-			if (target.startsWith('/kanji/')) window.location.assign(target);
-			else goto(target);
-		} else {
-			goto('/');
 		}
 	}
 </script>
@@ -144,11 +122,5 @@ import { t } from '#lib/i18n.svelte.ts';
 		<p class="notice"><Icon name="info" size={20} /> {char ? t('notAKanji', { char }) : t('noKanjiGiven')}</p>
 	{:else}
 		<KanjiCard char={char} initialData={data.initialData} />
-
-		<div class="kanji-page-back">
-			<button type="button" class="btn-3d" onclick={goBack} title={from ? t('backTo', { word: from }) : t('goBack')}>
-				← {#if from}{t('backTo', { word: from })}{:else}{t('backToSearch')}{/if}
-			</button>
-		</div>
 	{/if}
 </div>

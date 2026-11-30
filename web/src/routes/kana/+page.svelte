@@ -51,7 +51,4 @@
 		</div>
 	{/each}
 
-	<div class="kgroup-bottom-actions">
-		<a class="btn-3d" href="/">← {t('backToSearch')}</a>
-	</div>
 </div>

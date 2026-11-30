@@ -7,7 +7,6 @@
 	import Icon from './Icon.svelte';
 
 	const word = $derived((page.url.searchParams.get('word') ?? '').trim());
-	const backHref = $derived(word ? `/?${new URLSearchParams({ q: word })}` : '/');
 	let table = $state.raw<{ word: string; groups: EsInflectionGroup[] } | null>(null);
 	let error = $state('');
 	const count = $derived(table?.groups.reduce((total, group) => total + group.rows.length, 0) ?? 0);
@@ -39,9 +38,6 @@
 
 <Header />
 <div class="conj-page-wrap">
-	<nav class="group-nav-bar">
-		<a class="btn-3d" href={backHref}>← {word ? t('backTo', { word }) : t('backToSearch')}</a>
-	</nav>
 	{#if !word}
 		<p class="notice"><Icon name="info" size={18} /> {t('noWord')}</p>
 	{:else}

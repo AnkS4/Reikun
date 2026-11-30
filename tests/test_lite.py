@@ -214,11 +214,11 @@ def test_kana_page_lists_gojuon() -> None:
     client.cookies.clear()
     r = client.get("/lite/kana")
     assert r.status_code == 200
-    # Both tabs, hiragana chart by default, back-link stays inside lite.
+    # Both tabs, hiragana chart by default, every link stays inside lite.
     assert 'href="/lite/kana?variant=hiragana"' in r.text
     assert 'href="/lite/kana?variant=katakana"' in r.text
     assert ">あ<" in r.text and ">ん<" in r.text and ">ぽ<" in r.text
-    assert 'href="/lite"' in r.text and 'href="/kana"' not in r.text
+    assert 'href="/kana"' not in r.text
     kata = client.get("/lite/kana?variant=katakana").text
     assert ">ア<" in kata and ">ン<" in kata and ">ポ<" in kata
     # Unknown variant → silent fallback to hiragana (SPA parity), not a 400.
@@ -578,7 +578,7 @@ def test_kanji_page_rejects_non_kanji() -> None:
 
 def test_kanji_group_freq_band() -> None:
     # Cumulative Top-N semantics: value=100 → exactly the 100 most frequent
-    # kanji; labels localize and the back-context still works.
+    # kanji; labels localize.
     r = client.get("/lite/kanji/group", params={"by": "freq", "value": 100})
     assert r.status_code == 200
     assert "/lite/kanji/" in r.text
@@ -663,9 +663,9 @@ def test_conjugations_without_word_shows_notice() -> None:
     assert "No word given" in r.text
 
 
-def test_conjugations_keep_only_the_bottom_back_button(monkeypatch: pytest.MonkeyPatch) -> None:
-    # A table page used to carry the same back link above and below the rows.
-    # Keep the bottom one (the SPA now does the same) so the layout is consistent.
+def test_conjugations_carry_no_back_button(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Back buttons were removed everywhere: the browser's own Back is the
+    # navigation model. The table page must not grow a replacement link.
     class FakeResults:
         def __init__(self) -> None:
             self.results = [
@@ -681,9 +681,8 @@ def test_conjugations_keep_only_the_bottom_back_button(monkeypatch: pytest.Monke
     monkeypatch.setattr(lite, "search", lambda *args, **kwargs: FakeResults())
     r = client.get("/lite/conjugations", params={"word": "発見"})
     assert r.status_code == 200
-    assert 'class="conj-nav"' not in r.text
-    assert r.text.count('class="conj-page-back"') == 1
-    assert r.text.count('href="/lite/search?q=') == 1
+    assert 'class="conj-page-back"' not in r.text
+    assert 'href="/lite/search?q=' not in r.text
 
 
 def test_no_explain_in_lite() -> None:
@@ -838,7 +837,7 @@ def test_loanwords_lang_page(monkeypatch: pytest.MonkeyPatch) -> None:
     r = client.get("/lite/loanwords/spa")
     assert r.status_code == 200
     assert "タバコ" in r.text and "From Spanish" in r.text
-    assert "All languages" in r.text and 'href="/lite/loanwords"' in r.text
+    assert "All languages" not in r.text  # no back-to-facets button
     # Unknown language → the HTML 404 page, not a JSON error.
     bad = client.get("/lite/loanwords/zzz")
     assert bad.status_code == 404 and bad.headers["content-type"].startswith("text/html")

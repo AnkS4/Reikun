@@ -121,7 +121,6 @@
 		<p class="error-banner"><Icon name="warning" size={18} /> {error}</p>
 	{:else if notFound}
 		<p class="notice"><Icon name="info" size={18} /> {t('loanwordsUnknownMsg')}</p>
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/loanwords">← {t('loanwordsAll')}</a></div>
 	{:else if listing}
 		<p class="kgroup-sub">{lang === 'wasei' ? t('loanwordsWaseiTagline') : t('loanwordsFromTagline', { name: listing.name })}</p>
 		{#each listing.results as r, i (`${r.id ?? r.text}-${i}`)}
@@ -134,7 +133,6 @@
 				{#if pageNo + 1 < pages}<a class="btn-3d" href={pageHref(pageNo + 1)}>{t('next')}</a>{/if}
 			</nav>
 		{/if}
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/loanwords">← {t('loanwordsAll')}</a></div>
 	{:else if facets}
 		<!-- Same card grid the kanji-group value pickers use: facet label in
 		     the glyph slot, count + unit in the mono meta line. -->

@@ -60,7 +60,6 @@
 				</a>
 			{/each}
 		</div>
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/es/families">← {t('familiesBack')}</a></div>
 	{:else if data.families.length}
 		<div class="kg-grid">
 			{#each data.families as item (item.word)}

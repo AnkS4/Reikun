@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { page } from '$app/state';
-	import { building } from '$app/env';
 	import { hovers, wantKanji } from '#lib/hover.svelte.ts';
 	import { clampTip } from '#lib/tooltip.ts';
 	import { t } from '#lib/i18n.svelte.ts';
@@ -8,25 +6,7 @@
 	const uid = $props.id();
 	const PIN_EVENT = 'reikun-kanji-tip-pin';
 
-	// The back-context this tip's link threads to the kanji page: the searched
-	// word on the home page (`?q=`), the kanji being viewed on a kanji page
-	// (path, so the chain names the page you were just on), else `from`.
-	// During prerender builds `url.searchParams` is unavailable — emit the bare
-	// path there; the client re-derives with the real context on hydration.
-	const ctxFrom = $derived.by(() => {
-		if (building) return '';
-		const u = page.url;
-		const q = u.searchParams.get('q');
-		if (q) return q;
-		const m = u.pathname.match(/^\/kanji\/([^/?]+)/);
-		if (m) return decodeURIComponent(m[1]);
-		return u.searchParams.get('from') ?? '';
-	});
-	const kanjiHref = $derived(
-		ctxFrom
-			? `/kanji/${encodeURIComponent(char)}?from=${encodeURIComponent(ctxFrom)}`
-			: `/kanji/${encodeURIComponent(char)}`
-	);
+	const kanjiHref = $derived(`/kanji/${encodeURIComponent(char)}`);
 
 	$effect(() => wantKanji([char]));
 	const d = $derived(hovers.get(char));

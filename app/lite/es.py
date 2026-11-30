@@ -305,7 +305,6 @@ def es_lite_history(request: Request) -> HTMLResponse:
         )
     else:
         body += f'<p>{esc(_t(lang, "noRecentSearches"))}</p>'
-    body += f'<p><a href="/es/lite">{esc(_t(lang, "backToSearch"))}</a></p>'
     return _render_page(request, _t(lang, "recentSearches"), body)
 
 
@@ -313,10 +312,7 @@ def es_lite_history(request: Request) -> HTMLResponse:
 def es_lite_conjugations(request: Request, word: str = Query(default="", max_length=150)) -> HTMLResponse:
     lang = _controls_lang(request)
     query = word.strip()
-    body = (
-        f'<p><a class="btn" href="/es/lite/search?q={quote(query, safe="")}">'
-        f'← {esc(_t(lang, "backTo", word=query))}</a></p>'
-    )
+    body = ""
     if not query:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_conj_no_word"))}</p>'
         return _render_page(request, _t(lang, "conjugations"), body)
@@ -421,7 +417,6 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
         f'<h1 lang="es">{esc(page["name"])}</h1>'
         f'<p class="pills-label">{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(page["total"], ui_lang)))}</p>'
         f'{cards}<nav class="kg-pager">{" ".join(paging)}</nav>'
-        f'<p><a href="/es/lite/etymology">← {esc(_t(ui_lang, "es_lite_all_origins"))}</a></p>'
     )
     return _render_page(request, f"{page['name']} — {title}", body)
 
@@ -446,7 +441,6 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
             f'<h1 lang="es">{esc(chosen["word"])}</h1>'
             f'<p class="pills-label">{label}</p>'
             f'<ul class="kg-grid">{cards}</ul>'
-            f'<p><a href="/es/lite/families">← {esc(_t(ui_lang, "familiesBack"))}</a></p>'
         )
         return _render_page(request, f"{chosen['word']} — {title}", body)
     def _card(family: dict) -> str:

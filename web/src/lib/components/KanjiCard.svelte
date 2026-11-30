@@ -82,7 +82,7 @@
 							     group live on their own page (paginated there). -->
 							<a
 								class="meta-badge clickable meta-badge-{m.group.by}"
-								href={`/kanji-group?by=${m.group.by}&value=${m.group.value}&from=${encodeURIComponent(char)}`}
+								href={`/kanji-group?by=${m.group.by}&value=${m.group.value}`}
 								title={m.tip}
 							>
 								{#if m.group.by === 'strokes'}

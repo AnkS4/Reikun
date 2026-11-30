@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		apiKanjiGroup,
@@ -15,8 +14,6 @@
 	// One page of the grid; eight columns of six rows on desktop, and the
 	// API cap keeps a foulest-offset request from doing more work than this.
 	const PAGE_SIZE = 48;
-
-	const fromWord = $derived(page.url.searchParams.get('from') ?? '');
 
 	// Validated request descriptor — anything unrecognized renders the
 	// picker (no/invalid `by` → category chips, `by` without a usable
@@ -100,32 +97,10 @@
 	const pages = $derived(data ? Math.ceil(data.total / PAGE_SIZE) : 0);
 
 	// Pagination navigates via ?page= so every page is a real entry in the
-	// session history (an explicit URL the back button undoes).
+	// session history (an explicit URL the browser's Back button undoes).
 	function pageHref(p: number): string {
-		const fromParam = fromWord ? `&from=${encodeURIComponent(fromWord)}` : '';
-		return `/kanji-group?by=${req?.by}&value=${req?.value}&page=${p}${fromParam}`;
+		return `/kanji-group?by=${req?.by}&value=${req?.value}&page=${p}`;
 	}
-
-	function goBack() {
-		if (typeof window !== 'undefined' && window.history.length > 1) {
-			window.history.back();
-		} else if (fromWord) {
-			goto(`/?q=${encodeURIComponent(fromWord)}`);
-		} else {
-			goto('/');
-		}
-	}
-
-	// Cards carry this group page as the next back-context: `from` is the
-	// group's display label, `gq` a copy of this page's params so the kanji
-	// page's back fallback returns here verbatim (pagination included).
-	const gq = $derived.by(() => {
-		if (!req) return '';
-		const p = new URLSearchParams({ by: req.by, value: String(req.value) });
-		if (pageNo > 1) p.set('page', String(pageNo - 1));
-		if (fromWord) p.set('from', fromWord);
-		return encodeURIComponent(p.toString());
-	});
 
 	function groupLabel(by: GroupKey): string {
 		return t(by === 'jlpt' ? 'jlpt' : by === 'freq' ? 'freq' : by);
@@ -252,7 +227,7 @@
 					<a
 					class="kg-card"
 					data-sveltekit-reload
-					href="/kanji/{encodeURIComponent(k.literal)}?from={encodeURIComponent(valueLabel(req.by, req.value))}&gq={gq}"
+					href="/kanji/{encodeURIComponent(k.literal)}"
 					title={t('openKanji', { char: k.literal })}
 				>
 						<span class="kg-glyph" lang="ja">{k.literal}</span>
@@ -268,12 +243,6 @@
 					{#if pageNo < pages}<a class="btn-3d" href={pageHref(pageNo)}>{t('next')}</a>{/if}
 				</nav>
 			{/if}
-
-			<div class="kgroup-bottom-actions">
-				<button type="button" class="btn-3d" onclick={goBack}>
-					← {#if fromWord}{t('backTo', { word: fromWord })}{:else}{t('backPrevious')}{/if}
-				</button>
-			</div>
 		{/if}
 	{/if}
 </div>

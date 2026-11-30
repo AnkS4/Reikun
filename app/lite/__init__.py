@@ -273,7 +273,7 @@ def _ruby(parts: list[dict], furi: bool = True) -> str:
     return "".join(out)
 
 
-def _badge(badge: dict, from_word: str = "", lang: str = "en") -> str:
+def _badge(badge: dict, lang: str = "en") -> str:
     key = badge.get("key")
     n = badge.get("n")
     if key == "jlptBadge":
@@ -285,10 +285,7 @@ def _badge(badge: dict, from_word: str = "", lang: str = "en") -> str:
     tip = esc(badge.get("tip"))
     group = badge.get("group")
     if group:
-        params = {"by": group.get("by"), "value": group.get("value")}
-        if from_word:
-            params["from"] = from_word
-        href = _href("/lite/kanji/group", **params)
+        href = _href("/lite/kanji/group", by=group.get("by"), value=group.get("value"))
         return f'<a class="badge" href="{href}" title="{tip}">{label}</a>'
     return f'<span class="badge" title="{tip}">{label}</span>'
 
@@ -751,8 +748,7 @@ def _error_page(
 ) -> HTMLResponse:
     return _page(
         title,
-        f'<h1>{esc(title)}</h1><p>{esc(message)}</p>'
-        f'<p><a href="/lite">{esc(_t(lang, "backToSearch"))}</a></p>',
+        f'<h1>{esc(title)}</h1><p>{esc(message)}</p>',
         status_code=status_code,
         theme=theme,
         controls=controls,
@@ -767,9 +763,6 @@ def _search_form(
     lang: str = "en",
     furi: bool = True,
     next_url: str = "/lite",
-    from_word: str = "",
-    frm: str = "",
-    chain: str = "",
     autofocus: bool = False,
     placeholder: str | None = None,
 ) -> str:
@@ -787,15 +780,10 @@ def _search_form(
     search_btn = esc(_t(lang, "search"))
     random_title = esc(_t(lang, "lite_randomKanjiLabel"))
     random_label = esc(_t(lang, "lite_randomKanjiLabel"))
-    from_input = f'<input type="hidden" name="from" value="{esc(from_word)}">' if from_word else ""
-    chain_val = (frm + ("|" + chain if chain else "")) if frm else chain
-    chain_input = f'<input type="hidden" name="chain" value="{esc(chain_val)}">' if chain_val else ""
     ph = esc(placeholder or _t(lang, "searchPlaceholder"))
     return f"""<form class="search" action="/lite/search" method="get" role="search">
 <input type="search" name="q" value="{esc(q)}"
 placeholder="{ph}" aria-label="{search_btn}"{focus}>
-{from_input}
-{chain_input}
 <button type="submit">{search_btn}</button>
 <button type="submit" formaction="/lite/kanji/random" title="{random_title}">{random_label}</button>
 {kana_link}
@@ -910,8 +898,7 @@ def lite_search(
         return _finish(
             502,
             f'<p class="warn">{esc(_t(lang, "lite_searchUnavailable"))}</p>'
-            f'<p><a href="/lite/search">{esc(_t(lang, "retry"))}</a> · '
-            f'<a href="/lite">{esc(_t(lang, "backToSearch"))}</a></p>',
+            f'<p><a href="/lite/search">{esc(_t(lang, "retry"))}</a></p>',
             _t(lang, "lite_searchUnavailable"),
         )
 
@@ -935,7 +922,7 @@ def lite_search(
             background.add_task(telemetry().kanji_lookup, query, source="lite")
 
     body = (
-        _search_form(query, lang=lang, furi=furi, next_url=current, from_word=query)
+        _search_form(query, lang=lang, furi=furi, next_url=current)
         + _results_html(request, query, resp, lang)
     )
     return _finish(200, body, _t(lang, "lite_resultsTitle", query=query))
@@ -1009,7 +996,6 @@ def lite_history(request: Request) -> HTMLResponse:
         )
     else:
         body += f'<p>{esc(_t(lang, "noRecentSearches"))}</p>'
-    body += f'<p><a href="/lite">{esc(_t(lang, "backToSearch"))}</a></p>'
     return _page(title, body, theme=_read_theme(request), controls=_controls(request), lang=lang, noindex=True)
 
 
@@ -1180,9 +1166,7 @@ def _results_html(request: Request, query: str, resp: SearchResponse, lang: str)
         if card:
             # The pinned card for a single-kanji query: no action row — the
             # search header above already has Search / Random kanji / Furigana.
-            # Badges thread the kanji itself so the group page they open
-            # links back here.
-            parts.append(_kanji_body(request, card, from_word=query))
+            parts.append(_kanji_body(request, card))
 
     raw_segments = cast("tuple[dict, ...] | None", dict(resp.meta).pop("segments", None))
     if raw_segments and len(raw_segments) > 1:
@@ -1417,7 +1401,7 @@ def _result_card(query: str, result: dict, furi: bool, lang: str) -> str:
     kanji_chars = kanji_in(head)
     if kanji_chars:
         links = " ".join(
-            f'<a class="kanji-link" href="{_href("/lite/kanji/" + quote(char, safe=""), **{"from": query})}">'
+            f'<a class="kanji-link" href="{_href("/lite/kanji/" + quote(char, safe=""))}">'
             f"{esc(char)}</a>"
             for char in kanji_chars
         )
@@ -1518,8 +1502,7 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
         return _page(
             _t(lang, "conjugations"),
             f'<div class="conj-page"><h1>{esc(_t(lang, "conjugations"))}</h1>'
-            f'<p class="muted">{esc(_t(lang, "lite_conjNoWord"))}</p>'
-            f'<p><a class="btn" href="/lite">← {esc(_t(lang, "backToSearch"))}</a></p></div>',
+            f'<p class="muted">{esc(_t(lang, "lite_conjNoWord"))}</p></div>',
             controls=_controls(request),
             theme=theme,
             lang=lang,
@@ -1553,9 +1536,7 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
         return _page(
             _t(lang, "conjugations"),
             f'<div class="conj-page"><h1 lang="ja">{esc(headword)}</h1>'
-            f'<p class="conj-sub">{_t(lang, "lite_noConjData", word=esc(headword))}</p>'
-            f'<p><a class="btn" href="{_href("/lite/search", q=headword)}">← '
-            f'{esc(_t(lang, "backTo", word=headword))}</a></p></div>',
+            f'<p class="conj-sub">{_t(lang, "lite_noConjData", word=esc(headword))}</p></div>',
             controls=_controls(request),
             theme=theme,
             lang=lang,
@@ -1571,10 +1552,6 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
         f'<td class="muted" lang="ja">{esc(row.get("kana") or "—")}</td></tr>'
         for row in rows
     )
-    back = (
-        f'<a class="btn" href="{_href("/lite/search", q=headword)}">'
-        f'← {esc(_t(lang, "backTo", word=headword))}</a>'
-    )
     table_head = (
         f'<thead><tr><th>{esc(_t(lang, "form"))}</th><th>{esc(_t(lang, "written"))}</th>'
         f'<th>{esc(_t(lang, "kana"))}</th></tr></thead>'
@@ -1587,7 +1564,7 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
 {table_head}
 <tbody>{table_rows}</tbody>
 </table>
-<div class="conj-page-back">{back}</div></div>"""
+</div>"""
     return _page(
         _t(lang, "conjPageTitle", word=headword),
         body,
@@ -1601,15 +1578,9 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
 # ── Kanji ────────────────────────────────────────────────────────────────────
 
 @router.get("/lite/kanji/random")
-def lite_kanji_random(
-    request: Request,
-    frm: str = Query("", alias="from"),
-    chn: str = Query("", alias="chain"),
-) -> RedirectResponse:
+def lite_kanji_random(request: Request) -> RedirectResponse:
     """Redirect to a random kanji card. Lite has no JLPT-level picker, so the
-    pool is the whole kanji table. ``frm`` (the page the click came from) and
-    ``chn`` (its predecessor chain) are threaded so "← Back" walks the full
-    chain of visited kanjis instead of skipping to the search page."""
+    pool is the whole kanji table."""
     try:
         for _ in range(8):
             if is_headword(char := random_kanji()):
@@ -1623,15 +1594,7 @@ def lite_kanji_random(
         except Exception:
             logger.error("kanji table unavailable entirely; using literal", exc_info=True)
             char = "日"
-    # New page's chain = the current page's predecessor list (chn), NOT
-    # including the current char — that becomes the new page's `from`.
-    new_chain = chn
     target = f"/lite/kanji/{quote(char, safe='')}"
-    params = [f"from={quote(frm, safe='')}"] if frm else []
-    if new_chain:
-        params.append(f"chain={quote(new_chain, safe='')}")
-    if params:
-        target += "?" + "&".join(params)
     response = RedirectResponse(target, status_code=303, headers={"Cache-Control": "no-store"})
     # A random pick is a lookup too — record it in the shared recent-searches
     # cookie so the homepage pills (and the SPA, which reads the same cookie)
@@ -1728,8 +1691,8 @@ def _kg_pick_page(request: Request, by: str, lang: str, theme: str) -> Response:
 
 
 @router.get("/lite/kanji/group", response_class=HTMLResponse)
-def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "60", offset: str = "0",
-                     frm: str = Query("", alias="from")) -> Response:
+def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "60",
+                     offset: str = "0") -> Response:
     theme = _read_theme(request)
     lang = _read_lang(request)
     # A non-integer `value` must reach the HTML error page below (not a bare
@@ -1753,17 +1716,9 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
             lang,
         )
 
-    # Cards thread the group as the next back-context: `from` is the group's
-    # display label, `gq` is a copy of this exact URL's params so the kanji
-    # page's "← Back to {label}" returns here verbatim (pagination included).
-    gq = f"by={quote(by)}&value={quote(str(_int_value))}&n={size}&offset={start}"
-    if frm:
-        gq += f"&from={quote(frm, safe='')}"
-    gq_enc = quote(gq, safe="")
     items = "".join(
         f'<li class="kg-card">'
-        f'<a href="/lite/kanji/{esc(quote(card["literal"], safe=""))}'
-        f'?from={quote(value_label, safe="")}&amp;gq={gq_enc}">'
+        f'<a href="/lite/kanji/{esc(quote(card["literal"], safe=""))}">'
         f'<span class="kg-glyph" lang="ja">{esc(card["literal"])}</span>'
         f'<span class="kg-gloss">{esc((card.get("meanings") or ["—"])[0])}</span>'
         f'<span class="kg-meta">{esc(_kg_meta(card, lang))}</span></a></li>'
@@ -1772,13 +1727,9 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
     nav = []
     if start > 0:
         previous = _href("/lite/kanji/group", by=by, value=value, n=size, offset=max(start - size, 0))
-        if frm:
-            previous += f"&from={quote(frm, safe='')}"
         nav.append(f'<a class="btn" href="{previous}">{esc(_t(lang, "previous"))}</a>')
     if start + size < cards["total"]:
         following = _href("/lite/kanji/group", by=by, value=value, n=size, offset=start + size)
-        if frm:
-            following += f"&from={quote(frm, safe='')}"
         nav.append(f'<a class="btn" href="{following}">{esc(_t(lang, "next"))}</a>')
     if nav:
         pages = (cards["total"] + size - 1) // size
@@ -1793,15 +1744,6 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
     else:
         pagination = ""
 
-    back_href = (
-        f'/lite/kanji/{quote(frm, safe="")}'
-        if len(frm) == 1 and is_kanji(frm)
-        else _href("/lite/search", q=frm) if frm
-        else "/lite"
-    )
-    back_label = (
-        f"← {esc(_t(lang, 'backTo', word=frm))}" if frm else f"← {esc(_t(lang, 'backToSearch'))}"
-    )
     group_label = esc(value_label)
     suffix = esc(_t(lang, "kanjiSuffix"))
     if by == "freq":
@@ -1812,8 +1754,7 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
 <span class="kgroup-total">{_fmt_count(int(cards["total"]), lang)}</span></h1>
 <p class="kgroup-sub">{subtitle}</p>
 <ul class="kg-grid">{items}</ul>
-{pagination}
-<div class="kgroup-bottom-actions"><a href="{back_href}" class="btn">{back_label}</a></div>"""
+{pagination}"""
     return _page(
         f"{value_label} {_t(lang, 'kanjiSuffix')}",
         body,
@@ -1826,7 +1767,7 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
     )
 
 
-def _kanji_body(request: Request, card: dict, from_word: str = "") -> str:
+def _kanji_body(request: Request, card: dict) -> str:
     """The kanji card used by both /lite/kanji/{char} and the pinned card for a
     single-kanji search — KANJIDIC2 data plus the static KanjiVG SVG. Structured
     like the web UI's KanjiCard: left column with the glyph, stroke diagram and
@@ -1837,7 +1778,7 @@ def _kanji_body(request: Request, card: dict, from_word: str = "") -> str:
     lang = _read_lang(request)
     char = card.get("literal") or ""
 
-    badges = " ".join(_badge(badge, from_word, lang) for badge in card.get("meta") or [])
+    badges = " ".join(_badge(badge, lang) for badge in card.get("meta") or [])
 
     def _chips(key: str) -> str:
         chips = []
@@ -1911,9 +1852,8 @@ def _kanji_body(request: Request, card: dict, from_word: str = "") -> str:
 
 
 @router.get("/lite/kanji/{char}", response_class=HTMLResponse)
-def lite_kanji(request: Request, char: str, log: bool = Query(True, include_in_schema=False),
-               frm: str = Query("", alias="from"), gq: str = Query("", alias="gq"),
-               chn: str = Query("", alias="chain")) -> Response:
+def lite_kanji(request: Request, char: str,
+               log: bool = Query(True, include_in_schema=False)) -> Response:
     theme = _read_theme(request)
     lang = _read_lang(request)
     if not is_kanji(char):
@@ -1932,44 +1872,12 @@ def lite_kanji(request: Request, char: str, log: bool = Query(True, include_in_s
         )
     if log:
         telemetry().kanji_lookup(char, source="lite")
-    if frm:
-        # Back link target: reconstruct from frm (single kanji → kanji page,
-        # otherwise → search). Thread frm's predecessor (first element of chn)
-        # as `from` so the destination keeps its own back-context — this is
-        # what lets "← Back" walk the full chain instead of skipping.
-        if len(frm) == 1 and is_kanji(frm):
-            back_href = f"/lite/kanji/{quote(frm, safe='')}"
-        else:
-            back_href = _href("/lite/search", q=frm)
-        chain_parts = chn.split("|") if chn else []
-        prev_frm = chain_parts[0] if chain_parts else ""
-        prev_chain = "|".join(chain_parts[1:]) if len(chain_parts) > 1 else ""
-        if prev_frm:
-            sep = "&" if "?" in back_href else "?"
-            back_href += f"{sep}from={quote(prev_frm, safe='')}"
-            if prev_chain:
-                back_href += f"&chain={quote(prev_chain, safe='')}"
-        back_label = f"← {esc(_t(lang, 'backTo', word=frm))}"
-    elif gq:
-        # Arrival from a kanji-group card: `frm` is the group's label, `gq` a
-        # pre-encoded copy of that group page's params — return there verbatim
-        # (esc()ed so a crafted gq can't break out of the href attribute).
-        back_href = f"/lite/kanji/group?{esc(gq)}"
-        back_label = (
-            f"← {esc(_t(lang, 'backTo', word=frm))}" if frm else f"← {esc(_t(lang, 'lite_backToGroup'))}"
-        )
-    else:
-        back_href, back_label = "/lite", f"← {esc(_t(lang, 'backToSearch'))}"
     furi = _read_furi(request)
     current = _current_path(request)
-    search_form = _search_form(lang=lang, furi=furi, next_url=current, from_word=char, frm=frm, chain=chn)
+    search_form = _search_form(lang=lang, furi=furi, next_url=current)
     return _page(
         _t(lang, "lite_kanjiPageTitle", char=char),
-        # Badges thread this kanji (not the inherited word) as the next
-        # back-context — the chain always names the page you were just on.
-        search_form
-        + _kanji_body(request, card, from_word=char)
-        + f'<div class="kanji-page-back"><a class="btn" href="{back_href}">{back_label}</a></div>',
+        search_form + _kanji_body(request, card),
         cache=_CACHE_STATIC,
         controls=_controls(request),
         theme=theme,
@@ -2099,8 +2007,6 @@ def lite_loanwords_lang(
         f'<span class="kgroup-total">{_fmt_count(int(page["total"]), ui_lang)}</span></h1>'
         f'<p class="kgroup-sub">{esc(sub)}</p>'
         f'{cards}{pagination}'
-        f'<div class="kgroup-bottom-actions">'
-        f'<a class="btn" href="/lite/loanwords">← {esc(_t(ui_lang, "loanwordsAll"))}</a></div>'
     )
     return _page(
         title,
@@ -2171,8 +2077,6 @@ def lite_kana(request: Request, variant: str = "") -> Response:
         f'<h1 class="kgroup-title">{esc(title)}</h1>'
         f'<p class="kgroup-sub">{esc(_t(lang, "kanaSub"))}</p>'
         f'{tabs}{"".join(sections)}'
-        f'<div class="kgroup-bottom-actions">'
-        f'<a class="btn" href="/lite">← {esc(_t(lang, "backToSearch"))}</a></div>'
     )
     return _page(
         title,

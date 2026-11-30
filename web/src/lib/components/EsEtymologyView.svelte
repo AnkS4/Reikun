@@ -90,7 +90,4 @@
 	{:else}
 		<p>No etymology categories available yet.</p>
 	{/if}
-	{#if lang}
-		<div class="kgroup-bottom-actions"><a class="btn-3d" href="/es/etymology">← {t('loanwordsAll')}</a></div>
-	{/if}
 </div>

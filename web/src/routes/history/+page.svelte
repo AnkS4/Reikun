@@ -50,7 +50,6 @@
 	{:else}
 		<p class="history-empty" role="status">{t('noRecentSearches')}</p>
 	{/if}
-	<p><a class="history-back" href={homeUrl}>{t('backToSearch')}</a></p>
 </section>
 
 <style>
@@ -76,10 +75,6 @@
 
 	.pill {
 		overflow-wrap: anywhere;
-	}
-
-	.history-back {
-		color: var(--primary);
 	}
 
 	.history-empty {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { apiSearch, type SearchResult } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
@@ -14,16 +13,6 @@
 
 	let word = $derived(page.url.searchParams.get('word') ?? '');
 	let reading = $derived(page.url.searchParams.get('reading') ?? '');
-
-	function goBack() {
-		if (typeof window !== 'undefined' && window.history.length > 1) {
-			window.history.back();
-		} else if (word) {
-			goto(`/?q=${encodeURIComponent(word)}`);
-		} else {
-			goto('/');
-		}
-	}
 
 	// Navigation state carries the rows when clicking from a ResultCard
 	let stateRows = $derived.by((): ConjRow[] | null => {
@@ -158,14 +147,5 @@
 				</tbody>
 			</table>
 		{/if}
-
-		<div class="conj-page-back">
-			<button type="button" class="btn-3d" onclick={goBack}>
-				<!-- goBack() searches the requested form (?q=<word>), not the
-				     matched headword the table above heads with — label the
-				     destination, not the heading. -->
-				← {t('backTo', { word: word || heading })}
-			</button>
-		</div>
 	{/if}
 </div>
