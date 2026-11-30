@@ -202,8 +202,12 @@ app = FastAPI(
     version=APP_VERSION,
     description=(
         "Semantic Japanese Dictionary & Reading Assistant — hybrid dense + BM25 search, "
-        "kanji details and JLPT-calibrated grammar explanations."
+        "kanji details and JLPT-calibrated grammar explanations.\n\n"
+        "Apache-2.0 applies to the API implementation. Dictionary text, examples, and "
+        "stroke diagrams in responses retain their source licences. See the "
+        "[third-party notices](https://www.reikun.app/licenses/third-party.txt)."
     ),
+    license_info={"name": "Apache License 2.0 (Reikun code)", "identifier": "Apache-2.0"},
     lifespan=lifespan,
 )
 
@@ -295,6 +299,7 @@ class RubyPart(BaseModel):
 class ExampleSentence(BaseModel):
     japanese: str
     english: str = ""
+    tatoeba_id: int | None = None
 
 
 class EsExampleSentence(BaseModel):
@@ -416,8 +421,9 @@ class SearchResult(BaseModel):
     # Pronunciation (IPA) — the es pack's furigana slot (alphabetic language);
     # JMdict entries carry none.
     ipa: str | None = None
-    # es pack: Wikimedia-hosted pronunciation audio (hotlinked, optional).
+    # es pack: original pronunciation media URL and Commons file description page.
     audio_url: str | None = None
+    audio_source_url: str | None = None
     # es pack: frequency-derived rank band 1-6 (proxy, not a CEFR label).
     freq_band: int | None = None
     # Native-Spanish definitions (es pack) — the display glosses beneath the

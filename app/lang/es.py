@@ -19,6 +19,7 @@ import re
 import time
 from functools import lru_cache
 from types import MappingProxyType
+from urllib.parse import quote, unquote, urlsplit
 
 from qdrant_client.models import (
     Direction,
@@ -141,6 +142,33 @@ def _es_query(query: str, num_results: int, vectors=None) -> list[dict]:
     return [_es_hit_to_dict(h) for h in hits]
 
 
+def _commons_audio_source(url: str | None) -> str | None:
+    if not url:
+        return None
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return None
+    if parsed.scheme != "https":
+        return None
+    if parsed.netloc == "upload.wikimedia.org":
+        # Transcoded URLs end in a playback rendition, not the original title.
+        match = re.fullmatch(
+            r"/wikipedia/commons/(?:[0-9a-f]/[0-9a-f]{2}/([^/]+)"
+            r"|transcoded/[0-9a-f]/[0-9a-f]{2}/([^/]+)/[^/]+)", parsed.path,
+        )
+        filename = (match[1] or match[2]) if match else ""
+    elif parsed.netloc == "commons.wikimedia.org":
+        prefix = "/wiki/Special:FilePath/"
+        filename = parsed.path[len(prefix):] if parsed.path.startswith(prefix) else ""
+    else:
+        return None
+    filename = unquote(filename).replace(" ", "_")
+    if not filename or "/" in filename or filename in {".", ".."}:
+        return None
+    return f"https://commons.wikimedia.org/wiki/File:{quote(filename, safe='')}"
+
+
 def _es_hit_to_dict(hit, score: float | None = None) -> dict:
     result = _hit_to_dict(hit, score=score)
     payload = hit.payload or {}
@@ -152,6 +180,7 @@ def _es_hit_to_dict(hit, score: float | None = None) -> dict:
         result[field] = payload.get(field) or []
     # Display-only extras from the es pack (both absent on ja entries).
     result["audio_url"] = payload.get("audio_url")
+    result["audio_source_url"] = _commons_audio_source(result["audio_url"])
     result["freq_band"] = payload.get("freq_band")
     return result
 

@@ -92,16 +92,14 @@ _FOOTER = """<footer>
 <a href="/es/lite/about">About</a> ·
 <a href="/es/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
-<a href="https://github.com/AnkS4/Reikun/blob/main/LICENSE" target="_blank"
-rel="noopener noreferrer">Apache-2.0</a></p>
+<a href="/lite/licenses/reikun.txt">Code: Apache-2.0</a> ·
+<a href="/es/lite/about#data-sources">Licenses &amp; sources</a></p>
 <p>Dictionary data from
-<a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a>
-(Wikimedia contributors, CC BY-SA 4.0), extracted with
-<a href="https://github.com/tatuylonen/wiktextract" target="_blank" rel="noopener noreferrer">wiktextract</a>.
+<a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> and
+<a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a>
+(Wiktionary contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
 Sentences from <a href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a>
-(CC-BY 2.0 FR). Frequency data from
-<a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener noreferrer">wordfreq</a>
-(MIT).</p>
+(<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>).</p>
 </footer>"""
 
 
@@ -144,6 +142,17 @@ def _origin_links(origins: list[str], lang: str) -> str:
     )
 
 
+def _wiktionary_sources(word: str, lang: str) -> str:
+    title = quote(word.replace(" ", "_"), safe="")
+    return (
+        '<p class="es-lite-credit">'
+        f'<a href="https://es.wiktionary.org/wiki/{title}#Español" '
+        f'target="_blank" rel="noopener noreferrer">{esc(_t(lang, "es_lite_wiktionary"))}</a> · '
+        f'<a href="https://en.wiktionary.org/wiki/{title}#Spanish" '
+        'target="_blank" rel="noopener noreferrer">English Wiktionary</a></p>'
+    )
+
+
 def _result_card(result: dict, lang: str = "es") -> str:
     reading = result.get("reading") or ""
     ipa = result.get("ipa")
@@ -168,10 +177,6 @@ def _result_card(result: dict, lang: str = "es") -> str:
     etymology = "".join(f'<p lang="es">{esc(item)}</p>' for item in result.get("etymology_es") or [])
     origins = result.get("origin_languages") or []
     origin_html = _origin_links(origins, lang) if origins else ""
-    credit = (
-        f'<p class="es-lite-credit"><a href="https://es.wiktionary.org/wiki/{quote(reading, safe="")}#Español" '
-        f'target="_blank" rel="noopener noreferrer">{esc(_t(lang, "es_lite_wiktionary"))}</a></p>'
-    ) if etymology or origins else ""
     forms = result.get("inflected_forms") or []
     conjugations = ""
     if forms:
@@ -181,11 +186,11 @@ def _result_card(result: dict, lang: str = "es") -> str:
             f'<span class="conj-count">{len(forms)}</span> →</a></p>'
         )
     ipa_html = f'<span class="es-ipa" lang="es">{esc(ipa)}</span>' if ipa else ""
-    audio_url = result.get("audio_url")
+    audio_source_url = result.get("audio_source_url")
     audio_html = (
-        f'<audio class="es-audio" controls preload="none" src="{esc(audio_url)}" '
-        f'aria-label="{esc(_t(lang, "esAudio"))}"></audio>'
-    ) if isinstance(audio_url, str) and audio_url.startswith("https://") else ""
+        f'<a class="es-lite-credit" href="{esc(audio_source_url)}" target="_blank" rel="noopener noreferrer">'
+        f'{esc(_t(lang, "esAudio"))} · Wikimedia Commons</a>'
+    ) if audio_source_url else ""
     examples_html = ""
     if examples := result.get("examples_es") or []:
         rows = []
@@ -213,10 +218,10 @@ def _result_card(result: dict, lang: str = "es") -> str:
         f'{english}{spanish}{examples_html}{conjugations}'
         + (
             f'<section class="es-lite-etymology"><p class="es-defs-label">'
-            f'{esc(_t(lang, "es_lite_etymology"))}</p>{etymology}{origin_html}{credit}</section>'
+            f'{esc(_t(lang, "es_lite_etymology"))}</p>{etymology}{origin_html}</section>'
             if etymology or origins else ""
         )
-        + '</article>'
+        + _wiktionary_sources(reading, lang) + '</article>'
     )
 
 
@@ -324,7 +329,7 @@ def es_lite_conjugations(request: Request, word: str = Query(default="", max_len
         f'<h1 lang="es">{esc(table["word"])}</h1><p class="pills-label">'
         f'{esc(_t(lang, "conjugations"))} ({len(table["inflected_forms"])})</p>'
     )
-    body += _conjugation_tables(table["inflected_forms"], lang)
+    body += _wiktionary_sources(table["word"], lang) + _conjugation_tables(table["inflected_forms"], lang)
     return _render_page(request, f"{_t(lang, 'conjugations')} — {table['word']}", body)
 
 
@@ -440,7 +445,7 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
         body = (
             f'<h1 lang="es">{esc(chosen["word"])}</h1>'
             f'<p class="pills-label">{label}</p>'
-            f'<ul class="kg-grid">{cards}</ul>'
+            f'{_wiktionary_sources(chosen["word"], ui_lang)}<ul class="kg-grid">{cards}</ul>'
         )
         return _render_page(request, f"{chosen['word']} — {title}", body)
     def _card(family: dict) -> str:

@@ -71,6 +71,7 @@ def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monke
     hit = {
         "reading": "hablar", "ipa": "/a\\u02c8blaɾ/", "meanings": ["to speak"],
         "definitions_es": ["Expresar algo usando palabras."],
+        "audio_source_url": "https://commons.wikimedia.org/wiki/File:Es-hablar.ogg",
         "etymology_es": ["Del castellano antiguo fablar."],
         "origin_languages": ["castellano antiguo"],
         "senses": [{"pos": ["verb"]}],
@@ -94,6 +95,8 @@ def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monke
     assert page.status_code == 200 and "<script" not in page.text.lower()
     assert "to speak" in page.text and "Expresar algo usando palabras." in page.text
     assert "Del castellano antiguo fablar." in page.text
+    assert 'href="https://commons.wikimedia.org/wiki/File:Es-hablar.ogg"' in page.text
+    assert "<audio" not in page.text
     assert 'href="/es/lite/etymology?lang=castellano%20antiguo"' in page.text
     assert 'href="/es/lite/conjugations?word=hablar"' in page.text
     assert "Ayer hablé con Ana." in page.text
@@ -887,6 +890,22 @@ def _bare_result(**extra) -> dict:
     }
 
 
+def test_lite_license_documents_are_available_from_about() -> None:
+    page = client.get("/lite/about")
+    for name, expected in (
+        ("reikun.txt", "Apache License"),
+        ("third-party.txt", "Cole Bemis"),
+        ("fonts.txt", 'Reserved Font Name "Plex"'),
+    ):
+        url = f"/lite/licenses/{name}"
+        assert f'href="{url}"' in page.text
+        document = client.get(url)
+        assert document.status_code == 200
+        assert document.headers["content-type"].startswith("text/plain")
+        assert expected in document.text
+    assert client.get("/lite/licenses/LICENSE").status_code == 404
+
+
 def test_result_card_sense_blocks() -> None:
     result = _bare_result(
         senses=[
@@ -896,7 +915,7 @@ def test_result_card_sense_blocks() -> None:
                 "misc": ["on-mim", "kana", "archaic", "name"],  # tier-1 only
                 "dial": [{"code": "ksb", "name": "Kansai-ben"}],
                 "s_inf": ["sometimes used for zero"],
-                "examples": [{"japanese": "試験を受ける", "english": "take an exam"}],
+                "examples": [{"japanese": "試験を受ける", "english": "take an exam", "tatoeba_id": 12345}],
             },
             {"glosses": ["trial"], "pos": ["adv"], "misc": ["archaic"]},
         ],
@@ -918,6 +937,7 @@ def test_result_card_sense_blocks() -> None:
     assert 'class="sense-note" lang="en"' in html_out and "sometimes used for zero" in html_out
     # Per-sense example renders inside its block.
     assert "試験を受ける" in html_out and "take an exam" in html_out
+    assert 'href="https://tatoeba.org/en/sentences/show/12345"' in html_out
 
 
 def test_result_card_variant_forms() -> None:

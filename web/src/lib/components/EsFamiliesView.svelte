@@ -3,6 +3,7 @@
 	import { esFamilies, type EsFamily, type EsFamiliesResponse } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
+	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
 	const selected = $derived(page.url.searchParams.get('word') ?? '');
 	let data = $state.raw<EsFamiliesResponse | null>(null);
@@ -44,7 +45,9 @@
 		{#if family}<span class="kgroup-total">{formatNumber(family.members.length)}</span>{/if}
 	</h1>
 	<p class="kgroup-sub">
-		{t('familiesIntro')} <a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a>.
+		{t('familiesIntro')}
+		<a href={family ? wiktionaryEntryUrl(family.word, 'es') : 'https://es.wiktionary.org/'}
+			target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a>.
 	</p>
 
 	{#if error}

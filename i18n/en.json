@@ -192,8 +192,6 @@
 	"sourceLink": "on GitHub",
 	"sourceAfter": " under the Apache-2.0 license.",
 	"credits": "Licenses & credits",
-	"creditsLine": "Icons: Lucide Icons (ISC) · Fonts: IBM Plex (OFL-1.1) · Licences & data attributions: see NOTICE",
-	"creditsMore": "See NOTICE",
 	"version": "Version",
 	"errorUnreachable": "Can't reach the dictionary server. It may still be waking up — try again in a few seconds.",
 	"errorTimeout": "The server took too long to respond. It may be waking up — please try again.",

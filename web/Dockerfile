@@ -25,6 +25,7 @@ RUN npm ci \
 # '../../../kana.json' imports from both this image and a local repo build
 # resolve the same way (sibling of the web root).
 COPY web/ ./
+COPY LICENSE NOTICE /
 COPY i18n/ /i18n/
 COPY kana.json /kana.json
 

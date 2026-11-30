@@ -1,41 +1,181 @@
 Reikun — NOTICE
 
-This product distributes, incorporates or is built upon the
-following third-party software and data. Each is the property of its
-respective owner and is used under the licence shown.
+Reikun's original code is licensed under Apache-2.0 (see LICENSE).
+The third-party software, data and media below retain their own licences.
+
+Interface assets
+----------------
 
 Icons — Lucide Icons
     https://github.com/lucide-icons/lucide (package: lucide-static)
-    ISC License — Copyright © Lucide Contributors
+    ISC License; Feather-derived icons (including search and moon) are MIT.
     Inline SVG bodies in web/src/lib/icons.ts; a compiled subset ships in
     app/static/lite-icons.woff2. Both trace the same 24×24, 2px-stroke
     glyph outlines.
 
-The kana tile and the furigana button render the character あ in IBM Plex
-Sans JP (see the fonts entry below) — no icon face for kana.
+    ISC License
+    Copyright (c) 2026 Lucide Icons and Contributors
+
+    Permission to use, copy, modify, and/or distribute this software for any
+    purpose with or without fee is hereby granted, provided that the above
+    copyright notice and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+    WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+    MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+    ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+    WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+    ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+    OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+    The MIT License (MIT) (for Feather-derived icons)
+    Copyright (c) 2013-present Cole Bemis
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
 
 Fonts — IBM Plex Sans, IBM Plex Sans JP, IBM Plex Mono, IBM Plex Sans Devanagari
     https://github.com/IBM/plex
     SIL Open Font License 1.1 — Copyright © IBM Corp. with Reserved Font Name "Plex"
-    Subset WOFF2 files under web/static/fonts/files/* (~6.8 MB);
-    the licence text is reproduced at web/static/fonts/OFL.txt.
+    Reikun's modified WOFF2 subsets are named Reikun Sans, Reikun Sans JP,
+    Reikun Mono and Reikun Sans Devanagari. They are distributed with the OFL
+    at web/static/fonts/OFL.txt. Some brand artwork uses outlines from the fonts.
+
+Japanese data
+-------------
 
 Dictionary data — JMdict and KANJIDIC2
-    https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
-    https://www.edrdg.org/wiki/index.php/KANJIDIC_Project
+    https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html
+    https://www.edrdg.org/wiki/KANJIDIC_Project.html
+    https://www.edrdg.org/edrdg/licence.html
     Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) —
-    property of the Electronic Dictionary Research and Development Group (EDRDG)
-    The ingested dictionary, kanji table and stroke-order data are derived from this data.
+    James William Breen and the Electronic Dictionary Research and Development
+    Group (EDRDG). Reikun extracts and indexes this data in its Japanese search
+    collection, headword index and kanji table. See the EDRDG licence statement
+    above for attribution and update requirements.
 
-Examples — Tanaka Corpus
-    https://www.edrdg.org/wiki/index.php/Tanaka_Corpus
-    Creative Commons Attribution 2.0 France (CC-BY 2.0 FR) — Tatoeba / Tanaka Corpus
+Japanese examples — Tatoeba / Tanaka Corpus via JMdict
+    https://www.edrdg.org/wiki/Tanaka_Corpus.html
+    https://tatoeba.org/en/downloads
+    https://creativecommons.org/licenses/by/2.0/fr/
+    Creative Commons Attribution 2.0 France (CC BY 2.0 FR) — Tatoeba / Tanaka Corpus
+    Reikun selects bilingual pairs from the JMdict example edition and links
+    to the source sentence when JMdict supplies its Tatoeba ID.
 
 Stroke-order diagrams — KanjiVG
     https://kanjivg.tagaini.net/
     Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0) — Ulrich Apel
-    The inline stroke-order diagrams and data/processed/strokes.json are derived from KanjiVG data.
+    https://creativecommons.org/licenses/by-sa/3.0/
+    Reikun extracts stroke paths and labels into data/processed/ja/strokes.json
+    and restyles and animates them in the UI.
 
-Runtime dependencies
-    npm packages under web/ (see web/package.json) and Python packages
-    (see pyproject.toml and uv.lock) remain under their own licences.
+Spanish data
+------------
+
+Spanish dictionary data — Spanish and English Wiktionary
+    https://es.wiktionary.org/
+    https://en.wiktionary.org/
+    https://creativecommons.org/licenses/by-sa/4.0/
+    Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) —
+    Wiktionary contributors.
+    Spanish Wiktionary supplies definitions, forms and etymologies, including
+    the source links used to build data/processed/es/families.json. English
+    glosses and supplemental forms are drawn from Kaikki.org's English Wiktionary extract
+    (https://kaikki.org/). Dictionary text is extracted with wiktextract
+    (https://github.com/tatuylonen/wiktextract; extraction software MIT-licensed).
+
+Spanish examples — Tatoeba
+    https://tatoeba.org/en/downloads
+    https://creativecommons.org/licenses/by/2.0/fr/
+    Creative Commons Attribution 2.0 France (CC BY 2.0 FR) —
+    Tatoeba sentence contributors. Reikun selects linked Spanish–English
+    examples and retains source sentence IDs and available contributor names.
+
+Spanish frequency estimates — wordfreq
+    https://github.com/rspeer/wordfreq#license
+    Copyright 2022 Robyn Speer; Apache License 2.0 for the software and
+    CC BY-SA 4.0 for the included frequency data. Reikun uses the estimates
+    for ranking and groups entries into display bands.
+    https://github.com/rspeer/wordfreq/blob/master/NOTICE.md
+    Upstream credits include Google Books Ngram Viewer and Syntactic Ngrams,
+    the Leeds Internet Corpus, Wikipedia, ParaCrawl, and OPUS/OpenSubtitles.
+    The SUBTLEX lists by Marc Brysbaert and co-authors are freely available:
+    https://crr.ugent.be/programs-data/subtitle-frequencies
+
+Spanish pronunciation recordings — Wikimedia Commons
+    https://commons.wikimedia.org/
+    Reikun links to the Commons file page for each recording, where the
+    recording, creator credit and applicable licence are available.
+
+Software and local model artifacts
+----------------------------------
+
+SudachiPy and SudachiDict-small — Works Applications, Apache-2.0
+    https://github.com/WorksApplications/sudachi.rs
+    https://github.com/WorksApplications/SudachiDict#licenses
+    SudachiDict-small uses UniDic vocabulary. See the upstream notices.
+
+FastEmbed and Qdrant — Apache-2.0
+    https://github.com/qdrant/fastembed
+    https://github.com/qdrant/qdrant
+    FastEmbed loads the default local retrieval artifacts:
+    https://huggingface.co/Qdrant/all-MiniLM-L6-v2-onnx (Apache-2.0; Qdrant ONNX
+    port of https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+    https://huggingface.co/Qdrant/bm25 (Apache-2.0).
+    These are prewarmed in the backend container. Hosted language model and
+    cloud inference services are separate services; their weights are not
+    included in Reikun's distribution.
+
+Snowball algorithms (via FastEmbed's py-rust-stemmers dependency)
+    https://github.com/qdrant/rust-stemmers/blob/master/algorithms/LICENSE
+    Copyright (c) 2001, Dr Martin Porter
+    Copyright (c) 2004,2005, Richard Boulton
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the following conditions
+    are met:
+
+      1. Redistributions of source code must retain the above copyright notice,
+         this list of conditions and the following disclaimer.
+      2. Redistributions in binary form must reproduce the above copyright notice,
+         this list of conditions and the following disclaimer in the documentation
+         and/or other materials provided with the distribution.
+      3. Neither the name of the Snowball project nor the names of its contributors
+         may be used to endorse or promote products derived from this software
+         without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+    ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+    WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+    DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+    ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+    (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+    LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+    ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+    (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+    SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Bundled browser dependencies
+    The frontend build publishes the licences for bundled npm code in
+    /licenses/browser.txt. See web/package-lock.json for pinned versions.
+    Python packages and container base tools retain their upstream licences
+    and notices in their own distributions; see pyproject.toml and uv.lock
+    for Python dependencies. The backend container also installs Debian's
+    rsync package (GPL-3.0-or-later; exact notice in the image under
+    /usr/share/doc/rsync/copyright).

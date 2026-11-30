@@ -72,7 +72,7 @@ export default {
 					p === "/lite/theme" ||
 					p === "/lite/lang" ||
 					p === "/lite/recent/clear" ||
-					/^\/lite\/(static|fonts)\//.test(p);
+					/^\/(?:licenses|fonts|lite\/(?:static|fonts|licenses))\//.test(p);
 				if (!shared) {
 					target.pathname =
 						p === "/" ? "/es" : p === "/es" || p.startsWith("/es/") ? p : "/es" + p;

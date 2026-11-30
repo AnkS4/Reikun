@@ -25,6 +25,11 @@ import { t, type MessageKey } from '#lib/i18n.svelte.ts';
 
 type ApiResult = components['schemas']['SearchResult'];
 
+export function wiktionaryEntryUrl(word: string, edition: 'es' | 'en'): string {
+	const title = encodeURIComponent(word.replaceAll(' ', '_'));
+	return `https://${edition}.wiktionary.org/wiki/${title}#${edition === 'es' ? 'Español' : 'Spanish'}`;
+}
+
 /** Conjugation rows bucketed by mood/non-finite group, payload order kept. */
 export interface EsInflectionGroup {
 	/** Group heading, e.g. "Indicative" (plain English — see esPosLabel). */
@@ -39,8 +44,8 @@ export interface EsResult {
 	reading: string;
 	/** IPA transcription, when the extract ships one. */
 	ipa: string | null;
-	/** Wikimedia-hosted pronunciation audio, when the extract ships one. */
-	audioUrl: string | null;
+	/** Commons page with the recording, creator and licence. */
+	audioSourceUrl: string | null;
 	/** Frequency-derived band 1–6 (a proxy, not a CEFR label). */
 	freqBand: number | null;
 	/** English glosses — the primary display. */
@@ -141,7 +146,7 @@ export function shapeEs(r: ApiResult): EsResult {
 	return {
 		reading: r.reading,
 		ipa: r.ipa ?? null,
-		audioUrl: r.audio_url ?? null,
+		audioSourceUrl: r.audio_source_url ?? null,
 		freqBand: r.freq_band ?? null,
 		meanings: nativeOnly ? [] : meanings,
 		definitionsEs,

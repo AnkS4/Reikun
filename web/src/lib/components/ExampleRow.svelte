@@ -83,6 +83,13 @@
 	<div class="example-body">
 		<p class="sentence" lang="ja"><KanjiText text={ex.japanese} /></p>
 		{#if ex.english}<p class="en">{ex.english}</p>{/if}
+		{#if ex.tatoeba_id}
+			<p class="caption">
+				<a href="https://tatoeba.org/en/sentences/show/{ex.tatoeba_id}" target="_blank" rel="noopener noreferrer">
+					Tatoeba #{ex.tatoeba_id}
+				</a>
+			</p>
+		{/if}
 	</div>
 	<div class="example-actions">
 		{#if !expl || expl.level !== level}

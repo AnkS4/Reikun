@@ -18,6 +18,32 @@ Tuned for tight free tiers (e.g. ~30 RPM / ~1,000 requests/day *per model*): exp
 
 Docker maps `127.0.0.1:${APP_PORT:-8000}:8000` — change `APP_PORT` in `.env`, then `docker compose up -d`. All host ports are bound to loopback only (Qdrant has no auth by default), so nothing is reachable from the LAN; the app reaches Qdrant over the internal compose network.
 
+## Japanese data refresh
+
+[EDRDG's licence statement](https://www.edrdg.org/edrdg/licence.html) calls
+for a regular update procedure and gives at least monthly updates as the
+example for web dictionaries. Run the Japanese data refresh at least
+monthly and verify that the serving index, kanji table and any prerendered
+kanji pages are updated. The Worker's `/ready` cron checks availability;
+it does not refresh data.
+
+For a populated self-hosted collection, `scripts/startup.py --ingest-only`
+uses the existing rsync refresh and incremental ingestion path. A deployment
+that builds the collection offline should publish the refreshed snapshot and
+rebuild the images and static pages that embed Japanese data. To pick up
+source metadata added by the chunk builder even when the upstream XML has
+not changed, run `scripts/build_chunks.py` explicitly before ingesting the
+new chunks.
+
+When redistributing dictionary files or Qdrant snapshots, include the
+applicable data and example notices with the export. For a bundled software
+package, see EDRDG's instructions for including its documentation and
+licence files. Publicly redistributed container images also need the
+notices and any corresponding-source arrangements required by the exact
+base-image and OS packages they contain (the backend installs Debian's
+GPL-licensed `rsync`). The web notices cover browser bundles; they are not
+a container dependency inventory.
+
 ## Retrieval and storage
 
 | Variable | Description | Default |

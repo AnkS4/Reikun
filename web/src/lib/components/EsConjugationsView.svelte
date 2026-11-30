@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ApiError, esConjugations } from '#lib/api.ts';
-	import { groupInflections, type EsInflectionGroup } from '#lib/lang/es.ts';
+	import { groupInflections, wiktionaryEntryUrl, type EsInflectionGroup } from '#lib/lang/es.ts';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Header from './Header.svelte';
 	import Icon from './Icon.svelte';
@@ -58,6 +58,10 @@
 					<Icon name="info" size={18} /> {t('conjClosestMatch', { word, headword: table.word })}
 				</p>
 			{/if}
+			<p class="caption">
+				<a href={wiktionaryEntryUrl(table.word, 'es')} target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> ·
+				<a href={wiktionaryEntryUrl(table.word, 'en')} target="_blank" rel="noopener noreferrer">English Wiktionary</a>
+			</p>
 			{#each table.groups as group (group.label)}
 				<table class="conj-page-table">
 					<caption>{group.label}</caption>

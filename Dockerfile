@@ -37,6 +37,7 @@ COPY --chown=app:app app/__init__.py app/config.py app/embedder.py app/llm.py ap
 RUN python -c "from app.embedder import warm_models; warm_models()"
 
 # project layer — editable install provides the `reikun` script
+COPY --chown=app:app LICENSE NOTICE ./
 COPY --chown=app:app app/ app/
 COPY --chown=app:app scripts/ scripts/
 RUN /usr/local/bin/python -m pip install --no-cache-dir --target=/tmp/uvpkg uv==0.12.17 \

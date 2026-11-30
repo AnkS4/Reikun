@@ -2,7 +2,7 @@
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import EsSentenceExamples from '#lib/components/EsSentenceExamples.svelte';
-	import { esPosLabel, type EsResult } from '#lib/lang/es.ts';
+	import { esPosLabel, wiktionaryEntryUrl, type EsResult } from '#lib/lang/es.ts';
 
 	/**
 	 * One Spanish-pack result card. Same visual language as the ja
@@ -22,9 +22,10 @@
 			<!-- Pronunciation — the es pack's furigana slot; muted mono badge -->
 			<span class="es-ipa" lang="es">{result.ipa}</span>
 		{/if}
-		{#if result.audioUrl}
-			<!-- Wikimedia-hosted pronunciation; hotlinked, no local audio cache. -->
-			<audio class="es-audio" controls preload="none" src={result.audioUrl} aria-label={t('esAudio')}></audio>
+		{#if result.audioSourceUrl}
+			<a class="es-origin-credit" href={result.audioSourceUrl} target="_blank" rel="noopener noreferrer">
+				{t('esAudio')} · Wikimedia Commons
+			</a>
 		{/if}
 		{#each result.pos as pos (pos)}
 			<span class="badge pos">{esPosLabel(pos)}</span>
@@ -64,11 +65,13 @@
 					{/each}
 				</div>
 			{/if}
-			<a class="es-origin-credit" href="https://es.wiktionary.org/wiki/{encodeURIComponent(result.reading)}#Español">
-				Spanish Wiktionary
-			</a>
 		</section>
 	{/if}
+
+	<p class="es-origin-credit">
+		<a href={wiktionaryEntryUrl(result.reading, 'es')} target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> ·
+		<a href={wiktionaryEntryUrl(result.reading, 'en')} target="_blank" rel="noopener noreferrer">English Wiktionary</a>
+	</p>
 
 	{#if result.conjugationCount}
 		<div class="conj-section">
@@ -97,12 +100,6 @@
 		background: var(--surface-soft);
 		border-radius: var(--radius-pill);
 		padding: 0.18rem 0.6rem;
-	}
-
-	.es-audio {
-		height: 1.75rem;
-		max-width: 12rem;
-		vertical-align: middle;
 	}
 
 	/* EN / ES labeled blocks. */

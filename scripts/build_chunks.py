@@ -427,6 +427,10 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
                     eng = s.text
             if jpn and eng:
                 pair = {"japanese": jpn, "english": eng}
+                source = ex.find("ex_srce[@exsrc_type='tat']")
+                source_id = (source.text or "").strip() if source is not None else ""
+                if source_id.isdecimal():
+                    pair["tatoeba_id"] = int(source_id)
                 exs.append(pair)
                 example_sentences.append(pair)
         if exs:

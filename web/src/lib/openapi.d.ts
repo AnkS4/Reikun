@@ -537,6 +537,8 @@ export interface components {
              * @default
              */
             english: string;
+            /** Tatoeba Id */
+            tatoeba_id?: number | null;
         };
         /** ExplainRequest */
         ExplainRequest: {
@@ -1003,6 +1005,8 @@ export interface components {
             ipa?: string | null;
             /** Audio Url */
             audio_url?: string | null;
+            /** Audio Source Url */
+            audio_source_url?: string | null;
             /** Freq Band */
             freq_band?: number | null;
             /**

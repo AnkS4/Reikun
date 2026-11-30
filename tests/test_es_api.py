@@ -47,7 +47,7 @@ def test_es_search_returns_lemma_shape(monkeypatch):
         definitions_es=["Edificación destinada a vivienda."],
         etymology_es=["Del latín casa."],
         origin_languages=["latín"],
-        audio_url="https://upload.wikimedia.org/es/casa.mp3",
+        audio_url="https://upload.wikimedia.org/wikipedia/commons/transcoded/a/ab/Es-casa.ogg/Es-casa.ogg.mp3",
         freq_band=2,
     )
     calls = _fake_query(monkeypatch, [
@@ -62,7 +62,8 @@ def test_es_search_returns_lemma_shape(monkeypatch):
     assert body["results"][0]["definitions_es"] == ["Edificación destinada a vivienda."]
     assert body["results"][0]["etymology_es"] == ["Del latín casa."]
     assert body["results"][0]["origin_languages"] == ["latín"]
-    assert body["results"][0]["audio_url"] == "https://upload.wikimedia.org/es/casa.mp3"
+    assert body["results"][0]["audio_url"] == casa.payload["audio_url"]
+    assert body["results"][0]["audio_source_url"] == "https://commons.wikimedia.org/wiki/File:Es-casa.ogg"
     assert body["results"][0]["freq_band"] == 2
     assert body["results"][1]["etymology_es"] == []
     # POS lives per-sense (the schema's canonical place — the old entry-level
@@ -72,6 +73,15 @@ def test_es_search_returns_lemma_shape(monkeypatch):
     assert body["mode"] == "es"
     # the pack searched the normalised query with the requested count
     assert calls == [("house", 10)]
+
+
+def test_es_commons_audio_resolves_original_file_for_each_url_format():
+    title = "https://commons.wikimedia.org/wiki/File:Es_%C3%B1.ogg"
+    assert es_pack._commons_audio_source(
+        "https://upload.wikimedia.org/wikipedia/commons/a/ab/Es_%C3%B1.ogg"
+    ) == title
+    assert es_pack._commons_audio_source("https://commons.wikimedia.org/wiki/Special:FilePath/Es%20ñ.ogg") == title
+    assert es_pack._commons_audio_source("https://example.com/wiki/Special:FilePath/Es_n.ogg") is None
 
 
 def test_es_builder_preserves_compound_forms_and_late_supplements():

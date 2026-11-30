@@ -222,15 +222,18 @@ Every model in the shipped provider defaults, plus the two retired Nebius predec
 
 Single-run scores; one-query gaps are within the paraphrase suite's ±1 jitter. Per-model details: [descriptive_models.md](eval/reports/descriptive_models.md).
 
-## Data Sources
+## Licenses and data sources
 
 - **JMdict**: Japanese-English dictionary data © Jim Breen & EDRDG (CC BY-SA 4.0)
 - **KANJIDIC2**: Kanji dictionary data © Jim Breen & EDRDG (CC BY-SA 4.0)
 - **Tanaka Corpus / Tatoeba**: Example sentences (CC BY 2.0 FR)
 - **KanjiVG**: Kanji stroke order diagrams © Ulrich Apel (CC BY-SA 3.0)
+- **Spanish and English Wiktionary**: Spanish definitions, forms, etymologies and English glosses (CC BY-SA 4.0)
+- **Spanish–English Tatoeba**: Linked examples with source IDs and contributor credits (CC BY 2.0 FR)
+- **wordfreq**: Spanish frequency estimates (Apache-2.0 software; CC BY-SA 4.0 frequency data)
 
-## License
-
-Code is licensed under [Apache-2.0](LICENSE). Dictionary data remains under its
-source licenses (see [NOTICE](NOTICE)) — derived files under `data/` are
-share-alike per CC BY-SA.
+Reikun's original code is licensed under [Apache-2.0](LICENSE). The
+[third-party notices](NOTICE) list the separate terms for the data,
+derived artifacts, interface assets and local models. The full web build
+also ships the license texts for bundled browser dependencies. Reikun's
+Japanese data refresh is described in [Configuration](docs/configuration.md#japanese-data-refresh).

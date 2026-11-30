@@ -2,7 +2,11 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Reikun API",
-    "description": "Semantic Japanese Dictionary & Reading Assistant — hybrid dense + BM25 search, kanji details and JLPT-calibrated grammar explanations.",
+    "description": "Semantic Japanese Dictionary & Reading Assistant — hybrid dense + BM25 search, kanji details and JLPT-calibrated grammar explanations.\n\nApache-2.0 applies to the API implementation. Dictionary text, examples, and stroke diagrams in responses retain their source licences. See the [third-party notices](https://www.reikun.app/licenses/third-party.txt).",
+    "license": {
+      "name": "Apache License 2.0 (Reikun code)",
+      "identifier": "Apache-2.0"
+    },
     "version": "1.4.0"
   },
   "paths": {
@@ -1247,6 +1251,17 @@
             "type": "string",
             "title": "English",
             "default": ""
+          },
+          "tatoeba_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tatoeba Id"
           }
         },
         "type": "object",
@@ -2386,6 +2401,17 @@
               }
             ],
             "title": "Audio Url"
+          },
+          "audio_source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Source Url"
           },
           "freq_band": {
             "anyOf": [

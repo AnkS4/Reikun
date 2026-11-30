@@ -244,7 +244,6 @@ margin:var(--section-gap) 0 var(--space-2);text-align:left}
 .history-list a{overflow-wrap:anywhere}
 /* Spanish-pack word cards, shared etymology and the bilingual home page. */
 .es-headword{font-family:var(--font);overflow-wrap:anywhere}
-.es-audio{height:1.75rem;max-width:12rem;vertical-align:middle}
 .es-ipa{display:inline-flex;font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-muted);
  background:var(--surface-soft);border-radius:var(--radius-pill);padding:.15rem .55rem}
 .es-lite-defs{margin-top:var(--space-3);padding:var(--space-2) var(--space-3);background:var(--surface-soft);border-radius:var(--radius-sm)}

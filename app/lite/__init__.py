@@ -45,11 +45,13 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Coroutine
+from importlib.metadata import PackageNotFoundError, distribution
+from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote, unquote, urlencode
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.routing import APIRoute
 from starlette.background import BackgroundTask
 
@@ -141,6 +143,7 @@ _search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
 
 _CACHE_STATIC = "public, max-age=86400, stale-while-revalidate=604800"
 _CANONICAL_BASE = "https://www.reikun.app"
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 _BRAND_SUBTEXT = "Semantic Japanese Dictionary & Reading Assistant"
 _EXAMPLES = [
@@ -207,6 +210,31 @@ def lite_fonts_css() -> Response:
     )
 
 
+@router.get("/lite/licenses/{document}", response_class=PlainTextResponse, include_in_schema=False)
+def lite_license_document(document: str) -> Response:
+    if document == "fonts.txt":
+        path = _FONTS_FILES_DIR.parent / "OFL.txt"
+    else:
+        name = {"reikun.txt": "LICENSE", "third-party.txt": "NOTICE"}.get(document)
+        if name is None:
+            return Response(status_code=404)
+        path = _PROJECT_ROOT / name
+        if not path.is_file():
+            # Non-editable installs carry these in wheel metadata (PEP 639).
+            try:
+                package = distribution("reikun")
+            except PackageNotFoundError:
+                return Response(status_code=404)
+            for file in package.files or ():
+                if file.match(f"*.dist-info/licenses/{name}"):
+                    path = Path(str(package.locate_file(file)))
+                    break
+    try:
+        return PlainTextResponse(path.read_text(encoding="utf-8"), headers={"Cache-Control": _CACHE_STATIC})
+    except FileNotFoundError:
+        return Response(status_code=404)
+
+
 @router.get("/lite/fonts/files/{name}", include_in_schema=False)
 def lite_font_file(name: str) -> Response:
     # Strict whitelist — this is the only way files reach the browser.
@@ -236,17 +264,20 @@ _FOOTER = """<footer>
 <a href="/lite/about">About</a> ·
 <a href="/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
-<a href="https://github.com/AnkS4/Reikun/blob/main/LICENSE" target="_blank"
-rel="noopener noreferrer">Apache-2.0</a></p>
+<a href="/lite/licenses/reikun.txt">Code: Apache-2.0</a> ·
+<a href="/lite/about#data-sources">Licenses &amp; sources</a></p>
 <p>Dictionary data powered by
-<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank"
+<a href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html" target="_blank"
 rel="noopener noreferrer">JMdict</a> and
-<a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank"
-rel="noopener noreferrer">KANJIDIC2</a> (EDRDG, CC BY-SA 4.0). Sentences from
-<a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus" target="_blank"
-rel="noopener noreferrer">Tanaka Corpus</a> (Tatoeba, CC-BY 2.0 FR). Kanji stroke diagrams from
+<a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html" target="_blank"
+rel="noopener noreferrer">KANJIDIC2</a>
+(<a href="https://www.edrdg.org/" target="_blank" rel="noopener noreferrer">EDRDG</a>,
+<a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>).
+<a href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a>
+examples via JMdict (<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>).
+Kanji stroke diagrams from
 <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a>
-(Ulrich Apel, CC BY-SA 3.0).</p>
+(Ulrich Apel, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>).</p>
 </footer>"""
 
 
@@ -1306,15 +1337,22 @@ def _sense_block(sense: dict, si: int, entry_id, lang: str) -> str:
                 f'<span class="xref-label">{esc(_t(lang, label_key))}</span>{chips}')
         parts.append(f'<div class="xref-row">{"".join(groups)}</div>')
 
-    for example in (sense.get("examples") or [])[:3]:
-        japanese = example.get("japanese") or ""
-        english = example.get("english") or ""
-        parts.append(f'<div class="example"><p lang="ja">{esc(japanese)}</p>')
-        if english:
-            parts.append(f'<p class="muted">{esc(english)}</p>')
-        parts.append("</div>")
+    parts.extend(_ja_example(example) for example in (sense.get("examples") or [])[:3])
     parts.append("</div>")
     return "".join(parts)
+
+
+def _ja_example(example: dict) -> str:
+    japanese = esc(example.get("japanese") or "")
+    english = example.get("english")
+    tatoeba_id = example.get("tatoeba_id")
+    translation = f'<p class="muted" lang="en">{esc(english)}</p>' if english else ""
+    source = (
+        f'<p class="muted"><a href="https://tatoeba.org/en/sentences/show/{tatoeba_id}" '
+        f'target="_blank" rel="noopener noreferrer">Tatoeba #{tatoeba_id}</a></p>'
+        if isinstance(tatoeba_id, int) and tatoeba_id > 0 else ""
+    )
+    return f'<div class="example"><p lang="ja">{japanese}</p>{translation}{source}</div>'
 
 
 def _xref_href(x: dict) -> str:
@@ -1468,16 +1506,9 @@ def _result_card(query: str, result: dict, furi: bool, lang: str) -> str:
         )
 
     if not senses:
-        examples = []
-        for example in (result.get("example_sentences") or [])[:3]:
-            japanese = example.get("japanese") or ""
-            english = example.get("english") or ""
-            examples.append(f'<div class="example"><p lang="ja">{esc(japanese)}</p>')
-            if english:
-                examples.append(f'<p class="muted">{esc(english)}</p>')
-            examples.append("</div>")
+        examples = "".join(_ja_example(example) for example in (result.get("example_sentences") or [])[:3])
         if examples:
-            parts.append(f'<div class="example-section">{"".join(examples)}</div>')
+            parts.append(f'<div class="example-section">{examples}</div>')
 
     parts.append("</article>")
     return "".join(parts)
@@ -2110,17 +2141,23 @@ def lite_about(
     es_pack = _is_es_pack(request)
     lang = _controls_lang(request) if es_pack else _read_lang(request)
     if es_pack:
-        # English-only credits, exactly like the Spanish edition's footer.
+        # English-only credits, with more detail than the footer.
         data_para = (
             'Dictionary data from <a href="https://es.wiktionary.org/"'
-            ' target="_blank" rel="noopener noreferrer">Wiktionary</a>'
-            ' (Wikimedia contributors, CC BY-SA 4.0), extracted with'
+            ' target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> and'
+            ' <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a>'
+            ' (Wiktionary contributors, CC BY-SA 4.0), extracted with'
             ' <a href="https://github.com/tatuylonen/wiktextract"'
-            ' target="_blank" rel="noopener noreferrer">wiktextract</a>.'
+            ' target="_blank" rel="noopener noreferrer">wiktextract</a>; the English glosses are sourced through'
+            ' <a href="https://kaikki.org/" target="_blank" rel="noopener noreferrer">Kaikki.org</a>.'
             ' Sentences from <a href="https://tatoeba.org/"'
-            ' target="_blank" rel="noopener noreferrer">Tatoeba</a> (CC-BY 2.0 FR).'
-            ' Frequency data from <a href="https://github.com/rspeer/wordfreq"'
-            ' target="_blank" rel="noopener noreferrer">wordfreq</a> (MIT).'
+            ' target="_blank" rel="noopener noreferrer">Tatoeba</a> (CC BY 2.0 FR).'
+            ' Frequency estimates use <a href="https://github.com/rspeer/wordfreq#license"'
+            ' target="_blank" rel="noopener noreferrer">wordfreq</a>'
+            ' (Apache-2.0 software, CC BY-SA 4.0 frequency data).'
+            ' Pronunciation recordings are available on <a href="https://commons.wikimedia.org/"'
+            ' target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>,'
+            ' with creator and licence details on each file page.'
         )
         heading = esc(_t(lang, "aboutTitle"))
         lede = esc(_t(lang, "es_lite_about_text"))
@@ -2135,13 +2172,13 @@ def lite_about(
     else:
         data_para = (
             f'{esc(_t(lang, "dataBefore"))}'
-            '<a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project"'
+            '<a href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"'
             ' target="_blank" rel="noopener noreferrer">JMdict</a>'
             f'{esc(_t(lang, "dataAnd"))}'
-            '<a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project"'
+            '<a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html"'
             ' target="_blank" rel="noopener noreferrer">KANJIDIC2</a>'
             f'{esc(_t(lang, "dataAfter"))}'
-            '<a href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus"'
+            '<a href="https://www.edrdg.org/wiki/Tanaka_Corpus.html"'
             ' target="_blank" rel="noopener noreferrer">Tanaka Corpus</a>'
             f'{esc(_t(lang, "dataAfter2"))}'
             '<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a>'
@@ -2160,11 +2197,6 @@ def lite_about(
             f'<a href="/lite/loanwords">{esc(_t(lang, "loanwordsBrowse"))}</a></p>'
         )
         how = esc(_t(lang, "lite_howTextLite"))
-    notice_url = "https://github.com/AnkS4/Reikun/blob/main/NOTICE"
-    credits_para = (
-        f'{esc(_t(lang, "creditsLine"))} — '
-        f'<a href="{notice_url}" target="_blank" rel="noopener noreferrer">{esc(_t(lang, "creditsMore"))}</a>'
-    )
     source_para = (
         f'{esc(_t(lang, "sourceBefore"))}'
         '<a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">'
@@ -2182,16 +2214,18 @@ def lite_about(
 <p>{esc(_t(lang, "liteVsFullText"))}</p>
 <h2>{esc(_t(lang, "howItWorks"))}</h2>
 <p>{how}</p>
-<h2>{esc(_t(lang, "dataSources"))}</h2>
+<h2 id="data-sources">{esc(_t(lang, "dataSources"))}</h2>
 <p>{data_para}</p>
+<h3>{esc(_t(lang, "credits"))}</h3>
+<p><a href="/lite/licenses/reikun.txt">Reikun code (Apache-2.0)</a> ·
+<a href="/lite/licenses/third-party.txt">Third-party notices</a> ·
+<a href="/lite/licenses/fonts.txt">Font license (OFL-1.1)</a></p>
 {extra_sections}
 <h2>{esc(_t(lang, "privacy"))}</h2>
 <p>{esc(_t(lang, "privacyText"))}</p>
-<p><a href="/lite/privacy">{esc(_t(lang, "privacyMore"))}</a></p>
+<p><a href="{'/es' if es_pack else ''}/lite/privacy">{esc(_t(lang, "privacyMore"))}</a></p>
 <h2>{esc(_t(lang, "source"))}</h2>
 <p>{source_para}</p>
-<h2>{esc(_t(lang, "credits"))}</h2>
-<p>{credits_para}</p>
 <h2>{esc(_t(lang, "version"))}</h2>
 <p class="muted">Reikun v{esc(APP_VERSION)}</p>
 </article>"""

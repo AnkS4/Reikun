@@ -44,7 +44,7 @@
 		<p>{t('howText')}</p>
 	</section>
 
-	<section>
+	<section id="data-sources">
 		<h2>{t('dataSources')}</h2>
 		{#if pack === 'es'}
 			<!-- Legal/data-credit lines stay in English (same convention as the
@@ -54,32 +54,36 @@
 					href="https://es.wiktionary.org/"
 					target="_blank"
 					rel="noopener noreferrer">Spanish Wiktionary</a
-				> (Wikimedia contributors, CC BY-SA 4.0), extracted with <a
+				> and <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a
+				> (Wiktionary contributors, CC BY-SA 4.0), extracted with <a
 					href="https://github.com/tatuylonen/wiktextract"
 					target="_blank"
 					rel="noopener noreferrer">wiktextract</a
+				>; the English glosses are sourced through <a href="https://kaikki.org/" target="_blank" rel="noopener noreferrer">Kaikki.org</a
 				>. Sentences from <a
 					href="https://tatoeba.org/"
 					target="_blank"
 					rel="noopener noreferrer">Tatoeba</a
-				> (CC BY 2.0 FR). Frequency data from <a
-					href="https://github.com/rspeer/wordfreq"
+				> (CC BY 2.0 FR). Frequency estimates use <a
+					href="https://github.com/rspeer/wordfreq#license"
 					target="_blank"
 					rel="noopener noreferrer">wordfreq</a
-				> (MIT).
+				> (Apache-2.0 software, CC BY-SA 4.0 frequency data). Pronunciation recordings are available on
+				<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>,
+				with creator and licence details on each file page.
 			</p>
 		{:else}
 			<p>
 				{t('dataBefore')}<a
-					href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project"
+					href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
 					target="_blank"
 					rel="noopener noreferrer">JMdict</a
 				>{t('dataAnd')}<a
-					href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project"
+					href="https://www.edrdg.org/wiki/KANJIDIC_Project.html"
 					target="_blank"
 					rel="noopener noreferrer">KANJIDIC2</a
 				>{t('dataAfter')}<a
-					href="https://www.edrdg.org/wiki/index.php/Tanaka_Corpus"
+					href="https://www.edrdg.org/wiki/Tanaka_Corpus.html"
 					target="_blank"
 					rel="noopener noreferrer">Tanaka Corpus</a
 				>{t('dataAfter2')}<a
@@ -89,6 +93,13 @@
 				>{t('dataAfter3')}
 			</p>
 		{/if}
+		<h3>{t('credits')}</h3>
+		<p>
+			<a href="/licenses/reikun.txt">Reikun code (Apache-2.0)</a> ·
+			<a href="/licenses/third-party.txt">Third-party notices</a> ·
+			<a href="/fonts/OFL.txt">Font license (OFL-1.1)</a>
+			{#if import.meta.env.PROD} · <a href="/licenses/browser.txt">Browser dependency licenses</a>{/if}
+		</p>
 	</section>
 
 	<section>
@@ -99,7 +110,7 @@
 	<section>
 		<h2>{t('privacy')}</h2>
 		<p>{t('privacyText')}</p>
-		<p><a href="/privacy">{t('privacyMore')}</a></p>
+		<p><a href={pack === 'es' ? '/es/privacy' : '/privacy'}>{t('privacyMore')}</a></p>
 	</section>
 
 	<section>
@@ -110,14 +121,6 @@
 				target="_blank"
 				rel="noopener noreferrer">{t('sourceLink')}</a
 			>{t('sourceAfter')}
-		</p>
-	</section>
-
-	<section>
-		<h2>{t('credits')}</h2>
-		<p>
-			{t('creditsLine')} —
-			<a href="https://github.com/AnkS4/Reikun/blob/main/NOTICE" target="_blank" rel="noopener noreferrer">{t('creditsMore')}</a>
 		</p>
 	</section>
 
@@ -187,6 +190,11 @@
 		text-transform: uppercase;
 		color: var(--text-faint);
 		margin: 0 0 0.75rem;
+	}
+
+	.about h3 {
+		font-size: var(--fs-sm);
+		margin: 1rem 0 0.25rem;
 	}
 
 	:global(html:lang(ja)) .about h2,
