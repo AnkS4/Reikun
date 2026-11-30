@@ -86,7 +86,7 @@ def write(name: str, artwork: str, **pngs: int) -> None:
 @cache
 def plex_paths(value: str, face: str) -> tuple[str, float, int]:
     """Use the shipped Plex outlines so PNGs and standalone SVGs agree on every host."""
-    source = next(FONTS.glob(f"ibm-plex-{face}-????????.woff2"))
+    source = next(FONTS.glob(f"reikun-{face}-????????.woff2"))
     with TTFont(source) as font:
         glyphs = font.getGlyphSet()
         cmap = font.getBestCmap()

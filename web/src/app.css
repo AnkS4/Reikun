@@ -63,15 +63,15 @@
 	   appear at the END of a stack: mid-list they match per-glyph through
 	   system fallback and would steal ja/mr/hi text before the script faces
 	   are reached. The script vars therefore carry no trailing generics. */
-	--font: 'IBM Plex Sans', 'Segoe UI', Roboto,
+	--font: 'Reikun Sans', 'Segoe UI', Roboto,
 		var(--font-japanese), var(--font-devanagari),
 		-apple-system, BlinkMacSystemFont, sans-serif;
-	--font-display: 'IBM Plex Sans', 'Segoe UI', Roboto,
+	--font-display: 'Reikun Sans', 'Segoe UI', Roboto,
 		var(--font-japanese), var(--font-devanagari),
 		-apple-system, BlinkMacSystemFont, sans-serif;
-	--font-japanese: 'IBM Plex Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';
-	--font-devanagari: 'IBM Plex Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';
-	--font-mono: 'IBM Plex Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas,
+	--font-japanese: 'Reikun Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';
+	--font-devanagari: 'Reikun Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';
+	--font-mono: 'Reikun Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas,
 		var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;
 
 	/* Motion: one easing for all transitions (was a mix of ease / two cubics). */
@@ -486,7 +486,7 @@ ruby rt {
 
 .title-home {
 	color: var(--text);
-	font-family: 'IBM Plex Sans', 'Segoe UI', Roboto, sans-serif;
+	font-family: 'Reikun Sans', 'Segoe UI', Roboto, sans-serif;
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25em;

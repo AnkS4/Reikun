@@ -23,6 +23,6 @@ node web/tools/sync-assets.mjs
 ```
 
 The first step uses Python 3.12+, FontTools with Brotli, and `rsvg-convert`
-(librsvg). The glyph outlines come from the committed IBM Plex WOFF2 files:
+(librsvg). The glyph outlines come from Reikun's committed OFL-licensed IBM Plex subsets:
 no font download or system-installed Plex face is needed. The web build only
 copies files; it does not run the renderer.

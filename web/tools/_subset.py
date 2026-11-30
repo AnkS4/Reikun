@@ -26,6 +26,14 @@ def parse_unicodes(s: str) -> list[int]:
     return out
 
 
+def rename_subset(font: TTFont) -> None:
+    """Rename public font names after subsetting, retaining IBM's notices."""
+    for record in font["name"].names:
+        if record.nameID in {1, 3, 4, 6, 16, 18, 20, 21, 25}:
+            name = record.toUnicode()
+            record.string = name.replace("IBM Plex", "Reikun").replace("IBMPlex", "Reikun")
+
+
 def main() -> int:
     src, unicodes, dst = sys.argv[1], parse_unicodes(sys.argv[2]), sys.argv[3]
     want = set(unicodes)
@@ -47,6 +55,7 @@ def main() -> int:
     subsetter = Subsetter(options=opts)
     subsetter.populate(unicodes=want)
     subsetter.subset(font)
+    rename_subset(font)
     font.flavor = opts.flavor  # Subsetter does not propagate this; save() uses it
     font.save(dst)
     return 0

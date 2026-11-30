@@ -4,6 +4,9 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 This license is copied below, and is also available with a FAQ at: http://scripts.sil.org/OFL
 
+Reikun distributes renamed, locally subsetted WOFF2 versions of IBM Plex:
+Reikun Sans, Reikun Sans JP, Reikun Mono, and Reikun Sans Devanagari.
+These modified versions remain under the SIL Open Font License below.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
