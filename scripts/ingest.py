@@ -52,11 +52,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import (
     COLLECTION,
     DENSE_VECTOR,
+    QDRANT_API_KEY,
+    QDRANT_INGEST_TIMEOUT,
     QDRANT_TIMEOUT,
     QDRANT_URL,
     SPARSE_VECTOR,
     proc_dir,
-    qdrant_client,
 )
 from app.embedder import VECTOR_DIM, embed_documents
 
@@ -434,7 +435,11 @@ def run(
     log.info("Loaded %s chunks from %s", f"{len(chunks):,}", chunks_path.name)
 
     log.info("Connecting to Qdrant at %s …", QDRANT_URL)
-    client = qdrant_client()
+    # A write client of its own: bulk upserts and index builds legitimately run
+    # past the request path's short QDRANT_TIMEOUT, and the shared app client's
+    # concurrency budget must not throttle an ingestion run.
+    client = QdrantClient(url=QDRANT_URL, api_key=QDRANT_API_KEY, timeout=QDRANT_INGEST_TIMEOUT)
+    log.info("  Write timeout: %ss", QDRANT_INGEST_TIMEOUT)
 
     source_client = None
     if seed_from:

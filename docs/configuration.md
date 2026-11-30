@@ -26,7 +26,10 @@ Docker maps `127.0.0.1:${APP_PORT:-8000}:8000` — change `APP_PORT` in `.env`, 
 | `QDRANT_HOST` / `QDRANT_PORT` | Qdrant connection when `QDRANT_URL` is unset | localhost / 6333 (`qdrant` / 6333 in Compose) |
 | `QDRANT_URL` / `QDRANT_API_KEY` | Qdrant Cloud endpoint and key; the URL takes precedence over host/port | - |
 | `QDRANT_COLLECTION` | Qdrant collection name | `jmdict_chunks` |
-| `QDRANT_TIMEOUT` | Qdrant request timeout in seconds | 30 |
+| `QDRANT_TIMEOUT` | Per-request Qdrant timeout for the app (seconds); fail fast rather than hold a request | 10 |
+| `QDRANT_INGEST_TIMEOUT` | Write-side Qdrant timeout for ingestion/backfills in seconds | 120 |
+| `QDRANT_MAX_CONCURRENCY` | Concurrent Qdrant operations per API process (0 disables the cap) | 8 |
+| `QDRANT_QUEUE_TIMEOUT` | Seconds a request waits for a free Qdrant slot before a retryable 503 | 5 |
 | `QDRANT_CLOUD_INFERENCE` | Let Qdrant Cloud embed queries; requires `QDRANT_URL` | `false` |
 | `EMBED_MODEL` | Dense embedding model | `sentence-transformers/all-MiniLM-L6-v2` |
 | `SPARSE_MODEL` | Sparse embedding model | `Qdrant/bm25` |

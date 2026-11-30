@@ -17,7 +17,7 @@ from typing import Any
 
 from qdrant_client.models import Filter, IsEmptyCondition, PayloadField, PayloadSelectorInclude
 
-from app.config import COLLECTION, qdrant_client
+from app.config import COLLECTION, qdrant_client, qdrant_limited
 from app.etymology import enrich_lsource, lang_name
 from app.retrieval import _hit_to_dict
 
@@ -160,6 +160,7 @@ def _loanwords() -> dict[str, list[dict]]:
         return _index
 
 
+@qdrant_limited
 def loanword_facets() -> list[dict[str, Any]]:
     """[{lang, name, count}] sorted by count desc — the chip row.
 
@@ -173,6 +174,7 @@ def loanword_facets() -> list[dict[str, Any]]:
     return facets
 
 
+@qdrant_limited
 def loanwords_page(lang: str, offset: int = 0, limit: int = 50) -> dict[str, Any] | None:
     """One page of a language's borrowed words, or None for an unknown code."""
     idx = _loanwords()

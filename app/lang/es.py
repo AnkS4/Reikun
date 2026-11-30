@@ -32,7 +32,7 @@ from qdrant_client.models import (
 )
 from wordfreq import zipf_frequency
 
-from app.config import DENSE_VECTOR, SPARSE_VECTOR, qdrant_client
+from app.config import DENSE_VECTOR, SPARSE_VECTOR, qdrant_client, qdrant_limited
 from app.embedder import embed_query
 from app.query_rewrite import Rewrite, gloss_key
 from app.retrieval import (
@@ -156,6 +156,7 @@ def _es_hit_to_dict(hit, score: float | None = None) -> dict:
     return result
 
 
+@qdrant_limited
 def es_etymology_facets() -> list[dict]:
     """Use the indexed keyword array to count tagged entries in Qdrant."""
     hits = qdrant_client().facet(ES_COLLECTION, _ORIGIN_FIELD, limit=512, exact=True).hits
@@ -166,6 +167,7 @@ def es_etymology_facets() -> list[dict]:
     return sorted(facets, key=lambda facet: (-facet["count"], facet["lang"]))
 
 
+@qdrant_limited
 def es_etymology_page(lang: str, offset: int, limit: int) -> dict | None:
     """Page through entries with the selected Spanish Wiktionary origin tag."""
     selection = Filter(must=[FieldCondition(key=_ORIGIN_FIELD, match=MatchValue(value=lang))])
@@ -191,6 +193,7 @@ def es_etymology_page(lang: str, offset: int, limit: int) -> dict | None:
     }
 
 
+@qdrant_limited
 def es_conjugations(word: str) -> dict | None:
     """Read a verb table by headword, falling back to an exact inflection."""
     normalized = " ".join(word.split())
@@ -224,6 +227,7 @@ def _search_cached(query: str, num_results: int) -> tuple[SearchResponse, float]
     return resp, time.perf_counter()
 
 
+@qdrant_limited
 def search_es(query: str, num_results: int = 5) -> SearchResponse:
     """Full es pipeline: normalise → (cache) → hybrid retrieve. Same response
     shape and caching discipline as app.retrieval.search."""

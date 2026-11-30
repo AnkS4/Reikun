@@ -6,8 +6,11 @@ at the project root). Defaults match docker-compose.yml.
 """
 
 import os
+import threading
 import tomllib
-from functools import cache
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from functools import cache, wraps
 from pathlib import Path
 
 from dotenv import find_dotenv, load_dotenv
@@ -180,7 +183,65 @@ TELEMETRY_RETENTION_DAYS = _env_int("TELEMETRY_RETENTION_DAYS", 0)
 CORS_ORIGINS = _env("CORS_ORIGINS", "*")
 
 
-QDRANT_TIMEOUT = _env_int("QDRANT_TIMEOUT", 30)
+# Per-request HTTP budget for the shared client. The app is the only user: a
+# read that cannot finish in this window is better failed than left holding a
+# Cloud Run request (and a concurrency slot) for half a minute. Bulk writers
+# (ingest) build their own client with QDRANT_INGEST_TIMEOUT.
+QDRANT_TIMEOUT = _env_int("QDRANT_TIMEOUT", 10)
+# Write-side budget for ingestion/backfills — uploads and index builds are
+# legitimately slow, so they must not inherit the request-path timeout.
+QDRANT_INGEST_TIMEOUT = _env_int("QDRANT_INGEST_TIMEOUT", 120)
+
+# ── Qdrant concurrency ───────────────────────────────────────────────────────
+# Cloud Run caps in-flight requests per instance (--concurrency), but those
+# requests all share one 0.5 vCPU Qdrant process across both editions. Cap the
+# number of Qdrant operations this process runs at once so a burst queues here
+# (cheaply, with a short timeout) instead of stacking threads on the database.
+# 0 disables the cap.
+QDRANT_MAX_CONCURRENCY = _env_int("QDRANT_MAX_CONCURRENCY", 8)
+# How long a request waits for a free slot before failing fast.
+QDRANT_QUEUE_TIMEOUT = _env_int("QDRANT_QUEUE_TIMEOUT", 5)
+
+
+class QdrantBusy(RuntimeError):
+    """The process-wide Qdrant concurrency budget stayed full past the queue
+    timeout. Callers translate this into a retryable 503, not a 500."""
+
+
+_qdrant_slots = threading.BoundedSemaphore(max(1, QDRANT_MAX_CONCURRENCY))
+
+
+@contextmanager
+def qdrant_slot() -> Generator[None]:
+    """Hold one of QDRANT_MAX_CONCURRENCY Qdrant slots for the duration of the
+    block. The slot is taken for a whole retrieval pipeline, not a single HTTP
+    call: an uncached search issues several queries back-to-back, and letting
+    eight pipelines each interleave three queries would still put 24 calls on
+    the database."""
+    if QDRANT_MAX_CONCURRENCY <= 0:
+        yield
+        return
+    if not _qdrant_slots.acquire(timeout=QDRANT_QUEUE_TIMEOUT):
+        raise QdrantBusy(
+            f"Qdrant is busy ({QDRANT_MAX_CONCURRENCY} concurrent operations); retry shortly"
+        )
+    try:
+        yield
+    finally:
+        _qdrant_slots.release()
+
+
+def qdrant_limited[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
+    """Mark a retrieval pipeline as occupying one Qdrant slot for its whole
+    run. Applied at the public entry points (search, conjugations, etymology,
+    loanwords) so every nested query is covered by a single acquisition."""
+
+    @wraps(fn)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        with qdrant_slot():
+            return fn(*args, **kwargs)
+
+    return wrapper
 
 # ── Abuse protection ─────────────────────────────────────────────────────────
 # Requests per minute per client, enforced in memory per instance (0 disables).

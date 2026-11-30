@@ -65,7 +65,15 @@ from qdrant_client.models import (
 from sudachipy import Dictionary as _SudachiDictionary
 from sudachipy.tokenizer import Tokenizer as _SudachiTokenizer
 
-from app.config import COLLECTION, DENSE_VECTOR, PROC_DIR, QUERY_REWRITE, SPARSE_VECTOR, qdrant_client
+from app.config import (
+    COLLECTION,
+    DENSE_VECTOR,
+    PROC_DIR,
+    QUERY_REWRITE,
+    SPARSE_VECTOR,
+    qdrant_client,
+    qdrant_limited,
+)
 from app.embedder import embed_query, warm_models
 from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.kanji_lookup import has_kanji, is_kanji
@@ -1457,6 +1465,7 @@ def morph_hint(sentence: str) -> str:
 
 # ── Public entry point ───────────────────────────────────────────────────────
 
+@qdrant_limited
 def search(
     query: str,
     num_results: int = 5,

@@ -41,7 +41,9 @@ from app.config import (
     RATE_LIMIT_FEEDBACK,
     RATE_LIMIT_SEARCH,
     TRUSTED_PROXY_HOPS,
+    QdrantBusy,
     qdrant_client,
+    qdrant_slot,
 )
 from app.es_families import es_families as load_es_families
 from app.etymology import enrich_lsource
@@ -692,16 +694,20 @@ def ready(response: Response) -> dict:
     except (FileNotFoundError, ValueError, KeyError, IndexError) as exc:
         raise _kanji_unavailable(exc) from exc
     try:  # one round-trip: a missing collection is a 404 from count, not a second request
-        client = qdrant_client()
-        count = client.count(COLLECTION).count
-        if count:
-            # Exercise the read path, not just the counter — a collection can
-            # exist but be too unhealthy to serve points.
-            client.scroll(COLLECTION, limit=1, with_payload=False, with_vectors=False)
+        with qdrant_slot():  # readiness counts against the same budget as searches
+            client = qdrant_client()
+            count = client.count(COLLECTION).count
+            if count:
+                # Exercise the read path, not just the counter — a collection
+                # can exist but be too unhealthy to serve points.
+                client.scroll(COLLECTION, limit=1, with_payload=False, with_vectors=False)
     except UnexpectedResponse as exc:
         if exc.status_code != 404:
             raise HTTPException(503, f"Qdrant error: {exc.status_code}") from exc
         count = 0
+    except QdrantBusy as exc:
+        response.headers["Retry-After"] = "1"
+        raise HTTPException(503, str(exc)) from exc
     except Exception as exc:  # connection refused, DNS, …
         raise HTTPException(503, f"Qdrant unreachable: {type(exc).__name__}") from exc
     if not count:
@@ -876,7 +882,11 @@ def es_ready(response: Response) -> dict:
     503 when the collection is missing/empty (or the cluster is down)."""
     response.headers["Cache-Control"] = "no-store"
     try:
-        count = qdrant_client().count(ES_COLLECTION).count
+        with qdrant_slot():
+            count = qdrant_client().count(ES_COLLECTION).count
+    except QdrantBusy as exc:
+        response.headers["Retry-After"] = "1"
+        raise HTTPException(503, str(exc)) from exc
     except Exception:
         logger.exception("es_words unavailable")
         raise HTTPException(503, "Spanish dictionary unavailable") from None
