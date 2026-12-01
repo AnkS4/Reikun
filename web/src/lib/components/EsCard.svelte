@@ -12,7 +12,7 @@
 	 */
 	let { result, style = '' }: { result: EsResult; style?: string } = $props();
 
-	const conjugationHref = $derived(`/conjugations?${new URLSearchParams({ word: result.reading })}`);
+	const conjugationHref = $derived(`/es/conjugations?${new URLSearchParams({ word: result.reading })}`);
 </script>
 
 <div class="result-card" {style}>
