@@ -45,6 +45,7 @@ from app.config import (
     qdrant_client,
     qdrant_slot,
 )
+from app.es_explore import EXPLORE_QUERY_MAX, ExploreSection, es_explore_page
 from app.es_families import es_families as load_es_families
 from app.etymology import enrich_lsource
 from app.grammar_explain import (
@@ -627,6 +628,24 @@ class EsFamiliesResponse(BaseModel):
     families: list[EsFamily]
 
 
+class EsExploreEntry(BaseModel):
+    word: str
+    gloss_es: str = ""
+    gloss_en: str = ""
+    source: Literal["es", "en"] = "es"
+    example: str = ""
+    pattern: str = ""
+    form: str = ""
+    has_conjugations: bool = False
+
+
+class EsExploreResponse(BaseModel):
+    results: list[EsExploreEntry]
+    total: int
+    page: int
+    pages: int
+
+
 class ExplainRequest(BaseModel):
     # Defense-in-depth, not the primary guard: the transport cap
     # (_BodyLimitMiddleware / MAX_BODY_BYTES) is what stops a megabyte body
@@ -1065,6 +1084,16 @@ _CACHE_LOANWORDS = "public, max-age=300"
 def es_families_endpoint() -> dict:
     """Etymology-link word families, built offline from the Spanish extract."""
     return {"families": load_es_families()}
+
+
+@app.get("/es/explore/{section}", tags=["es"], response_model=EsExploreResponse)
+def es_explore_endpoint(
+    section: ExploreSection, q: Annotated[str, Query(max_length=EXPLORE_QUERY_MAX)] = "",
+    ending: str = "", pattern: str = "", kind: str = "idiom",
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+) -> dict:
+    """Browse frequency-ranked verbs or source-labeled idioms and proverbs."""
+    return es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page)
 
 
 @app.get("/es/etymology", tags=["etymology"], response_model=LoanwordsResponse)

@@ -587,6 +587,9 @@ def _full_switch_url(request: Request) -> str:
             return f"{base}/etymology?{request.url.query}" if request.url.query else f"{base}/etymology"
         if path == "/lite/families":
             return f"{base}/families?{request.url.query}" if request.url.query else f"{base}/families"
+        if path in {"/lite/verbs", "/lite/idioms"}:
+            query = f"?{request.url.query}" if request.url.query else ""
+            return f"{base}{path.removeprefix('/lite')}{query}"
         if path == "/lite/conjugations" and request.query_params.get("word"):
             return f"{base}/conjugations?word={quote(request.query_params['word'], safe='')}"
         return base
@@ -2167,6 +2170,10 @@ def lite_about(
             f' — {esc(_t(lang, "es_lite_browse_etymology"))}</li>'
             f'<li><b><a href="/es/lite/families">{esc(_t(lang, "es_lite_families"))}</a></b>'
             f' — {esc(_t(lang, "es_lite_browse_families"))}</li>'
+            f'<li><b><a href="/es/lite/verbs">{esc(_t(lang, "es_explore_verbs"))}</a></b>'
+            f' — {esc(_t(lang, "es_explore_verbs_desc"))}</li>'
+            f'<li><b><a href="/es/lite/idioms">{esc(_t(lang, "es_explore_idioms"))}</a></b>'
+            f' — {esc(_t(lang, "es_explore_idioms_desc"))}</li>'
         )
         extra_sections = ""
         how = esc(_t(lang, "es_about_how"))

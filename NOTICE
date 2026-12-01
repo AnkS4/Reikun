@@ -98,6 +98,12 @@ Spanish dictionary data — Spanish and English Wiktionary
     glosses and supplemental forms are drawn from Kaikki.org's English Wiktionary extract
     (https://kaikki.org/). Dictionary text is extracted with wiktextract
     (https://github.com/tatuylonen/wiktextract; extraction software MIT-licensed).
+    The Spanish Verb Explorer and Idioms & Proverbs indexes retain these
+    sources and link to the corresponding Wiktionary entries. The browse
+    indexes contain selected glosses, normalized classifications and
+    frequency ordering; the Wiktionary and wordfreq-derived data in them
+    are distributed under CC BY-SA 4.0. Usage examples marked original
+    were written for Reikun.
 
 Spanish examples — Tatoeba
     https://tatoeba.org/en/downloads

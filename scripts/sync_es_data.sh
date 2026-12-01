@@ -5,6 +5,7 @@
 #   - weekly Tatoeba exports (sentences, links) into data/raw/es/
 #   - rebuild of the etymology-link families index (scripts/build_es_families.py)
 #   - rebuild of Spanish chunks, reattaching Tatoeba examples (build_chunks_es.py)
+#   - rebuild of the verb and idiom browse indexes (build_es_explore.py)
 #   - optional local Qdrant payload refresh + cloud snapshot upload
 #
 # NOT automated: the es-Wiktionary self-extract (scripts/filter_namespaces.py →
@@ -41,9 +42,10 @@ for url in "${FILES[@]}"; do
   echo "  $name $(du -h "$RAW/$name" | cut -f1)"
 done
 
-echo "Rebuilding word families and chunks…"
+echo "Rebuilding Spanish chunks and browse indexes…"
 uv run python scripts/build_es_families.py
 uv run python scripts/build_chunks_es.py
+uv run python scripts/build_es_explore.py
 
 if $UPLOAD; then
   set -a

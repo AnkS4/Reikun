@@ -37,6 +37,8 @@ data/processed/ja/*
 !data/processed/es/
 data/processed/es/*
 !data/processed/es/families.json
+!data/processed/es/verbs.json
+!data/processed/es/idioms.json
 data/kanjivg/
 data/monitoring/
 data/snapshots/

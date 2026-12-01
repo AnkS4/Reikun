@@ -255,6 +255,16 @@ margin:var(--section-gap) 0 var(--space-2);text-align:left}
 .es-lite-etymology{margin-top:var(--space-3);border-top:1px solid var(--border-soft);padding-top:var(--space-2)}
 .es-lite-etymology p{margin:.25rem 0}
 .es-lite-credit{font-size:var(--fs-xs);color:var(--text-muted)}
+.es-explore-form{margin:var(--space-4) 0}
+.es-explore-form .search{margin:var(--space-2) 0 0}
+.es-explore-filters{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.es-explore-filters label{display:grid;flex:1 1 12rem;gap:var(--space-1);font-size:var(--fs-sm)}
+.es-explore-filters select{min-width:0;padding:var(--space-2)}
+.pill[aria-current=page]{background:var(--primary-light);color:var(--primary)}
+.entry.es-explore-card{overflow-wrap:anywhere}
+.entry.es-explore-card h2{font-family:var(--font)}
+.es-explore-card p{margin:var(--space-2) 0 0}
+.es-explore-card .es-lite-credit a{text-decoration:underline}
 .es-lite-examples{margin-top:var(--space-3);border-top:1px solid var(--border-soft);padding-top:var(--space-2)}
 .es-lite-examples ul{margin:.3rem 0 0;padding-left:1.2rem}
 .es-lite-examples li{margin:.4rem 0}

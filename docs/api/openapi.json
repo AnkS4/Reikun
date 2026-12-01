@@ -642,6 +642,106 @@
         }
       }
     },
+    "/es/explore/{section}": {
+      "get": {
+        "tags": [
+          "es"
+        ],
+        "summary": "Es Explore Endpoint",
+        "description": "Browse frequency-ranked verbs or source-labeled idioms and proverbs.",
+        "operationId": "es_explore_endpoint_es_explore__section__get",
+        "parameters": [
+          {
+            "name": "section",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "verbs",
+                "idioms"
+              ],
+              "type": "string",
+              "title": "Section"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "ending",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Ending"
+            }
+          },
+          {
+            "name": "pattern",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Pattern"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "idiom",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EsExploreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/es/etymology": {
       "get": {
         "tags": [
@@ -1136,6 +1236,89 @@
           "english_id"
         ],
         "title": "EsExampleSentence"
+      },
+      "EsExploreEntry": {
+        "properties": {
+          "word": {
+            "type": "string",
+            "title": "Word"
+          },
+          "gloss_es": {
+            "type": "string",
+            "title": "Gloss Es",
+            "default": ""
+          },
+          "gloss_en": {
+            "type": "string",
+            "title": "Gloss En",
+            "default": ""
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "title": "Source",
+            "default": "es"
+          },
+          "example": {
+            "type": "string",
+            "title": "Example",
+            "default": ""
+          },
+          "pattern": {
+            "type": "string",
+            "title": "Pattern",
+            "default": ""
+          },
+          "form": {
+            "type": "string",
+            "title": "Form",
+            "default": ""
+          },
+          "has_conjugations": {
+            "type": "boolean",
+            "title": "Has Conjugations",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "word"
+        ],
+        "title": "EsExploreEntry"
+      },
+      "EsExploreResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/EsExploreEntry"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "total",
+          "page",
+          "pages"
+        ],
+        "title": "EsExploreResponse"
       },
       "EsFamiliesResponse": {
         "properties": {

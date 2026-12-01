@@ -260,6 +260,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/es/explore/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Es Explore Endpoint
+         * @description Browse frequency-ranked verbs or source-labeled idioms and proverbs.
+         */
+        get: operations["es_explore_endpoint_es_explore__section__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/es/etymology": {
         parameters: {
             query?: never;
@@ -483,6 +503,58 @@ export interface components {
              * @default CC BY 2.0 FR
              */
             license: string;
+        };
+        /** EsExploreEntry */
+        EsExploreEntry: {
+            /** Word */
+            word: string;
+            /**
+             * Gloss Es
+             * @default
+             */
+            gloss_es: string;
+            /**
+             * Gloss En
+             * @default
+             */
+            gloss_en: string;
+            /**
+             * Source
+             * @default es
+             * @enum {string}
+             */
+            source: "es" | "en";
+            /**
+             * Example
+             * @default
+             */
+            example: string;
+            /**
+             * Pattern
+             * @default
+             */
+            pattern: string;
+            /**
+             * Form
+             * @default
+             */
+            form: string;
+            /**
+             * Has Conjugations
+             * @default false
+             */
+            has_conjugations: boolean;
+        };
+        /** EsExploreResponse */
+        EsExploreResponse: {
+            /** Results */
+            results: components["schemas"]["EsExploreEntry"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
         };
         /** EsFamiliesResponse */
         EsFamiliesResponse: {
@@ -1615,6 +1687,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EsFamiliesResponse"];
+                };
+            };
+        };
+    };
+    es_explore_endpoint_es_explore__section__get: {
+        parameters: {
+            query?: {
+                q?: string;
+                ending?: string;
+                pattern?: string;
+                kind?: string;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                section: "verbs" | "idioms";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsExploreResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

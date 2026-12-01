@@ -14,6 +14,14 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS
+from app.es_explore import (
+    EXPLORE_QUERY_MAX,
+    EXPRESSION_KINDS,
+    VERB_ENDINGS,
+    VERB_PATTERNS,
+    ExploreSection,
+    es_explore_page,
+)
 from app.es_families import es_families
 from app.lang.es import es_conjugations, es_etymology_facets, es_etymology_page, search_es
 from app.lite import (
@@ -245,7 +253,15 @@ def es_lite_home(request: Request) -> HTMLResponse:
         '<a class="browse-tile" href="/es/lite/families">'
         f'<span class="browse-icon">{_icon("school")}</span>'
         f'<span class="browse-name">{esc(_t(lang, "es_lite_families"))}</span>'
-        f'<span class="browse-desc">{esc(_t(lang, "es_lite_browse_families"))}</span></a></div></section>'
+        f'<span class="browse-desc">{esc(_t(lang, "es_lite_browse_families"))}</span></a>'
+        '<a class="browse-tile" href="/es/lite/verbs">'
+        f'<span class="browse-icon">{_icon("pen-line")}</span>'
+        f'<span class="browse-name">{esc(_t(lang, "es_explore_verbs"))}</span>'
+        f'<span class="browse-desc">{esc(_t(lang, "es_explore_verbs_desc"))}</span></a>'
+        '<a class="browse-tile" href="/es/lite/idioms">'
+        f'<span class="browse-icon">{_icon("book-open-text")}</span>'
+        f'<span class="browse-name">{esc(_t(lang, "es_explore_idioms"))}</span>'
+        f'<span class="browse-desc">{esc(_t(lang, "es_explore_idioms_desc"))}</span></a></div></section>'
     )
     return _render_page(request, _t(lang, "es_lite_title"), body, hero=True)
 
@@ -463,3 +479,138 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
         f'<ul class="kg-grid">{cards}</ul>'
     )
     return _render_page(request, title, body)
+
+
+def _explore_card(row: dict, section: ExploreSection, lang: str) -> str:
+    word = row["word"]
+    title = quote(word.replace(" ", "_"), safe="")
+    source = row.get("source", "es")
+    sources = []
+    if source == "es":
+        sources.append((f"https://es.wiktionary.org/wiki/{title}#Español", "es_lite_wiktionary"))
+    if source == "en" or (section == "verbs" and row.get("gloss_en")):
+        sources.append((f"https://en.wiktionary.org/wiki/{title}#Spanish", "es_explore_english_source"))
+    credits = " · ".join(f'<a href="{url}">{esc(_t(lang, label))}</a>' for url, label in sources)
+    parts = [f'<article class="entry es-explore-card"><h2 class="es-headword" lang="es">{esc(word)}</h2>']
+    if pattern := VERB_PATTERNS.get(row.get("pattern", "")):
+        parts.append(f'<p class="badge">{pattern}: <span lang="es">{esc(row["form"])}</span></p>')
+    gloss_languages = ("es", "en")
+    if section == "verbs":
+        show_spanish = bool(row.get("gloss_es")) and (lang == "es" or not row.get("gloss_en"))
+        gloss_languages = ("es",) if show_spanish else ("en",)
+    parts.extend(
+        f'<p lang="{code}">{esc(gloss)}</p>'
+        for code in gloss_languages if (gloss := row.get(f"gloss_{code}"))
+    )
+    if example := row.get("example"):
+        label = esc(_t(lang, "es_explore_example"))
+        parts.append(f'<p><strong>{label}:</strong> <span lang="es">{esc(example)}</span></p>')
+    if row.get("has_conjugations"):
+        link = _href("/es/lite/conjugations", word=word)
+        credits = f'<a href="{link}">{esc(_t(lang, "conjugations"))}</a> · {credits}'
+    elif source == "es":
+        link = _href("/es/lite/search", q=word)
+        credits = f'<a href="{link}">{esc(_t(lang, "es_explore_entry"))}</a> · {credits}'
+    parts.append(f'<p class="es-lite-credit">{credits}</p></article>')
+    return "".join(parts)
+
+
+def _explore_select(name: str, label: str, choices: list[tuple[str, str]], selected: str) -> str:
+    options = "".join(
+        f'<option value="{value}"{" selected" if selected == value else ""}>{esc(text)}</option>'
+        for value, text in choices
+    )
+    return f'<label>{esc(label)}<select name="{name}">{options}</select></label>'
+
+
+def _render_explore(request: Request, section: ExploreSection) -> HTMLResponse:
+    lang = _controls_lang(request)
+    title = _t(lang, f"es_explore_{section}")
+    path = f"/es/lite/{section}"
+    query = request.query_params
+    q = query.get("q", "")[:EXPLORE_QUERY_MAX]
+    ending = query.get("ending", "")
+    pattern = query.get("pattern", "")
+    requested_kind = query.get("kind", "")
+    kind = requested_kind if requested_kind in EXPRESSION_KINDS else "idiom"
+    requested_page = query.get("page", "")
+    page_no = 1
+    if len(requested_page) <= 5 and requested_page.isascii() and requested_page.isdecimal():
+        page_no = min(10_000, int(requested_page))
+    listing = es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page_no)
+
+    def browse_href(page: int = 1, *, tab: str = kind) -> str:
+        params: dict[str, object] = {}
+        if q:
+            params["q"] = q
+        if section == "verbs":
+            if ending in VERB_ENDINGS:
+                params["ending"] = ending
+            if pattern in VERB_PATTERNS:
+                params["pattern"] = pattern
+        elif tab == "proverb":
+            params["kind"] = tab
+        if page > 1:
+            params["page"] = page
+        return _href(path, **params)
+
+    filters = tabs = ""
+    if section == "verbs":
+        all_option = ("", _t(lang, "es_explore_all"))
+        endings = [all_option, *((suffix, f"-{suffix}") for suffix in VERB_ENDINGS[:-1]),
+                   ("pronominal", _t(lang, "es_explore_pronominal"))]
+        filters = '<div class="es-explore-filters">' + _explore_select(
+            "ending", _t(lang, "es_explore_ending"), endings, ending,
+        ) + _explore_select(
+            "pattern", _t(lang, "es_explore_pattern"), [all_option, *VERB_PATTERNS.items()], pattern,
+        ) + "</div>"
+    else:
+        if kind == "proverb":
+            filters = '<input type="hidden" name="kind" value="proverb">'
+        links = "".join(
+            f'<a class="pill" href="{browse_href(tab=tab)}"'
+            f'{" aria-current=\"page\"" if tab == kind else ""}>'
+            f'{esc(_t(lang, f"es_explore_{tab}"))}</a>'
+            for tab in EXPRESSION_KINDS
+        )
+        tabs = f'<nav class="pills" aria-label="{esc(title)}">{links}</nav>'
+
+    search = esc(_t(lang, "search"))
+    count = _fmt_count(listing["total"], lang)
+    cards = "".join(_explore_card(row, section, lang) for row in listing["results"])
+    if not cards:
+        cards = f'<p>{esc(_t(lang, "es_explore_empty"))}</p>'
+    paging = ""
+    if listing["pages"] > 1:
+        current = listing["page"]
+        page_label = _t(lang, "pageOf", page=_fmt_count(current, lang), pages=_fmt_count(listing["pages"], lang))
+        previous = (
+            f'<a class="btn" href="{browse_href(current - 1)}">{esc(_t(lang, "previous"))}</a>'
+            if current > 1 else ""
+        )
+        following = (
+            f'<a class="btn" href="{browse_href(current + 1)}">{esc(_t(lang, "next"))}</a>'
+            if current < listing["pages"] else ""
+        )
+        paging = (
+            f'<nav class="kg-pager" aria-label="{esc(_t(lang, "groupPages"))}">'
+            f'{previous}<span>{esc(page_label)}</span>{following}</nav>'
+        )
+    desc = esc(_t(lang, f"es_explore_{section}_desc"))
+    return _render_page(request, title, (
+        f'<h1>{esc(title)}</h1><p>{desc}</p>{tabs}'
+        f'<form class="es-explore-form" method="get" action="{path}" role="search">{filters}'
+        f'<div class="search"><input type="search" name="q" value="{esc(q)}" maxlength="{EXPLORE_QUERY_MAX}"'
+        f' aria-label="{search}" placeholder="{search}"><button type="submit">{search}</button></div></form>'
+        f'<p class="pills-label">{esc(_t(lang, "es_lite_entries", count=count))}</p>{cards}{paging}'
+    ))
+
+
+@router.get("/es/lite/verbs", response_class=HTMLResponse)
+def es_lite_verbs(request: Request) -> HTMLResponse:
+    return _render_explore(request, "verbs")
+
+
+@router.get("/es/lite/idioms", response_class=HTMLResponse)
+def es_lite_idioms(request: Request) -> HTMLResponse:
+    return _render_explore(request, "idioms")
