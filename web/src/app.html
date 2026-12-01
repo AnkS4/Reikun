@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<!-- Paired with the sha256-u5qiMJj6cmTN2Q7HXdXBEfOVVdG1Ow5zDPgJLM1bx0k= hash in vite.config.ts — if you edit this block, re-compute the hash or crawlers stop seeing it. -->
+		<!-- Recompute the JSON-LD CSP hash in vite.config.ts if this block changes. -->
 		<script type="application/ld+json">
 			{
 				"@context": "https://schema.org",
@@ -27,23 +27,9 @@
 		<link rel="icon" type="image/svg+xml" sizes="any" href="%sveltekit.assets%/favicon.svg" />
 		<link rel="apple-touch-icon" sizes="180x180" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
 		<link rel="manifest" href="%sveltekit.assets%/site.webmanifest" />
-		<!-- Self-hosted fonts — IBM/plex upstream archives only, no
-		     Google dependencies: tools/fetch-fonts.mjs mirrors them into
-		     static/fonts/. Selection: IBM Plex Sans 400/500/600 (body and
-		     display), IBM Plex Mono 400/500 (labels), IBM Plex Sans JP
-		     400/500/600 (Japanese), IBM Plex Sans Devanagari 400/500/600
-		     (Devanagari). unicode-range subsets keep downloads lazy per
-		     script. Loaded without blocking first paint. -->
-		<link rel="preload" href="%sveltekit.assets%/fonts/fonts.css" as="style" />
-		<link
-			href="%sveltekit.assets%/fonts/fonts.css"
-			rel="stylesheet"
-			media="print"
-			onload="this.media='all'"
-		/>
-		<noscript>
-			<link href="%sveltekit.assets%/fonts/fonts.css" rel="stylesheet" />
-		</noscript>
+		<!-- Self-hosted Plex Sans subsets. unicode-range limits font downloads
+		     to the scripts on the page; font-display: swap keeps text visible. -->
+		<link href="%sveltekit.assets%/fonts/fonts.css" rel="stylesheet" />
 		<script src="%sveltekit.assets%/theme-init.js"></script>
 		%sveltekit.head%
 	</head>

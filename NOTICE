@@ -49,11 +49,11 @@ Icons — Lucide Icons
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-Fonts — IBM Plex Sans, IBM Plex Sans JP, IBM Plex Mono, IBM Plex Sans Devanagari
+Fonts — IBM Plex Sans, IBM Plex Sans JP, IBM Plex Sans Devanagari
     https://github.com/IBM/plex
     SIL Open Font License 1.1 — Copyright © IBM Corp. with Reserved Font Name "Plex"
     Reikun's modified WOFF2 subsets are named Reikun Sans, Reikun Sans JP,
-    Reikun Mono and Reikun Sans Devanagari. They are distributed with the OFL
+    and Reikun Sans Devanagari. They are distributed with the OFL
     at web/static/fonts/OFL.txt. Some brand artwork uses outlines from the fonts.
 
 Japanese data

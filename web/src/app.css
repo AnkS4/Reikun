@@ -63,16 +63,12 @@
 	   appear at the END of a stack: mid-list they match per-glyph through
 	   system fallback and would steal ja/mr/hi text before the script faces
 	   are reached. The script vars therefore carry no trailing generics. */
-	--font: 'Reikun Sans', 'Segoe UI', Roboto,
-		var(--font-japanese), var(--font-devanagari),
-		-apple-system, BlinkMacSystemFont, sans-serif;
-	--font-display: 'Reikun Sans', 'Segoe UI', Roboto,
-		var(--font-japanese), var(--font-devanagari),
-		-apple-system, BlinkMacSystemFont, sans-serif;
-	--font-japanese: 'Reikun Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic';
-	--font-devanagari: 'Reikun Sans Devanagari', 'Nirmala UI', 'Mangal', 'Lohit Devanagari';
-	--font-mono: 'Reikun Mono', 'DM Mono', SFMono-Regular, Menlo, Monaco, Consolas,
-		var(--font-japanese), var(--font-devanagari), ui-monospace, monospace;
+	--font: 'Reikun Sans', var(--font-japanese), var(--font-devanagari), sans-serif;
+	--font-display: var(--font);
+	--font-japanese: 'Reikun Sans JP';
+	--font-devanagari: 'Reikun Sans Devanagari';
+	/* Label and code styles keep their existing token but share the Sans stack. */
+	--font-mono: var(--font);
 
 	/* Motion: one easing for all transitions (was a mix of ease / two cubics). */
 	--ease: cubic-bezier(0.16, 1, 0.3, 1);
@@ -355,6 +351,14 @@ a {
 	text-decoration: none;
 }
 
+button, input, select, textarea {
+	font-family: inherit;
+}
+
+code, kbd, pre, samp {
+	font-family: var(--font);
+}
+
 main {
 	/* Footer follows content on every page: one global --rule-gap of space
 	   above the rule, matched by the footer's own --rule-gap padding. */
@@ -486,7 +490,7 @@ ruby rt {
 
 .title-home {
 	color: var(--text);
-	font-family: 'Reikun Sans', 'Segoe UI', Roboto, sans-serif;
+	font-family: var(--font);
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25em;
@@ -2481,12 +2485,7 @@ a.kanji-tip {
 }
 
 .kanji-section-title {
-	/* Mono for Latin; script fonts appended so ja/mr/hi glyphs don't fall
-	   through to an arbitrary system face at a smaller effective size. */
-	font-family:
-		var(--font-mono),
-		var(--font-japanese),
-		var(--font-devanagari);
+	font-family: var(--font);
 	font-size: var(--fs-sm);
 	text-transform: uppercase;
 	letter-spacing: 0.08em;

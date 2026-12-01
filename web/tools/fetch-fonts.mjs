@@ -63,14 +63,6 @@ const SOURCES = [
 		subsets: [...SUBSETS, ['japanese', JAPANESE_RANGE]]
 	},
 	{
-		family: 'Reikun Mono',
-		url: 'https://github.com/IBM/plex/releases/download/%40ibm/plex-mono%402.5.0/ibm-plex-mono.zip',
-		weights: [
-			[400, 'Regular'],
-			[500, 'Medium']
-		]
-	},
-	{
 		family: 'Reikun Sans Devanagari',
 		url: 'https://github.com/IBM/plex/releases/download/%40ibm/plex-sans-devanagari%401.1.0/ibm-plex-sans-devanagari.zip',
 		weights: [
