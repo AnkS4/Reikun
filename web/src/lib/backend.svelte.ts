@@ -65,9 +65,9 @@ export const backend = {
 	/**
 	 * Mark one logical operation (including its automatic retries) as started.
 	 * Call the returned function exactly once with whether the API was reachable
-	 * (any HTTP response counts — a 404 or 422 still proves the server is up).
+	 * (a 404 or 422 still proves the server is up), or undefined on cancellation.
 	 */
-	begin(): (reachable: boolean) => void {
+	begin(): (reachable?: boolean) => void {
 		const id = ++seq;
 		active.add(id);
 		// Only a plausible cold start may show the banner. If the API answered
@@ -84,7 +84,10 @@ export const backend = {
 			if (reachable) {
 				lastOkAt = Date.now();
 				state = 'ready';
-			} else if (active.size === 0) state = 'down';
+			} else if (active.size === 0) {
+				if (reachable === false) state = 'down';
+				else if (state === 'waking') state = lastOkAt ? 'ready' : 'idle';
+			}
 		};
 	}
 };

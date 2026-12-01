@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
@@ -219,13 +219,7 @@
 		if (changedQuery) {
 			wantResults = DEFAULT_RESULTS; // reset before urlKey below
 			activeCard = -1;
-			// Dropping the visible results abandons whatever search produced
-			// them: bump the sequence so its late response can't land over the
-			// cleared state (Back from a slow ?q=dog to / used to resurrect the
-			// results), and stop the searching UI — the abandoned request's
-			// finally no longer owns the flag once the sequence moves past it.
-			// runSearch re-bumps for a new query, so fresh searches stay guarded.
-			++reqSeq;
+			pendingSearch?.abort();
 			searching = false;
 			resp = null; // skeletons take over until the new results land
 		}
@@ -243,27 +237,31 @@
 		runSearch(q);
 	});
 
-	// Stale-response guard: a superseded search can't overwrite newer results.
-	// Timeouts, automatic retries and the "server is waking up" banner live in
-	// the API layer (api.ts → <WakeBanner>), so this only tracks the latest request.
-	let reqSeq = 0;
+	let pendingSearch: AbortController | undefined;
+	onDestroy(() => pendingSearch?.abort());
+
 	async function runSearch(q: string) {
-		const seq = ++reqSeq;
+		pendingSearch?.abort();
+		pendingSearch = new AbortController();
+		const { signal } = pendingSearch;
 		searching = true;
 		error = '';
 		try {
-			const r = await apiSearch(q, wantResults);
-			if (seq === reqSeq) {
+			const r = await apiSearch(q, wantResults, signal);
+			if (!signal.aborted) {
 				resp = r;
 				activeCard = -1;
 			}
 		} catch (e) {
-			if (seq === reqSeq) {
+			if (!signal.aborted) {
 				resp = null;
 				error = e instanceof Error ? e.message : t('searchFailed');
 			}
 		} finally {
-			if (seq === reqSeq) searching = false;
+			if (!signal.aborted) {
+				pendingSearch = undefined;
+				searching = false;
+			}
 		}
 	}
 

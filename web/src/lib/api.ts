@@ -56,7 +56,20 @@ export class ApiError extends Error {
 export const isTransient = (e: unknown): boolean =>
 	e instanceof ApiError && (e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504);
 
-export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+	return new Promise((resolve, reject) => {
+		signal?.throwIfAborted();
+		const timer = setTimeout(() => {
+			signal?.removeEventListener('abort', abort);
+			resolve();
+		}, ms);
+		function abort() {
+			clearTimeout(timer);
+			reject(signal?.reason);
+		}
+		signal?.addEventListener('abort', abort, { once: true });
+	});
+}
 
 /** Turn an openapi-fetch error body into a useful message (FastAPI uses `detail`). */
 function asError(err: unknown, status: number): ApiError {
@@ -102,22 +115,39 @@ const RETRY_DELAYS_MS = [800, 1600];
  * for transient failures, and cold-start reporting (see backend.svelte.ts).
  * Errors are normalised to ApiError so callers can show `e.message` as-is.
  */
-async function call<T>(op: (signal: AbortSignal) => Promise<T>, timeoutMs = TIMEOUT_MS): Promise<T> {
+async function call<T>(
+	op: (signal: AbortSignal) => Promise<T>, timeoutMs = TIMEOUT_MS, caller?: AbortSignal
+): Promise<T> {
 	const done = backend.begin();
-	let last: unknown;
-	for (let attempt = 0; ; attempt++) {
-		try {
-			const result = await op(timeoutSignal(timeoutMs));
-			done(true);
-			return result;
-		} catch (raw) {
-			last = normalize(raw);
-			if (!isTransient(last) || attempt >= RETRY_DELAYS_MS.length) break;
-			await sleep(RETRY_DELAYS_MS[attempt]);
+	try {
+		for (let attempt = 0; ; attempt++) {
+			caller?.throwIfAborted();
+			const controller = new AbortController();
+			const abort = () => controller.abort(caller?.reason);
+			caller?.addEventListener('abort', abort, { once: true });
+			const timer = setTimeout(() => {
+				controller.abort(new DOMException('Timed out', 'TimeoutError'));
+			}, timeoutMs);
+			try {
+				const result = await op(controller.signal);
+				caller?.throwIfAborted();
+				done(true);
+				return result;
+			} catch (raw) {
+				caller?.throwIfAborted();
+				const error = normalize(raw);
+				if (!isTransient(error) || attempt >= RETRY_DELAYS_MS.length) throw error;
+			} finally {
+				clearTimeout(timer);
+				caller?.removeEventListener('abort', abort);
+			}
+			await sleep(RETRY_DELAYS_MS[attempt], caller);
 		}
+	} catch (error) {
+		// An intentional cancellation says nothing about reachability.
+		done(caller?.aborted ? undefined : !isTransient(error));
+		throw error;
 	}
-	done(!isTransient(last)); // a 4xx/422 still proves the server answered
-	throw last;
 }
 
 function apiReady(pack: Pack): Promise<ReadyInfo> {
@@ -166,21 +196,21 @@ export function apiWake(pack: Pack): Promise<ReadyInfo> {
 	return apiReadyShared(pack);
 }
 
-export function apiSearch(q: string, n: number): Promise<SearchResponse> {
+export function apiSearch(q: string, n: number, caller?: AbortSignal): Promise<SearchResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/search', { params: { query: { q, n } }, signal });
 		if (error) throw asError(error, response.status);
 		return data;
-	});
+	}, TIMEOUT_MS, caller);
 }
 
 /** Spanish pack search (/es/search) — same response shape, different corpus. */
-export function esSearch(q: string, n: number): Promise<SearchResponse> {
+export function esSearch(q: string, n: number, caller?: AbortSignal): Promise<SearchResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/es/search', { params: { query: { q, n } }, signal });
 		if (error) throw asError(error, response.status);
 		return data;
-	});
+	}, TIMEOUT_MS, caller);
 }
 
 export function esConjugations(word: string): Promise<components['schemas']['EsConjugationsResponse']> {
@@ -330,27 +360,21 @@ export async function explainStream(
 	req: ExplainRequest,
 	onText: (chunk: string) => void
 ): Promise<ExplainDone> {
-	const res = await call(async () => {
-		const ctrl = new AbortController();
-		const timer = setTimeout(() => ctrl.abort(new DOMException('Timed out', 'TimeoutError')), 30_000);
-		try {
-			const r = await fetch(`${API_BASE}/explain/stream`, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify(req),
-				signal: ctrl.signal
-			});
-			if (!r.ok || !r.body) {
-				const body = await r.json().catch(() => null);
-				throw asError(body, r.status);
-			}
-			return r;
-		} finally {
-			clearTimeout(timer);
+	const body = await call(async (signal) => {
+		const response = await fetch(`${API_BASE}/explain/stream`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(req),
+			signal
+		});
+		if (!response.ok || !response.body) {
+			const body = await response.json().catch(() => null);
+			throw asError(body, response.status);
 		}
-	});
+		return response.body;
+	}, 30_000);
 	try {
-		return await readExplanation(res.body!, onText);
+		return await readExplanation(body, onText);
 	} catch (e) {
 		if (e instanceof IncompleteExplanation) throw new ApiError(502, t('errorStreamEnded'));
 		if (e instanceof Error) throw new ApiError(502, e.message);

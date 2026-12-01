@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { onDestroy } from 'svelte';
 	import { esSearch, type SearchResponse } from '#lib/api.ts';
 	import { shapeEsResponse, type EsResult } from '#lib/lang/es.ts';
 	import Header from '#lib/components/Header.svelte';
@@ -46,16 +47,14 @@
 	// Same pattern as the main search page (routes/+page.svelte) minus the
 	// ja-specific extras (xref deep links, segmentation, kanji).
 	let handledUrl = '';
-	let reqSeq = 0;
+	let pendingSearch: AbortController | undefined;
+	onDestroy(() => pendingSearch?.abort());
 	$effect(() => {
 		const q = (page.url.searchParams.get('q') ?? '').trim();
 		const changedQuery = q !== committed;
 		if (changedQuery) {
 			wantResults = DEFAULT_RESULTS; // reset before urlKey below
-			// Dropping the visible results abandons whatever search produced
-			// them: bump the sequence so its late response can't land over the
-			// cleared state (Back from a slow ?q= must not resurrect results).
-			++reqSeq;
+			pendingSearch?.abort();
 			searching = false;
 			resp = null;
 		}
@@ -73,22 +72,25 @@
 		runSearch(q);
 	});
 
-	// Stale-response guard: a superseded search can't overwrite newer results.
-	// Timeouts, retries and the wake banner live in the API layer (api.ts).
 	async function runSearch(q: string) {
-		const seq = ++reqSeq;
+		pendingSearch?.abort();
+		pendingSearch = new AbortController();
+		const { signal } = pendingSearch;
 		searching = true;
 		error = '';
 		try {
-			const r = await esSearch(q, wantResults);
-			if (seq === reqSeq) resp = r;
+			const r = await esSearch(q, wantResults, signal);
+			if (!signal.aborted) resp = r;
 		} catch (e) {
-			if (seq === reqSeq) {
+			if (!signal.aborted) {
 				resp = null;
 				error = e instanceof Error ? e.message : t('searchFailed');
 			}
 		} finally {
-			if (seq === reqSeq) searching = false;
+			if (!signal.aborted) {
+				pendingSearch = undefined;
+				searching = false;
+			}
 		}
 	}
 
