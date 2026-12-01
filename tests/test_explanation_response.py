@@ -20,6 +20,17 @@ def test_error_frame_is_not_followed_by_done(monkeypatch):
     assert '"done":' not in response.text
 
 
+def test_done_frame_uses_the_model_of_this_request(monkeypatch):
+    def generate(*args, run, **kwargs):
+        run.model = "fallback-for-this-request"
+        yield "complete"
+
+    monkeypatch.setattr(api, "explain_grammar_stream", generate)
+    monkeypatch.setattr(api, "morph_hint", lambda _: "")
+    response = TestClient(api.app).post("/explain/stream", json={"sentence": "例です。", "level": "N5"})
+    assert '"model": "fallback-for-this-request"' in response.text
+
+
 def test_client_disconnect_closes_the_sync_stream():
     closed = False
 

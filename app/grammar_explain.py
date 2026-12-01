@@ -21,6 +21,7 @@ to skip at each level. Explanations are deliberately not cached or stored:
 the sentence x level space is too large for a useful hit rate.
 """
 
+import math
 import re
 import time
 from collections.abc import Generator, Iterator
@@ -374,9 +375,15 @@ _last_model = LLM_MODEL
 
 
 def last_model() -> str:
-    """Model that served the most recent successful completion — for
-    telemetry/`/ready` reporting (failover can make this the fallback)."""
+    """Model that most recently produced output in this process."""
     return _last_model
+
+
+@dataclass
+class ExplanationRun:
+    """Request-local model attribution, shared across streamed chunks."""
+
+    model: str
 
 
 def _retryable(exc: Exception) -> bool:
@@ -398,9 +405,12 @@ def _retry_after(exc: Exception) -> float:
     try:
         if response is None:
             raise TypeError
-        return float(response.headers["retry-after"])
+        wait = float(response.headers["retry-after"])
+        if math.isfinite(wait) and wait >= 0:
+            return wait
     except (AttributeError, KeyError, TypeError, ValueError):
-        return 3.0
+        pass
+    return 3.0
 
 
 def _complete(model: str, messages: list[dict[str, str]], budget: int, effort: str,
@@ -443,6 +453,7 @@ def chat(
     effort: str = "low",
     max_tokens: int = 900,
     retries: int = 2,
+    run: ExplanationRun | None = None,
     **kwargs,
 ) -> str:
     """
@@ -475,6 +486,8 @@ def chat(
                 text = (choice.message.content or "").strip()
                 if text and not _LEAKED_SPECIAL_TOKEN.search(text) and choice.finish_reason != "length":
                     _last_model = m
+                    if run is not None:
+                        run.model = m
                     return text
                 budget = int(budget * 1.5)
                 errors.append(f"{m}: truncated/malformed (finish_reason={choice.finish_reason})")
@@ -501,6 +514,7 @@ def explain_grammar(
     level_aware: bool = True,
     retries: int = 2,
     hint: str = "",
+    run: ExplanationRun | None = None,
 ) -> str:
     """
     Generate a grammar explanation for `sentence`.
@@ -519,10 +533,11 @@ def explain_grammar(
             models=models,
             max_tokens=_cfg(jlpt_level).token_budget,
             retries=retries,
+            run=run,
         )
         return tidy_bullets(text, _cfg(jlpt_level).max_bullets)
     return chat(GENERIC_SYSTEM, generic_prompt(sentence, english), models=models,
-                max_tokens=900, retries=retries)
+                max_tokens=900, retries=retries, run=run)
 
 
 def _explain_grammar_stream(
@@ -532,6 +547,7 @@ def _explain_grammar_stream(
     *,
     model: str | None = None,
     hint: str = "",
+    run: ExplanationRun | None = None,
 ) -> Generator[str]:
     """
     `explain_grammar_stream`'s transport: failover/retry/budget handling that
@@ -564,6 +580,8 @@ def _explain_grammar_stream(
                         if choice.delta.content:
                             emitted = True
                             _last_model = m
+                            if run is not None:
+                                run.model = m
                             yield choice.delta.content
                         if finish := choice.finish_reason:
                             break
@@ -587,7 +605,7 @@ def _explain_grammar_stream(
             break  # empty stream, no error: next model
     if not emitted:  # every stream failed → last resort: blocking call
         yield explain_grammar(
-            sentence, english, jlpt_level, model=model, retries=1, hint=hint)
+            sentence, english, jlpt_level, model=model, retries=1, hint=hint, run=run)
 
 
 def explain_grammar_stream(
@@ -597,6 +615,7 @@ def explain_grammar_stream(
     *,
     model: str | None = None,
     hint: str = "",
+    run: ExplanationRun | None = None,
 ) -> Generator[str]:
     """
     Generator variant of `explain_grammar` for SSE / st.write_stream: the
@@ -606,5 +625,5 @@ def explain_grammar_stream(
     repeated-pattern or scaffold bullets, and the level's bullet cap,
     applied line-buffered as the text arrives.
     """
-    with closing(_explain_grammar_stream(sentence, english, jlpt_level, model=model, hint=hint)) as chunks:
+    with closing(_explain_grammar_stream(sentence, english, jlpt_level, model=model, hint=hint, run=run)) as chunks:
         yield from _tidy_stream(chunks, _cfg(jlpt_level).max_bullets)

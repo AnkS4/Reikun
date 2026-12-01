@@ -56,9 +56,9 @@ from app.grammar_explain import (
     MAX_ENGLISH_CHARS,
     MAX_HINT_CHARS,
     MAX_SENTENCE_CHARS,
+    ExplanationRun,
     explain_grammar,
     explain_grammar_stream,
-    last_model,
     validate_input,
 )
 from app.kanji_lookup import _load_kanji_table, is_kanji, jlpt_kanji, kanji_group_facets, random_kanji
@@ -1239,23 +1239,24 @@ def explain_endpoint(req: ExplainRequest) -> dict:
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     hint = morph_hint(sentence)[:MAX_HINT_CHARS]
+    run = ExplanationRun(LLM_MODEL)
     t0 = time.perf_counter()
     text, ok = "", True
     try:
-        text = explain_grammar(sentence, english, req.level, hint=hint)
+        text = explain_grammar(sentence, english, req.level, hint=hint, run=run)
     except Exception:
         # The provider's error text can carry org/model/quota details — log it, don't relay it.
         logger.exception("explain failed")
         ok = False
     latency_ms = int((time.perf_counter() - t0) * 1000)
-    expl_id = telemetry().explanation(sentence, req.level, model=last_model(), latency_ms=latency_ms, ok=ok)
+    expl_id = telemetry().explanation(sentence, req.level, model=run.model, latency_ms=latency_ms, ok=ok)
     if not ok:
         raise HTTPException(502, EXPLAIN_UNAVAILABLE)
     return {
         "explanation_id": expl_id,
         "level": req.level,
         "provider": LLM_PROVIDER,
-        "model": last_model(),
+        "model": run.model,
         "latency_ms": latency_ms,
         "text": text,
     }
@@ -1290,12 +1291,13 @@ def explain_stream_endpoint(req: ExplainRequest) -> StreamingResponse:
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     hint = morph_hint(sentence)[:MAX_HINT_CHARS]
+    run = ExplanationRun(LLM_MODEL)
     t0 = time.perf_counter()
 
     def events():
         ok = False
         try:
-            with closing(explain_grammar_stream(sentence, english, req.level, hint=hint)) as chunks:
+            with closing(explain_grammar_stream(sentence, english, req.level, hint=hint, run=run)) as chunks:
                 for chunk in chunks:
                     yield f"data: {json.dumps({'text': chunk}, ensure_ascii=False)}\n\n"
             ok = True
@@ -1305,13 +1307,13 @@ def explain_stream_endpoint(req: ExplainRequest) -> StreamingResponse:
             return
         finally:
             latency_ms = int((time.perf_counter() - t0) * 1000)
-            expl_id = telemetry().explanation(sentence, req.level, model=last_model(), latency_ms=latency_ms, ok=ok)
+            expl_id = telemetry().explanation(sentence, req.level, model=run.model, latency_ms=latency_ms, ok=ok)
         payload = {
             "done": True,
             "explanation_id": expl_id,
             "latency_ms": latency_ms,
             "provider": LLM_PROVIDER,
-            "model": last_model(),
+            "model": run.model,
         }
         yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 

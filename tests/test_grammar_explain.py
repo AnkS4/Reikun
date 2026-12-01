@@ -1,6 +1,7 @@
 """LLM failover/retry behavior of the grammar explainer (SDK mocked out)."""
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -101,6 +102,13 @@ def test_chat_retries_same_model_then_succeeds(monkeypatch):
     assert calls == [LLM_MODEL, LLM_MODEL]  # retried before falling over
 
 
+@pytest.mark.parametrize("value", ["nan", "-1", "inf"])
+def test_invalid_provider_retry_after_uses_default_delay(value):
+    error = RuntimeError("try again")
+    error.response = SimpleNamespace(headers={"retry-after": value})
+    assert ge._retry_after(error) == 3.0
+
+
 def test_chat_truncated_retries_with_bigger_budget(monkeypatch):
     budgets = []
     from app.llm import provider
@@ -167,6 +175,19 @@ def test_stream_eof_without_provider_finish_is_an_error(monkeypatch):
     _patch_client(monkeypatch, _client(lambda **kw: _stream([_resp("partial", None)])))
     with pytest.raises(RuntimeError, match="did not finish"):
         list(ge.explain_grammar_stream("文です。", "It is a sentence."))
+
+
+def test_interleaved_streams_keep_their_own_model(monkeypatch):
+    _patch_client(monkeypatch, _client(lambda **kw: _stream([_resp(kw["model"])])))
+    first, second = ge.ExplanationRun("default"), ge.ExplanationRun("default")
+    with (
+        closing(ge._explain_grammar_stream("例", "", model="first", run=first)) as first_stream,
+        closing(ge._explain_grammar_stream("例", "", model="second", run=second)) as second_stream,
+    ):
+        assert next(first_stream) == "first"
+        assert next(second_stream) == "second"
+        assert first.model == "first"
+        assert second.model == "second"
 
 
 def test_tidy_bullets_dedupes_and_deparenthesises():
