@@ -244,6 +244,7 @@ def es_conjugations(word: str) -> dict | None:
 
 
 @lru_cache(maxsize=512)
+@qdrant_limited
 def _search_cached(query: str, num_results: int) -> tuple[SearchResponse, float]:
     t0 = time.perf_counter()
     results = tuple(_es_query(query, num_results))
@@ -256,7 +257,6 @@ def _search_cached(query: str, num_results: int) -> tuple[SearchResponse, float]
     return resp, time.perf_counter()
 
 
-@qdrant_limited
 def search_es(query: str, num_results: int = 5) -> SearchResponse:
     """Full es pipeline: normalise → (cache) → hybrid retrieve. Same response
     shape and caching discipline as app.retrieval.search."""

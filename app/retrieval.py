@@ -1465,7 +1465,6 @@ def morph_hint(sentence: str) -> str:
 
 # ── Public entry point ───────────────────────────────────────────────────────
 
-@qdrant_limited
 def search(
     query: str,
     num_results: int = 5,
@@ -1543,8 +1542,15 @@ def _search_cached(
     # headword ('二十五日') — swap in the spelling so the real entry answers.
     if alias := _counter_alias(rw.query):
         rw = replace(rw, query=alias, method="counter")
-    t1 = time.perf_counter()
+    # A cached/invalid search needs no database permit, and rewriting can
+    # wait on an LLM independently of the Qdrant budget.
+    return _retrieve_rewritten(rw, num_results, mode, t0, time.perf_counter())
 
+
+@qdrant_limited
+def _retrieve_rewritten(
+    rw: Rewrite, num_results: int, mode: str, t0: float, t1: float,
+) -> tuple[SearchResponse, float]:
     # The LLM pivot puts Japanese headwords first. Try them in rank order,
     # falling back to the English gloss only when every pivot search is empty
     # (e.g. the model invented a word outside the dictionary). Explicit

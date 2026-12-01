@@ -1,7 +1,12 @@
 """Retrieval routing for the Japanese rewrite pivot (no Qdrant/LLM)."""
 
 import threading
+from contextlib import contextmanager
 
+import pytest
+
+import app.config as config
+import app.lang.es as spanish
 import app.retrieval as retrieval
 from app.query_rewrite import Rewrite
 
@@ -61,6 +66,38 @@ def test_pivot_falls_back_to_english_when_japanese_candidates_are_empty(monkeypa
     assert calls == [("スーパー", "ja"), ("スーパーマーケット", "ja"), ("supermarket", "en_word")]
     assert resp.meta["route"] == "en_word"
     assert resp.results[0]["kanji_form"] == "supermarket"
+
+
+@pytest.mark.parametrize("pack", ["ja", "es"])
+def test_search_only_acquires_qdrant_permit_on_cache_miss(monkeypatch, pack):
+    events = []
+
+    @contextmanager
+    def slot():
+        events.append("permit")
+        yield
+
+    def rewrite(query, *_):
+        events.append("rewrite")
+        return Rewrite(query, query, "none")
+
+    monkeypatch.setattr(config, "qdrant_slot", slot)
+    if pack == "ja":
+        monkeypatch.setattr(retrieval, "rewrite_query", rewrite)
+        monkeypatch.setattr(retrieval, "embed_query", lambda *a, **k: (None, None))
+        monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [])
+        search, cached = retrieval.search, retrieval._search_cached
+    else:
+        monkeypatch.setattr(spanish, "_es_query", lambda *a: [])
+        search, cached = spanish.search_es, spanish._search_cached
+    cached.cache_clear()
+    try:
+        search("maintenance")
+        assert search("maintenance").meta["cached"]
+        assert search("a" * 1_000).meta["too_long"]
+        assert events == (["rewrite", "permit"] if pack == "ja" else ["permit"])
+    finally:
+        cached.cache_clear()
 
 
 # ── _infl_indexed: positive latches, everything else re-probes ───────────────
