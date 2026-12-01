@@ -1,5 +1,6 @@
 """LLM failover/retry behavior of the grammar explainer (SDK mocked out)."""
 
+from contextlib import contextmanager
 from unittest.mock import MagicMock
 
 import pytest
@@ -23,6 +24,11 @@ def _client(create):
     client = MagicMock()
     client.chat.completions.create.side_effect = create
     return client
+
+
+@contextmanager
+def _stream(chunks):
+    yield iter(chunks)
 
 
 def _no_sleep(monkeypatch):
@@ -117,7 +123,7 @@ def test_stream_failover(monkeypatch):
     def create(**kw):
         if kw["model"] == LLM_MODEL:
             raise RuntimeError("stream refused")
-        return iter([_resp("hel", None), _resp("lo", "stop")])
+        return _stream([_resp("hel", None), _resp("lo", "stop")])
 
     _patch_client(monkeypatch, _client(create))
     _no_sleep(monkeypatch)
@@ -151,10 +157,16 @@ def test_stream_tidy_strips_repeated_parentheticals(monkeypatch):
         _resp(" the subject.\n- **を** (を) — marks", None),
         _resp(" the object.\n- **が** (が) — marks the subject again.", "stop"),
     ]
-    _patch_client(monkeypatch, _client(lambda **kw: iter(chunks)))
+    _patch_client(monkeypatch, _client(lambda **kw: _stream(chunks)))
     _no_sleep(monkeypatch)
     out = "".join(ge.explain_grammar_stream("誰が食べますか。", "who eats"))
     assert out == "- **が** — marks the subject.\n- **を** — marks the object.\n"
+
+
+def test_stream_eof_without_provider_finish_is_an_error(monkeypatch):
+    _patch_client(monkeypatch, _client(lambda **kw: _stream([_resp("partial", None)])))
+    with pytest.raises(RuntimeError, match="did not finish"):
+        list(ge.explain_grammar_stream("文です。", "It is a sentence."))
 
 
 def test_tidy_bullets_dedupes_and_deparenthesises():

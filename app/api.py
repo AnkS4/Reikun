@@ -18,9 +18,11 @@ Docs: /docs (Swagger) · /redoc · /openapi.json.
 import json
 import logging
 import time
-from contextlib import asynccontextmanager
+from collections.abc import Generator
+from contextlib import asynccontextmanager, closing
 from typing import Annotated, Literal, cast, get_args
 
+from anyio import CancelScope
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -28,6 +30,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from qdrant_client.http.exceptions import UnexpectedResponse
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -1228,6 +1231,24 @@ def explain_endpoint(req: ExplainRequest) -> dict:
     }
 
 
+class _ExplanationResponse(StreamingResponse):
+    def __init__(self, events: Generator[str]) -> None:
+        self._events = events
+        super().__init__(
+            events, media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+        )
+
+    async def stream_response(self, send: Send) -> None:
+        try:
+            await super().stream_response(send)
+        finally:
+            # Starlette's threadpool iterator does not close the sync
+            # generator when sending to a disconnected client fails.
+            with CancelScope(shield=True):
+                await run_in_threadpool(self._events.close)
+
+
 @app.post("/explain/stream", tags=["grammar"], dependencies=[_explain_limit])
 def explain_stream_endpoint(req: ExplainRequest) -> StreamingResponse:
     """
@@ -1242,42 +1263,29 @@ def explain_stream_endpoint(req: ExplainRequest) -> StreamingResponse:
     t0 = time.perf_counter()
 
     def events():
-        ok = True
-        done_ok = True  # send the terminal done payload (false on client disconnect)
+        ok = False
         try:
-            for c in explain_grammar_stream(sentence, english, req.level, hint=hint):
-                # UTF-8 SSE stream: don't \uXXXX-escape the Japanese fragments.
-                yield f"data: {json.dumps({'text': c}, ensure_ascii=False)}\n\n"
+            with closing(explain_grammar_stream(sentence, english, req.level, hint=hint)) as chunks:
+                for chunk in chunks:
+                    yield f"data: {json.dumps({'text': chunk}, ensure_ascii=False)}\n\n"
+            ok = True
         except Exception:
             logger.exception("explain stream failed")
-            ok = False
             yield f"data: {json.dumps({'error': EXPLAIN_UNAVAILABLE})}\n\n"
-        except BaseException:
-            # GeneratorExit/CancelledError — the client went away. Record the
-            # (already-billed) explanation honestly and emit nothing further.
-            ok = False
-            done_ok = False
-            raise
+            return
         finally:
             latency_ms = int((time.perf_counter() - t0) * 1000)
             expl_id = telemetry().explanation(sentence, req.level, model=last_model(), latency_ms=latency_ms, ok=ok)
-            if done_ok:
-                payload = {
-                    "done": True,
-                    "explanation_id": expl_id,
-                    "latency_ms": latency_ms,
-                    "provider": LLM_PROVIDER,
-                    "model": last_model(),
-                }
-                yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+        payload = {
+            "done": True,
+            "explanation_id": expl_id,
+            "latency_ms": latency_ms,
+            "provider": LLM_PROVIDER,
+            "model": last_model(),
+        }
+        yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
-    # no-transform + X-Accel-Buffering: keep proxies from buffering or compressing
-    # the stream, which would hold every chunk back until the end.
-    return StreamingResponse(
-        events(),
-        media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
-    )
+    return _ExplanationResponse(events())
 
 
 @app.post(

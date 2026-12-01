@@ -23,7 +23,8 @@ the sentence x level space is too large for a useful hit rate.
 
 import re
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -531,7 +532,7 @@ def _explain_grammar_stream(
     *,
     model: str | None = None,
     hint: str = "",
-) -> Iterator[str]:
+) -> Generator[str]:
     """
     `explain_grammar_stream`'s transport: failover/retry/budget handling that
     yields the model's deltas unfiltered (the public wrapper tidies them).
@@ -553,20 +554,19 @@ def _explain_grammar_stream(
     for m in _models_to_try(model):
         budget = cfg.token_budget
         for _attempt in range(2):
-            hit_length = False
+            finish = None
             try:
-                stream = _complete(m, messages, budget, "low",
-                                   stream=True, temperature=TEMPERATURE)
-                for chunk in stream:
-                    choice = chunk.choices[0] if chunk.choices else None
-                    if not choice:
-                        continue
-                    if choice.delta.content:
-                        emitted = True
-                        _last_model = m
-                        yield choice.delta.content
-                    if choice.finish_reason == "length":
-                        hit_length = True
+                with _complete(m, messages, budget, "low", stream=True, temperature=TEMPERATURE) as stream:
+                    for chunk in stream:
+                        choice = chunk.choices[0] if chunk.choices else None
+                        if not choice:
+                            continue
+                        if choice.delta.content:
+                            emitted = True
+                            _last_model = m
+                            yield choice.delta.content
+                        if finish := choice.finish_reason:
+                            break
             except Exception as exc:
                 if emitted:
                     raise
@@ -576,10 +576,12 @@ def _explain_grammar_stream(
                 time.sleep(wait)
                 continue
             if emitted:
-                if hit_length:
+                if finish == "length":
                     yield "\n\n*(cut off — press Explain again)*"
+                elif finish != "stop":
+                    raise RuntimeError("The provider did not finish the explanation")
                 return
-            if hit_length:  # reasoning ate the whole budget: retry bigger
+            if finish == "length":  # reasoning ate the whole budget: retry bigger
                 budget = int(budget * 1.5)
                 continue
             break  # empty stream, no error: next model
@@ -595,7 +597,7 @@ def explain_grammar_stream(
     *,
     model: str | None = None,
     hint: str = "",
-) -> Iterator[str]:
+) -> Generator[str]:
     """
     Generator variant of `explain_grammar` for SSE / st.write_stream: the
     transport in `_explain_grammar_stream` plus `_tidy_stream`, so the live
@@ -604,7 +606,5 @@ def explain_grammar_stream(
     repeated-pattern or scaffold bullets, and the level's bullet cap,
     applied line-buffered as the text arrives.
     """
-    yield from _tidy_stream(
-        _explain_grammar_stream(
-            sentence, english, jlpt_level, model=model, hint=hint),
-        _cfg(jlpt_level).max_bullets)
+    with closing(_explain_grammar_stream(sentence, english, jlpt_level, model=model, hint=hint)) as chunks:
+        yield from _tidy_stream(chunks, _cfg(jlpt_level).max_bullets)
