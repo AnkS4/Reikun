@@ -46,6 +46,43 @@
 // API_URL: the Cloud Run origin (`vars` in wrangler.jsonc).
 // PROXY_TOKEN: shared secret with the API's PROXY_IDENTITY_TOKEN
 // (set as a Worker secret / dashboard env — never committed).
+const MAX_PROXY_BODY_BYTES = 64 * 1024; // Match app/api.py's transport limit.
+
+function proxyError(detail, status) {
+	return Response.json({ detail }, { status });
+}
+
+async function readProxyBody(request) {
+	if (Number(request.headers.get("content-length")) > MAX_PROXY_BODY_BYTES) {
+		void request.body.cancel().catch(() => {});
+		return null;
+	}
+	const reader = request.body.getReader();
+	const chunks = [];
+	let size = 0;
+	try {
+		for (;;) {
+			const { done, value } = await reader.read();
+			if (done) break;
+			size += value.byteLength;
+			if (size > MAX_PROXY_BODY_BYTES) {
+				void reader.cancel().catch(() => {});
+				return null;
+			}
+			chunks.push(value);
+		}
+	} finally {
+		reader.releaseLock();
+	}
+	const body = new Uint8Array(size);
+	let offset = 0;
+	for (const chunk of chunks) {
+		body.set(chunk, offset);
+		offset += chunk.byteLength;
+	}
+	return body;
+}
+
 export default {
 	async fetch(request, env) {
 		const url = new URL(request.url);
@@ -186,12 +223,10 @@ async function proxy(request, target, env) {
 		if (env.PROXY_TOKEN) headers.set("x-reikun-proxy", env.PROXY_TOKEN);
 	}
 	try {
-		// The API's POST bodies are tiny JSON (feedback, explain, hover
-		// batches) — buffered, so the proxy needs no streaming-request
-		// scaffolding across runtimes (undici's `duplex` vs the Workers
-		// runtime, which rejects that key).
-		const body =
-			request.method === "GET" || request.method === "HEAD" ? undefined : await request.arrayBuffer();
+		// Buffer only the small JSON payloads the API accepts, including when
+		// the incoming request has no Content-Length.
+		const body = request.body ? await readProxyBody(request) : undefined;
+		if (body === null) return proxyError("Request body too large", 413);
 		return await fetch(target, {
 			method: request.method,
 			headers,
@@ -201,10 +236,7 @@ async function proxy(request, target, env) {
 		});
 	} catch (e) {
 		console.error(`proxy: ${new URL(target).pathname} unreachable: ${e?.message ?? e}`);
-		return new Response(JSON.stringify({ detail: "The dictionary API is unreachable right now." }), {
-			status: 502,
-			headers: { "content-type": "application/json" },
-		});
+		return proxyError("The dictionary API is unreachable right now.", 502);
 	}
 }
 
