@@ -47,6 +47,10 @@
 // PROXY_TOKEN: shared secret with the API's PROXY_IDENTITY_TOKEN
 // (set as a Worker secret / dashboard env — never committed).
 const MAX_PROXY_BODY_BYTES = 64 * 1024; // Match app/api.py's transport limit.
+const CLIENT_ROUTES = new Set([
+	"/conjugations", "/history", "/kana", "/kanji-group",
+	"/es/conjugations", "/es/etymology", "/es/families", "/es/history", "/es/idioms", "/es/verbs",
+]);
 
 function proxyError(detail, status) {
 	return Response.json({ detail }, { status });
@@ -128,6 +132,9 @@ export default {
 		}
 
 		const api = (env.API_URL || "").replace(/\/+$/, "");
+		if (!api && /^\/(?:api|lite|es\/lite)(?:\/|$)/.test(url.pathname)) {
+			return proxyError("The dictionary API is not configured.", 503);
+		}
 		if (api) {
 			// Spanish Lite is browser-visible at /es/lite/* (same path the API
 			// serves); the pack header drives its Spanish chrome.
@@ -145,28 +152,20 @@ export default {
 				return proxy(request, api + path + url.search, env);
 			}
 		}
-		// "/" reaches the Worker (run_worker_first): the Japanese home is the
-		// prerendered index.html. The Spanish home (/es) is client-rendered and
-		// falls through to the neutral shell below.
-		if (url.pathname === "/") {
-			const home = await env.ASSETS.fetch(new URL("/index.html", request.url));
-			if (home.ok) {
-				const headers = new Headers(home.headers);
-				headers.set("content-type", "text/html; charset=utf-8");
-				headers.set("cache-control", "no-cache");
-				return new Response(home.body, { status: 200, headers });
-			}
-		}
 		// Real static assets and prerendered pages (run_worker_first sends every
 		// request here first). Preserve the asset's own headers and cache rules.
-		const asset = await env.ASSETS.fetch(new URL(url.pathname + url.search, request.url));
-		if (asset.ok) return asset;
+		const asset = await env.ASSETS.fetch(request);
+		const navigation = request.method === "GET" || request.method === "HEAD";
+		if (asset.status !== 404 || !navigation || !CLIENT_ROUTES.has(url.pathname.replace(/\/$/, ""))) {
+			return asset;
+		}
 
 		// The SPA shell — adapter-static's 200.html fallback (a neutral shell,
 		// unlike index.html, which is the prerendered home page). Served with a
 		// 200 so the client router can take over the requested URL.
-		const shell = await env.ASSETS.fetch(new URL("/200.html", request.url));
-		if (!shell.ok) {
+		// Cloudflare redirects /200.html to its extensionless URL.
+		const shell = await env.ASSETS.fetch(new Request(new URL("/200", request.url), request));
+		if (!shell.ok && shell.status !== 304) {
 			return new Response("Service unavailable — the app shell is missing.", {
 				status: 503,
 				headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
@@ -175,7 +174,7 @@ export default {
 		const headers = new Headers(shell.headers);
 		headers.set("content-type", "text/html; charset=utf-8");
 		headers.set("cache-control", "no-cache");
-		return new Response(shell.body, { status: 200, headers });
+		return new Response(shell.body, { status: shell.status, headers });
 	},
 	async scheduled(_, env, ctx) {
 		const base = env.API_URL;

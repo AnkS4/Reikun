@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import worker from '../worker.js';
 
@@ -41,4 +42,53 @@ test('proxy rejects oversized bodies whether or not a content length is supplied
 	}), proxy);
 	assert.equal(response.status, 201);
 	assert.equal(new TextDecoder().decode(upstream.mock.calls[0].arguments[1]?.body), body);
+});
+
+test('only non-prerendered pages fall back to the SPA shell', async () => {
+	const paths: string[] = [];
+	const ASSETS = {
+		fetch: async (request: Request) => {
+			const path = new URL(request.url).pathname;
+			paths.push(path);
+			return path === '/200' ? new Response('shell') : new Response(null, { status: 404 });
+		}
+	};
+	const routes = new URL('../src/routes/', import.meta.url);
+	for (const file of readdirSync(routes, { recursive: true, encoding: 'utf8' })) {
+		if (!file.endsWith('/+page.ts')) continue;
+		if (!readFileSync(new URL(file, routes), 'utf8').includes('prerender = false')) continue;
+		const path = '/' + file.replace('/+page.ts', '');
+		const response = await worker.fetch(new Request(`https://www.reikun.app${path}`), { ...env, ASSETS });
+		assert.equal(response.status, 200, path);
+		assert.equal(await response.text(), 'shell', path);
+	}
+
+	for (const path of ['/_app/immutable/chunks/stale.js', '/kanji/水/__data.json', '/a-page-that-does-not-exist']) {
+		paths.length = 0;
+		const request = new Request(`https://www.reikun.app${path}`);
+		const response = await worker.fetch(request, { ...env, ASSETS });
+		assert.equal(response.status, 404, path);
+		assert.deepEqual(paths, [new URL(request.url).pathname]);
+	}
+});
+
+test('asset handling preserves the incoming method, conditions and response status', async () => {
+	const request = new Request('https://www.reikun.app/fonts/fonts.css', {
+		method: 'HEAD', headers: { 'if-none-match': '"current"' }
+	});
+	const ASSETS = { fetch: async (forwarded: Request) => {
+		assert.equal(forwarded.method, 'HEAD');
+		assert.equal(forwarded.headers.get('if-none-match'), '"current"');
+		return new Response(null, { status: 304, headers: { etag: '"current"' } });
+	} };
+	const response = await worker.fetch(request, { ...env, ASSETS });
+	assert.equal(response.status, 304);
+	assert.equal(response.headers.get('etag'), '"current"');
+});
+
+test('unconfigured API and Lite routes return a real 503', async () => {
+	for (const path of ['/api/ready', '/lite', '/es/lite/about']) {
+		const response = await worker.fetch(new Request(`https://www.reikun.app${path}`), env);
+		assert.equal(response.status, 503, path);
+	}
 });
