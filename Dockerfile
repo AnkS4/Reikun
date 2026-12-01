@@ -26,7 +26,7 @@ WORKDIR /app
 
 # deps layer — cached until uv.lock changes
 COPY --chown=app:app pyproject.toml uv.lock ./
-RUN /usr/local/bin/python -m pip install --no-cache-dir --target=/tmp/uvpkg uv==0.12.17 \
+RUN /usr/local/bin/python -m pip install --no-cache-dir --target=/tmp/uvpkg uv==0.13.11 \
     && /tmp/uvpkg/bin/uv sync --frozen --no-default-groups --no-install-project \
     && rm -rf /tmp/uvpkg /home/app/.cache/uv
 ENV PATH="/app/.venv/bin:$PATH"
@@ -40,7 +40,7 @@ RUN python -c "from app.embedder import warm_models; warm_models()"
 COPY --chown=app:app LICENSE NOTICE ./
 COPY --chown=app:app app/ app/
 COPY --chown=app:app scripts/ scripts/
-RUN /usr/local/bin/python -m pip install --no-cache-dir --target=/tmp/uvpkg uv==0.12.17 \
+RUN /usr/local/bin/python -m pip install --no-cache-dir --target=/tmp/uvpkg uv==0.13.11 \
     && /tmp/uvpkg/bin/uv sync --frozen --no-default-groups --group ingest \
     && rm -rf /tmp/uvpkg /home/app/.cache/uv
 
