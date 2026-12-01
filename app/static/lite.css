@@ -531,7 +531,7 @@ margin:2.25rem 0 var(--space-3)}
 main{flex:0 0 auto;padding-bottom:var(--rule-gap)}
 main>:last-child{margin-bottom:0}
 footer{margin-top:0;border-top:1px solid var(--border-soft);padding-top:var(--rule-gap);
-font-size:var(--fs-md);color:var(--text);max-width:50rem;margin-left:auto;margin-right:auto}
+ font-size:var(--fs-md);color:var(--text);width:100%;max-width:50rem;margin-left:auto;margin-right:auto}
 @media (min-width:1024px){body{max-width:60rem}footer{max-width:60rem}}
 footer p:first-of-type{font-weight:500}
 footer p:last-of-type{font-size:var(--fs-xs);line-height:1.55;color:var(--text-faint)}

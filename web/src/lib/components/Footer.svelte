@@ -20,7 +20,6 @@
 			<a href="{prefix}/about">About</a> ·
 			<a href="{prefix}/privacy">Privacy</a> ·
 			<a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
-			<a href="/licenses/reikun.txt">Code: Apache-2.0</a> ·
 			<a href="{prefix}/about#data-sources">Licenses &amp; sources</a>
 		</p>
 		{#if pack === 'es'}

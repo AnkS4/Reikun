@@ -264,7 +264,6 @@ _FOOTER = """<footer>
 <a href="/lite/about">About</a> ·
 <a href="/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
-<a href="/lite/licenses/reikun.txt">Code: Apache-2.0</a> ·
 <a href="/lite/about#data-sources">Licenses &amp; sources</a></p>
 <p>Dictionary data powered by
 <a href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html" target="_blank"
@@ -2162,13 +2161,15 @@ def lite_about(
         heading = esc(_t(lang, "aboutTitle"))
         lede = esc(_t(lang, "es_lite_about_text"))
         features = (
-            f'<li><b>{esc(_t(lang, "search"))}</b> — {esc(_t(lang, "es_lite_tagline"))}</li>'
-            f'<li><b>{esc(_t(lang, "es_lite_etymology"))}</b> — {esc(_t(lang, "es_lite_browse_etymology"))}</li>'
-            f'<li><b>{esc(_t(lang, "es_lite_families"))}</b> — {esc(_t(lang, "es_lite_browse_families"))}</li>'
-            f'<li><b>{esc(_t(lang, "conjugations"))}</b> — {esc(_t(lang, "conjugationsTitle"))}</li>'
+            f'<li><b><a href="/es/lite">{esc(_t(lang, "search"))}</a></b> — {esc(_t(lang, "es_lite_tagline"))}</li>'
+            f'<li><b>{esc(_t(lang, "conjugations"))}</b> — {esc(_t(lang, "es_about_conjugations"))}</li>'
+            f'<li><b><a href="/es/lite/etymology">{esc(_t(lang, "es_lite_etymology"))}</a></b>'
+            f' — {esc(_t(lang, "es_lite_browse_etymology"))}</li>'
+            f'<li><b><a href="/es/lite/families">{esc(_t(lang, "es_lite_families"))}</a></b>'
+            f' — {esc(_t(lang, "es_lite_browse_families"))}</li>'
         )
         extra_sections = ""
-        how = 'Every Lite page is one plain HTML document — no JavaScript and no tracker.'
+        how = esc(_t(lang, "es_about_how"))
     else:
         data_para = (
             f'{esc(_t(lang, "dataBefore"))}'
@@ -2211,18 +2212,18 @@ def lite_about(
 {features}
 </ul>
 <h2 id="lite">{esc(_t(lang, "liteVsFull"))}</h2>
-<p>{esc(_t(lang, "liteVsFullText"))}</p>
+<p>{esc(_t(lang, "es_about_lite" if es_pack else "liteVsFullText"))}</p>
 <h2>{esc(_t(lang, "howItWorks"))}</h2>
 <p>{how}</p>
 <h2 id="data-sources">{esc(_t(lang, "dataSources"))}</h2>
 <p>{data_para}</p>
 <h3>{esc(_t(lang, "credits"))}</h3>
-<p><a href="/lite/licenses/reikun.txt">Reikun code (Apache-2.0)</a> ·
+<p><a href="/lite/licenses/reikun.txt">Apache License 2.0 (Reikun source code)</a> ·
 <a href="/lite/licenses/third-party.txt">Third-party notices</a> ·
 <a href="/lite/licenses/fonts.txt">Font license (OFL-1.1)</a></p>
 {extra_sections}
 <h2>{esc(_t(lang, "privacy"))}</h2>
-<p>{esc(_t(lang, "privacyText"))}</p>
+<p>{esc(_t(lang, "es_about_privacy" if es_pack else "privacyText"))}</p>
 <p><a href="{'/es' if es_pack else ''}/lite/privacy">{esc(_t(lang, "privacyMore"))}</a></p>
 <h2>{esc(_t(lang, "source"))}</h2>
 <p>{source_para}</p>
@@ -2241,6 +2242,7 @@ def lite_about(
         header_markup=header_markup,
         brand_markup=brand_markup,
         footer_markup=footer_markup,
+        description=_t(lang, "es_lite_description" if es_pack else "aboutMeta"),
         canonical=canonical,
     )
 

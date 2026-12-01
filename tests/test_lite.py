@@ -1136,11 +1136,15 @@ def test_spanish_lite_explore_tiles_have_icons() -> None:
 
 
 def test_spanish_lite_about_reuses_the_shared_document() -> None:
-    page = client.get("/es/lite/about", headers={"x-reikun-language-pack": "es"})
+    page = client.get("/es/lite/about", headers={"cookie": "lite_lang=es"})
     assert 'class="about"' in page.text and 'id="lite"' in page.text
     assert "Reikun v" in page.text
     assert "Wiktionary" in page.text and "Tatoeba" in page.text
     assert "JMdict" not in page.text and "KanjiVG" not in page.text
+    assert 'content="Diccionario abierto de español' in page.text
+    assert "reconoce lemas y formas flexionadas" in page.text
+    assert 'href="/es/lite/families"' in page.text
+    assert "furigana" not in page.text and "JLPT" not in page.text
     assert "ALPHA" in page.text  # Spanish chrome, not the generic Japanese header
 
 

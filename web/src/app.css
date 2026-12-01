@@ -2846,6 +2846,7 @@ a.kanji-tip {
 	   carry the same metrics here or it stretches edge-to-edge. Equal space
 	   above and below the border comes from --rule-gap on both sides. */
 	flex-shrink: 0;
+	width: 100%;
 	max-width: 50rem;
 	margin: 0 auto;
 	padding: var(--rule-gap) 1.25rem;

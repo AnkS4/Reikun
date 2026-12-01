@@ -92,7 +92,6 @@ _FOOTER = """<footer>
 <a href="/es/lite/about">About</a> ·
 <a href="/es/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
-<a href="/lite/licenses/reikun.txt">Code: Apache-2.0</a> ·
 <a href="/es/lite/about#data-sources">Licenses &amp; sources</a></p>
 <p>Dictionary data from
 <a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> and

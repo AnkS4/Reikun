@@ -13,35 +13,42 @@
 
 <svelte:head>
 	<title>{t('aboutTitle')}</title>
-	<meta name="description" content={t('aboutMeta')} />
+	<meta name="description" content={t(pack === 'es' ? 'es_lite_description' : 'aboutMeta')} />
 </svelte:head>
 
 <Header />
 
 <article class="about">
 	<div class="about-title-row">
-		<h1>{t('aboutTitle')} <span lang="ja">(例訓)</span></h1>
+		<h1>{t('aboutTitle')}{#if pack === 'ja'} <span lang="ja">(例訓)</span>{/if}</h1>
 	</div>
-	<p class="lede">{t('aboutLede')}</p>
+	<p class="lede">{t(pack === 'es' ? 'es_lite_about_text' : 'aboutLede')}</p>
 
 	<section>
 		<h2>{t('whatItDoes')}</h2>
 		<ul>
-			<li><strong>{t('search')}</strong> — {t('searchText')}</li>
-			<li><strong>{t('breakdownBold')}</strong> — {t('breakdownText')}</li>
-			<li><strong>{t('kanjiBold')}</strong> — {t('kanjiText')}</li>
-			<li><strong>{t('grammarBold')}</strong> — {t('grammarText')}</li>
+			{#if pack === 'es'}
+				<li><strong><a href="/es">{t('search')}</a></strong> — {t('es_lite_tagline')}</li>
+				<li><strong>{t('conjugations')}</strong> — {t('es_about_conjugations')}</li>
+				<li><strong><a href="/es/etymology">{t('es_lite_etymology')}</a></strong> — {t('es_lite_browse_etymology')}</li>
+				<li><strong><a href="/es/families">{t('es_lite_families')}</a></strong> — {t('es_lite_browse_families')}</li>
+			{:else}
+				<li><strong>{t('search')}</strong> — {t('searchText')}</li>
+				<li><strong>{t('breakdownBold')}</strong> — {t('breakdownText')}</li>
+				<li><strong>{t('kanjiBold')}</strong> — {t('kanjiText')}</li>
+				<li><strong>{t('grammarBold')}</strong> — {t('grammarText')}</li>
+			{/if}
 		</ul>
 	</section>
 
 	<section id="lite">
 		<h2>{t('liteVsFull')}</h2>
-		<p>{t('liteVsFullText')}</p>
+		<p>{t(pack === 'es' ? 'es_about_lite' : 'liteVsFullText')}</p>
 	</section>
 
 	<section>
 		<h2>{t('howItWorks')}</h2>
-		<p>{t('howText')}</p>
+		<p>{t(pack === 'es' ? 'es_about_how' : 'howText')}</p>
 	</section>
 
 	<section id="data-sources">
@@ -95,21 +102,23 @@
 		{/if}
 		<h3>{t('credits')}</h3>
 		<p>
-			<a href="/licenses/reikun.txt">Reikun code (Apache-2.0)</a> ·
+			<a href="/licenses/reikun.txt">Apache License 2.0 (Reikun source code)</a> ·
 			<a href="/licenses/third-party.txt">Third-party notices</a> ·
 			<a href="/fonts/OFL.txt">Font license (OFL-1.1)</a>
 			{#if import.meta.env.PROD} · <a href="/licenses/browser.txt">Browser dependency licenses</a>{/if}
 		</p>
 	</section>
 
-	<section>
-		<h2>{t('loanwordsTitle')}</h2>
-		<p>{t('loanwordsAboutText')} <a href="/loanwords">{t('loanwordsBrowse')}</a></p>
-	</section>
+	{#if pack === 'ja'}
+		<section>
+			<h2>{t('loanwordsTitle')}</h2>
+			<p>{t('loanwordsAboutText')} <a href="/loanwords">{t('loanwordsBrowse')}</a></p>
+		</section>
+	{/if}
 
 	<section>
 		<h2>{t('privacy')}</h2>
-		<p>{t('privacyText')}</p>
+		<p>{t(pack === 'es' ? 'es_about_privacy' : 'privacyText')}</p>
 		<p><a href={pack === 'es' ? '/es/privacy' : '/privacy'}>{t('privacyMore')}</a></p>
 	</section>
 
