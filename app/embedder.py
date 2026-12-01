@@ -28,6 +28,7 @@ from app.config import EMBED_MODEL, MODELS_DIR, QDRANT_CLOUD_INFERENCE, SPARSE_M
 
 VECTOR_DIM = 384
 CACHE_DIR = str(MODELS_DIR)
+type QueryVectors = tuple[list[float] | Document | None, SparseEmbedding | Document | None]
 
 
 @cache
@@ -42,7 +43,7 @@ def sparse_model() -> SparseTextEmbedding:
 
 def embed_query(
     text: str, *, dense: bool = True, sparse: bool = True,
-) -> tuple[list[float] | None, SparseEmbedding | None] | Document:
+) -> QueryVectors:
     """
     Dense + sparse embeddings for a single query (uses query-side prefixes).
 
@@ -51,27 +52,14 @@ def embed_query(
     English-tuned dense model adds nothing but latency there), `vector` mode
     never reads the sparse one. A skipped side comes back as None.
 
-    When QDRANT_CLOUD_INFERENCE is enabled, returns a qdrant_client.models.Document
-    instead of pre-computed vectors — Qdrant Cloud handles embedding.
+    In cloud mode, each enabled side is a Document for its own model. The
+    caller still selects and fuses the named vectors, just as in local mode.
     """
     if QDRANT_CLOUD_INFERENCE:
-        # Cloud inference: return Document for Qdrant to embed
-        # Model names must be fully qualified (e.g. sentence-transformers/all-MiniLM-L6-v2)
-        from app.config import EMBED_MODEL, SPARSE_MODEL
-
-        if dense and sparse:
-            # For hybrid, Qdrant can handle both in one Document via options
-            document = Document(text=text, model=EMBED_MODEL, options={"sparse_model": SPARSE_MODEL})
-        elif dense:
-            document = Document(text=text, model=EMBED_MODEL)
-        elif sparse:
-            document = Document(text=text, model=SPARSE_MODEL)
-        else:
-            # Neither dense nor sparse - shouldn't happen in practice
-            dense_vec = None
-            sparse_vec = None
-            return dense_vec, sparse_vec
-        return document
+        return (
+            Document(text=text, model=EMBED_MODEL) if dense else None,
+            Document(text=text, model=SPARSE_MODEL) if sparse else None,
+        )
 
     # Local inference: compute vectors with FastEmbed
     dense_vec = next(iter(dense_model().query_embed(text))).tolist() if dense else None

@@ -107,14 +107,10 @@ def _es_query(query: str, num_results: int, vectors=None) -> list[dict]:
       "diminutive of casa"), and a low-weight word arm catches Spanish
       homographs.
     """
-    vectors = vectors or embed_query(query)
+    spanish = _looks_spanish(query)
+    vectors = vectors or embed_query(query, dense=not spanish)
     pool = _pool(num_results)
     client = qdrant_client()
-    if not isinstance(vectors, tuple):
-        # Cloud inference: the Document carries both vectors; Qdrant fuses.
-        hits = client.query_points(ES_COLLECTION, query=vectors, limit=num_results).points
-        return [_es_hit_to_dict(h) for h in hits]
-
     dense, sparse = vectors
     sparse_arm: Prefetch | None = None
     if sparse is not None:
@@ -124,7 +120,7 @@ def _es_query(query: str, num_results: int, vectors=None) -> list[dict]:
         filter=es_word_filter(query),
         limit=pool,
     )
-    if _looks_spanish(query):
+    if spanish:
         arms = [(sparse_arm, 1.0), (word_arm, 3.0)]
     else:  # English (or ambiguous) input
         arms = [

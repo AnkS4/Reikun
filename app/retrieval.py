@@ -74,7 +74,7 @@ from app.config import (
     qdrant_client,
     qdrant_limited,
 )
-from app.embedder import embed_query, warm_models
+from app.embedder import QueryVectors, embed_query, warm_models
 from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.kanji_lookup import has_kanji, is_kanji
 from app.query_rewrite import Rewrite, contains_japanese, gloss_key, is_japanese, normalise, rewrite_query
@@ -375,18 +375,18 @@ def is_headword(term: str) -> bool:
     return qdrant_client().count(COLLECTION, count_filter=flt, exact=True).count > 0
 
 
-def _sparse(vec: SparseEmbedding) -> SparseVector:
+def _sparse(vec: SparseEmbedding | Document) -> SparseVector | Document:
+    if isinstance(vec, Document):
+        return vec
     return SparseVector(indices=vec.indices.tolist(), values=vec.values.tolist())
 
 
-def _sparse_of(
-    vectors: tuple[list[float] | None, SparseEmbedding | None] | Document,
-) -> SparseEmbedding:
+def _sparse_of(vectors: QueryVectors) -> SparseEmbedding | Document:
     """The sparse component of embed_query's result, for the search arms that
     always request the sparse model. `None` comes back only when a caller
     passed sparse=False — a plan bug, not a runtime state — so this raises
     instead of feeding None into a Qdrant query."""
-    if not isinstance(vectors, Document) and vectors[1] is not None:
+    if vectors[1] is not None:
         return vectors[1]
     raise RuntimeError("search arm ran with the sparse embedding disabled")
 
@@ -399,30 +399,17 @@ def _pool(num_results: int) -> int:
 
 def vector_search(query: str, num_results: int = 5, *, vectors=None) -> list[dict]:
     """Dense cosine search only."""
-    vectors = vectors or embed_query(query)
-    if isinstance(vectors, Document):
-        # Cloud inference: pass Document directly
-        hits = qdrant_client().query_points(COLLECTION, query=vectors, using=DENSE_VECTOR, limit=num_results).points
-    else:
-        # Local inference: unpack pre-computed vectors
-        dense, _ = vectors
-        hits = qdrant_client().query_points(COLLECTION, query=dense, using=DENSE_VECTOR, limit=num_results).points
+    dense, _ = vectors or embed_query(query, sparse=False)
+    hits = qdrant_client().query_points(COLLECTION, query=dense, using=DENSE_VECTOR, limit=num_results).points
     return [_hit_to_dict(h) for h in hits]
 
 
 def text_search(query: str, num_results: int = 5, *, vectors=None) -> list[dict]:
     """Sparse BM25 search only."""
-    vectors = vectors or embed_query(query)
-    if isinstance(vectors, Document):
-        # Cloud inference: pass Document directly
-        hits = qdrant_client().query_points(
-            COLLECTION, query=vectors, using=SPARSE_VECTOR, limit=num_results
-        ).points
-    else:
-        # Local inference: unpack pre-computed vectors
-        hits = qdrant_client().query_points(
-            COLLECTION, query=_sparse(_sparse_of(vectors)), using=SPARSE_VECTOR, limit=num_results
-        ).points
+    vectors = vectors or embed_query(query, dense=False)
+    hits = qdrant_client().query_points(
+        COLLECTION, query=_sparse(_sparse_of(vectors)), using=SPARSE_VECTOR, limit=num_results
+    ).points
     return [_hit_to_dict(h) for h in hits]
 
 
@@ -430,24 +417,15 @@ def hybrid_search(query: str, num_results: int = 5, *, vectors=None) -> list[dic
     """Dense + BM25 + exact-match arms fused with RRF inside Qdrant."""
     vectors = vectors or embed_query(query)
     pool = _pool(num_results)
-    if isinstance(vectors, Document):
-        # Cloud inference: pass Document directly (Qdrant handles dense+BM25 fusion)
-        hits = qdrant_client().query_points(
-            COLLECTION,
-            query=vectors,
-            limit=num_results,
-        ).points
-    else:
-        # Local inference: unpack pre-computed vectors
-        dense, _ = vectors
-        sparse_vec = _sparse(_sparse_of(vectors))
-        hits = qdrant_client().query_points(
-            COLLECTION,
-            prefetch=[
-                Prefetch(query=dense, using=DENSE_VECTOR, limit=pool),
-                Prefetch(query=sparse_vec, using=SPARSE_VECTOR, limit=pool),
-                Prefetch(query=dense, using=DENSE_VECTOR, filter=_exact_filter(query), limit=pool),
-            ],
+    dense, _ = vectors
+    sparse_vec = _sparse(_sparse_of(vectors))
+    hits = qdrant_client().query_points(
+        COLLECTION,
+        prefetch=[
+            Prefetch(query=dense, using=DENSE_VECTOR, limit=pool),
+            Prefetch(query=sparse_vec, using=SPARSE_VECTOR, limit=pool),
+            Prefetch(query=dense, using=DENSE_VECTOR, filter=_exact_filter(query), limit=pool),
+        ],
         query=FusionQuery(fusion=Fusion.RRF),
         limit=num_results,
     ).points
@@ -472,12 +450,6 @@ def _rrf(prefetches: list[Prefetch], weights: list[float], limit: int,
 
 
 def _auto_search(query: str, num_results: int, *, vectors, route: str) -> list[dict]:
-    if isinstance(vectors, Document):
-        # Cloud inference: Qdrant handles all routing internally
-        hits = qdrant_client().query_points(COLLECTION, query=vectors, limit=num_results).points
-        return [_hit_to_dict(h) for h in hits]
-
-    # Local inference: unpack pre-computed vectors
     dense, _ = vectors
     sparse_vec = _sparse(_sparse_of(vectors))
     pool = _pool(num_results)
@@ -491,7 +463,7 @@ def _auto_search(query: str, num_results: int, *, vectors, route: str) -> list[d
         # is frequency-blind: a kana query that two entries share (じてんしゃ
         # → 自転車 and 次点者) came back rare-word-first.
         params: dict[str, Any] = {
-            "prefetch": _rrf(
+            "prefetch": Prefetch(**_rrf(
                 [
                     Prefetch(query=sparse_vec, using=SPARSE_VECTOR, limit=pool),
                     # The exact arm can't ride the query's own sparse vector: a
@@ -507,7 +479,7 @@ def _auto_search(query: str, num_results: int, *, vectors, route: str) -> list[d
                 ],
                 weights=[1.0, 2.0],
                 limit=pool,
-            ),
+            )),
             "query": FormulaQuery(
                 defaults={"wf_score": 0.0},
                 formula=SumExpression(sum=[
