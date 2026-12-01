@@ -28,6 +28,8 @@ COPY web/ ./
 COPY LICENSE NOTICE /
 COPY i18n/ /i18n/
 COPY kana.json /kana.json
+# The server-side kanji prerender imports these from the repository root.
+COPY data/processed/ja/kanji_table.json data/processed/ja/strokes.json /data/processed/ja/
 
 # PUBLIC_API_BASE is baked into the static bundle ($app/env/public declares it
 # `static: true`) — pass it as a build arg (docker-compose's web service does)
