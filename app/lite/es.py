@@ -13,7 +13,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS
+from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
 from app.es_explore import (
     EXPLORE_QUERY_MAX,
     EXPRESSION_KINDS,
@@ -29,6 +29,7 @@ from app.lite import (
     _RECENT_COOKIE,
     _controls,
     _controls_lang,
+    _current_path,
     _fmt_count,
     _href,
     _icon,
@@ -110,12 +111,15 @@ Sentences from <a href="https://tatoeba.org/" target="_blank" rel="noopener nore
 </footer>"""
 
 
-def _render_page(request: Request, title: str, body: str, *, hero: bool = False) -> HTMLResponse:
+def _render_page(
+    request: Request, title: str, body: str, *, hero: bool = False, status_code: int = 200,
+) -> HTMLResponse:
     lang = _controls_lang(request)
     description = _t(lang, "es_lite_description")
     return _shared_page(
         title,
         body,
+        status_code=status_code,
         controls=_controls(request),
         theme=_read_theme(request),
         lang=lang,
@@ -129,6 +133,23 @@ def _render_page(request: Request, title: str, body: str, *, hero: bool = False)
         status_pack="es",
         pack="es",
     )
+
+
+def _lookup_error(request: Request, lang: str, error: Exception, *, query: str = "") -> HTMLResponse:
+    busy = isinstance(error, QdrantBusy)
+    if not busy:
+        logger.exception("Spanish Lite lookup failed")
+    title = _t(lang, "es_lite_search_error_title" if query else "lite_lookupUnavailable")
+    message = _t(lang, "es_lite_search_error" if query else "lite_searchUnavailable")
+    body = _search_form(query, lang=lang) if query else ""
+    body += (
+        f'<p class="warn">{esc(message)}</p>'
+        f'<p><a href="{esc(_current_path(request))}">{esc(_t(lang, "retry"))}</a></p>'
+    )
+    response = _render_page(request, title, body, status_code=503 if busy else 502)
+    if busy:
+        response.headers["Retry-After"] = "1"
+    return response
 
 
 def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es") -> str:
@@ -274,10 +295,8 @@ def es_lite_search(request: Request, q: str = "") -> Response:
         return _render_page(request, _t(lang, "search"), _search_form(autofocus=True, lang=lang))
     try:
         response = search_es(query, _DEFAULT_COUNT)
-    except Exception:
-        logger.exception("Spanish Lite search failed")
-        body = _search_form(query, lang=lang) + f'<p class="warn">{esc(_t(lang, "es_lite_search_error"))}</p>'
-        return _render_page(request, _t(lang, "es_lite_search_error_title"), body)
+    except Exception as exc:
+        return _lookup_error(request, lang, exc, query=query)
     top = response.results[0] if response.results else {}
     telemetry().search(
         query, rewritten_query=response.rewrite.query, rewrite_method=response.rewrite.method,
@@ -336,7 +355,10 @@ def es_lite_conjugations(request: Request, word: str = Query(default="", max_len
     if not query:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_conj_no_word"))}</p>'
         return _render_page(request, _t(lang, "conjugations"), body)
-    table = es_conjugations(query)
+    try:
+        table = es_conjugations(query)
+    except Exception as exc:
+        return _lookup_error(request, lang, exc)
     if not table:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_conj_no_data", word=query))}</p>'
         return _render_page(request, f"{_t(lang, 'conjugations')} — {query}", body)
@@ -408,7 +430,10 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
     ui_lang = _controls_lang(request)
     title = _t(ui_lang, "es_lite_etymology")
     if not lang:
-        facets = es_etymology_facets()
+        try:
+            facets = es_etymology_facets()
+        except Exception as exc:
+            return _lookup_error(request, ui_lang, exc)
         cards = "".join(
             f'<li><a class="browse-tile" href="/es/lite/etymology?lang={quote(item["lang"], safe="")}">'
             f'<span class="browse-name">{esc(item["name"])}</span><span class="browse-desc">'
@@ -417,7 +442,10 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
         )
         body = f'<h1>{esc(title)}</h1><p>{esc(_t(ui_lang, "es_lite_origin_intro"))}</p><ul class="kg-grid">{cards}</ul>'
         return _render_page(request, title, body)
-    page = es_etymology_page(lang, offset, _PAGE_SIZE)
+    try:
+        page = es_etymology_page(lang, offset, _PAGE_SIZE)
+    except Exception as exc:
+        return _lookup_error(request, ui_lang, exc)
     if not page:
         body = f'<h1>{esc(title)}</h1><p>{esc(_t(ui_lang, "es_lite_no_origins"))}</p>'
         return _render_page(request, title, body)

@@ -85,6 +85,14 @@ def _kanji_unavailable(exc: Exception) -> HTTPException:
     logger.exception("kanji metadata table unavailable", exc_info=exc)
     return HTTPException(503, "Kanji metadata table unavailable")
 
+
+def _database_busy() -> HTTPException:
+    return HTTPException(
+        503, "The dictionary is busy. Please try again shortly.",
+        headers={"Retry-After": "1", "Cache-Control": "no-store"},
+    )
+
+
 logger = logging.getLogger("reikun.api")
 
 # Standalone `uvicorn app.api:app` doesn't configure the root logger, so do it
@@ -244,6 +252,8 @@ async def security_headers(request: Request, call_next):
     response = await call_next(request)
     for name, value in _LITE_SECURITY_HEADERS.items():
         response.headers.setdefault(name, value)
+    if request.url.path in {"/ready", "/es/ready"}:
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -734,8 +744,7 @@ def ready(response: Response) -> dict:
             raise HTTPException(503, f"Qdrant error: {exc.status_code}") from exc
         count = 0
     except QdrantBusy as exc:
-        response.headers["Retry-After"] = "1"
-        raise HTTPException(503, str(exc)) from exc
+        raise _database_busy() from exc
     except Exception as exc:  # connection refused, DNS, …
         raise HTTPException(503, f"Qdrant unreachable: {type(exc).__name__}") from exc
     if not count:
@@ -770,6 +779,8 @@ def search_endpoint(
     q = q.strip()
     try:
         resp = search(q, n, mode, rewrite_mode=None if rewrite else "off")
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         # Full detail goes to the logs; the client gets no backend internals
         # (Qdrant hostnames, stack text) from an exception string.
@@ -842,6 +853,8 @@ def es_conjugations_endpoint(
     """Load a Wiktionary conjugation table without running a dictionary search."""
     try:
         table = es_conjugations(word)
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("Spanish conjugations failed")
         raise HTTPException(502, "Spanish conjugations are temporarily unavailable.") from None
@@ -866,6 +879,8 @@ def es_search_endpoint(
     q = q.strip()
     try:
         resp = search_es(q, n)
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("es search failed")
         raise HTTPException(502, "Search is temporarily unavailable. Please try again.") from None
@@ -913,8 +928,7 @@ def es_ready(response: Response) -> dict:
         with qdrant_slot():
             count = qdrant_client().count(ES_COLLECTION).count
     except QdrantBusy as exc:
-        response.headers["Retry-After"] = "1"
-        raise HTTPException(503, str(exc)) from exc
+        raise _database_busy() from exc
     except Exception:
         logger.exception("es_words unavailable")
         raise HTTPException(503, "Spanish dictionary unavailable") from None
@@ -1104,6 +1118,8 @@ def es_etymology_facets_endpoint(response: Response) -> dict:
     """Source-language categories and counts from Spanish Wiktionary."""
     try:
         sources = es_etymology_facets()
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("Spanish etymology facets failed")
         raise HTTPException(502, "Spanish etymology is temporarily unavailable.") from None
@@ -1124,6 +1140,8 @@ def es_etymology_entries_endpoint(
     """Spanish entries with this source-language tag, most frequent first."""
     try:
         listing = es_etymology_page(lang.strip(), offset, n)
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("Spanish etymology listing failed")
         raise HTTPException(502, "Spanish etymology is temporarily unavailable.") from None
@@ -1144,6 +1162,8 @@ def loanwords_facets_endpoint(response: Response) -> dict:
     lang code, English name and entry count, most common first."""
     try:
         sources = loanword_facets()
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("loanwords facets failed")
         raise HTTPException(502, "The borrowed-words index is temporarily unavailable.") from None
@@ -1170,6 +1190,8 @@ def loanwords_lang_endpoint(
     e.g. `spa`, `eng`, `chi`), ranked by corpus frequency."""
     try:
         page = loanwords_page(lang, offset, n)
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
     except Exception:
         logger.exception("loanwords page failed")
         raise HTTPException(502, "The borrowed-words index is temporarily unavailable.") from None
