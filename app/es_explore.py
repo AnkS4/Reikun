@@ -3,7 +3,9 @@
 import json
 import logging
 import re
+from collections import defaultdict
 from functools import lru_cache
+from itertools import chain, islice
 from pathlib import Path
 from typing import Literal
 from unicodedata import normalize
@@ -21,18 +23,37 @@ _WORD = re.compile(r"[^\W_]+")
 logger = logging.getLogger(__name__)
 
 
+class ExploreUnavailable(RuntimeError):
+    """The offline browse data could not be loaded."""
+
+
 def _search_key(value: str) -> str:
     return " ".join(_WORD.findall(normalize("NFC", value).casefold().translate(_ACCENTS)))
 
 
 @lru_cache(maxsize=2)
-def _index(section: ExploreSection) -> list[tuple[str, dict]]:
+def _index(section: ExploreSection) -> dict[tuple[str, str], list[tuple[str, dict]]]:
+    buckets: dict[tuple[str, str], list[tuple[str, dict]]] = defaultdict(list)
     try:
         rows = json.loads((_DATA / f"{section}.json").read_text(encoding="utf-8"))
-    except (ValueError, OSError):
+        if not isinstance(rows, list) or not rows:
+            raise ValueError("Explore data is empty or not a list")
+        for row in rows:
+            item = (_search_key(row["word"]), row)
+            if section == "idioms":
+                buckets[row["kind"], ""].append(item)
+                continue
+            endings = ["", row["ending"]]
+            if row.get("pronominal"):
+                endings.append("pronominal")
+            for ending in endings:
+                buckets[ending, ""].append(item)
+                if pattern := row.get("pattern"):
+                    buckets[ending, pattern].append(item)
+    except (KeyError, TypeError, ValueError, OSError) as exc:
         logger.exception("Could not read the Spanish %s index", section)
-        return []
-    return [(_search_key(row["word"]), row) for row in rows]
+        raise ExploreUnavailable(section) from exc
+    return buckets
 
 
 def es_explore_page(
@@ -43,28 +64,25 @@ def es_explore_page(
     ending = ending if ending in VERB_ENDINGS else ""
     pattern = pattern if pattern in VERB_PATTERNS else ""
     kind = kind if kind in EXPRESSION_KINDS else "idiom"
+    key = (kind, "") if section == "idioms" else (ending, pattern)
+    rows = _index(section).get(key, [])
     matches: list[list[dict]] = [[], [], []]
-    for word, row in _index(section):
-        if needle not in word:
-            continue
-        if section == "idioms":
-            if row["kind"] != kind:
-                continue
-        else:
-            if ending == "pronominal" and not row.get("pronominal"):
-                continue
-            if ending in {"ar", "er", "ir"} and ending != row["ending"]:
-                continue
-            if pattern and pattern != row.get("pattern"):
-                continue
-        if not needle or word == needle:
-            rank = 0
-        else:
-            rank = 1 if word.startswith(needle) else 2
-        matches[rank].append(row)
-
-    rows = [row for group in matches for row in group]
-    pages = max(1, (len(rows) + EXPLORE_PAGE_SIZE - 1) // EXPLORE_PAGE_SIZE)
+    if needle:
+        for word, row in rows:
+            if word == needle:
+                matches[0].append(row)
+            elif word.startswith(needle):
+                matches[1].append(row)
+            elif needle in word:
+                matches[2].append(row)
+        total = sum(map(len, matches))
+    else:
+        total = len(rows)
+    pages = max(1, (total + EXPLORE_PAGE_SIZE - 1) // EXPLORE_PAGE_SIZE)
     page = min(max(1, page), pages)
     offset = (page - 1) * EXPLORE_PAGE_SIZE
-    return {"results": rows[offset:offset + EXPLORE_PAGE_SIZE], "total": len(rows), "page": page, "pages": pages}
+    end = offset + EXPLORE_PAGE_SIZE
+    results = list(islice(chain.from_iterable(matches), offset, end)) if needle else [
+        row for _, row in rows[offset:end]
+    ]
+    return {"results": results, "total": total, "page": page, "pages": pages}

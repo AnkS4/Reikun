@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from app import es_explore
 from app.api import app
 from scripts.build_es_explore import build_idioms, build_verbs
 
@@ -88,3 +89,21 @@ def test_lite_explore_tiles_and_full_switch_keep_the_spanish_view():
     assert 'name="kind" value="proverb"' in proverbs
     assert "www.reikun.app/es/idioms?kind=proverb&amp;q=mas+vale+tarde" in proverbs
     assert 'aria-current="page">Refranes' in proverbs
+
+
+def test_missing_index_is_an_outage_and_recovers_when_restored(monkeypatch, tmp_path):
+    monkeypatch.setattr(es_explore, "_DATA", tmp_path)
+    es_explore._index.cache_clear()
+    try:
+        assert client.get("/es/explore/verbs").status_code == 503
+        lite = client.get("/es/lite/verbs")
+        assert lite.status_code == 503
+        assert lite.headers["content-type"].startswith("text/html")
+        (tmp_path / "verbs.json").write_text(
+            '[{"word":"pensar","ending":"ar","pattern":"e-ie","form":"pienso"}]', encoding="utf-8",
+        )
+        response = client.get("/es/explore/verbs", params={"ending": "ar", "pattern": "e-ie"})
+        assert response.status_code == 200
+        assert response.json()["results"][0]["word"] == "pensar"
+    finally:
+        es_explore._index.cache_clear()

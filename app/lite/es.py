@@ -20,6 +20,7 @@ from app.es_explore import (
     VERB_ENDINGS,
     VERB_PATTERNS,
     ExploreSection,
+    ExploreUnavailable,
     es_explore_page,
 )
 from app.es_families import es_families
@@ -137,7 +138,8 @@ def _render_page(
 
 def _lookup_error(request: Request, lang: str, error: Exception, *, query: str = "") -> HTMLResponse:
     busy = isinstance(error, QdrantBusy)
-    if not busy:
+    unavailable = isinstance(error, ExploreUnavailable)
+    if not (busy or unavailable):
         logger.exception("Spanish Lite lookup failed")
     title = _t(lang, "es_lite_search_error_title" if query else "lite_lookupUnavailable")
     message = _t(lang, "es_lite_search_error" if query else "lite_searchUnavailable")
@@ -146,7 +148,7 @@ def _lookup_error(request: Request, lang: str, error: Exception, *, query: str =
         f'<p class="warn">{esc(message)}</p>'
         f'<p><a href="{esc(_current_path(request))}">{esc(_t(lang, "retry"))}</a></p>'
     )
-    response = _render_page(request, title, body, status_code=503 if busy else 502)
+    response = _render_page(request, title, body, status_code=503 if busy or unavailable else 502)
     if busy:
         response.headers["Retry-After"] = "1"
     return response
@@ -565,7 +567,10 @@ def _render_explore(request: Request, section: ExploreSection) -> HTMLResponse:
     page_no = 1
     if len(requested_page) <= 5 and requested_page.isascii() and requested_page.isdecimal():
         page_no = min(10_000, int(requested_page))
-    listing = es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page_no)
+    try:
+        listing = es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page_no)
+    except ExploreUnavailable as exc:
+        return _lookup_error(request, lang, exc)
 
     def browse_href(page: int = 1, *, tab: str = kind) -> str:
         params: dict[str, object] = {}

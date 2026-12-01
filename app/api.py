@@ -48,7 +48,7 @@ from app.config import (
     qdrant_client,
     qdrant_slot,
 )
-from app.es_explore import EXPLORE_QUERY_MAX, ExploreSection, es_explore_page
+from app.es_explore import EXPLORE_QUERY_MAX, ExploreSection, ExploreUnavailable, es_explore_page
 from app.es_families import es_families as load_es_families
 from app.etymology import enrich_lsource
 from app.grammar_explain import (
@@ -1111,7 +1111,12 @@ def es_explore_endpoint(
     page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> dict:
     """Browse frequency-ranked verbs or source-labeled idioms and proverbs."""
-    return es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page)
+    try:
+        return es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page)
+    except ExploreUnavailable:
+        raise HTTPException(
+            503, "Spanish Explore is temporarily unavailable.", headers={"Cache-Control": "no-store"},
+        ) from None
 
 
 @app.get("/es/etymology", tags=["etymology"], response_model=LoanwordsResponse, dependencies=[_search_limit])
