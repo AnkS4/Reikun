@@ -306,6 +306,16 @@ def test_body_limit_leaves_normal_traffic_alone() -> None:
     assert client.post("/explain", json={"sentence": "猫" * 1601}).status_code == 422
 
 
+def test_chunked_body_limit_survives_fastapi_json_parsing() -> None:
+    chunk = b" " * (api.MAX_BODY_BYTES // 2)
+    r = client.post(
+        "/feedback", content=iter([chunk, chunk, b"x"]), headers={"Content-Type": "application/json"},
+    )
+    assert r.status_code == 413
+    assert r.json() == {"detail": "Request body too large"}
+    assert r.headers["connection"] == "close"
+
+
 def test_body_limit_aborts_unsized_oversized_bodies() -> None:
     """Chunked requests carry no Content-Length and httpx's test transport
     always sets one — so drive the middleware at the ASGI layer directly: an

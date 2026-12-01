@@ -130,9 +130,12 @@ MAX_BODY_BYTES = 64 * 1024
 _BODY_LIMIT_BODY = json.dumps({"detail": "Request body too large"}).encode()
 
 
-class _BodyTooLarge(Exception):
+class _BodyTooLarge(HTTPException):
     """Raised by the guarded receive once an unsized body overshoots the cap —
-    the middleware catches it and answers 413; the parser never sees the excess."""
+    FastAPI's body parser preserves HTTPException instead of turning it into 400."""
+
+    def __init__(self) -> None:
+        super().__init__(413, "Request body too large", headers={"Connection": "close"})
 
 
 class _BodyLimitMiddleware:
@@ -163,11 +166,9 @@ class _BodyLimitMiddleware:
                 oversized = False  # a malformed header is the server's 400, not ours
             if oversized:
                 await self._reject(send)
-            else:
-                await self.app(scope, receive, send)
-            return
-        # No Content-Length: wrap the channel so body bytes are counted only
-        # if/when the app actually reads them (bodyless GET/HEAD never does).
+                return
+        # Count actual bytes as the app reads them, even if a declared size
+        # was present. Bodyless requests do not consume the channel.
         received = 0
         responded = False
 
