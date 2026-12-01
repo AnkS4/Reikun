@@ -93,6 +93,7 @@ jobs:
 
       - run: npm ci
       - run: npm run check
+      - run: npm test
       - run: npm run build
 
       # The committed types must match the committed schema — svelte-check
