@@ -98,7 +98,7 @@ docker compose down
 The JavaScript-free view is served by the API process at
 [http://localhost:8000/lite](http://localhost:8000/lite) (`/lite/search`, `/lite/kanji/家`, `/lite/conjugations?word=走る`).
 
-Both the API (`app`) and frontend (`web`) run in Docker; the static bundle the web container serves is baked with the API base `http://127.0.0.1:${APP_PORT:-8000}` (the app service's published loopback port — Docker-network hostnames like `app` only resolve inside the Compose network, never from the host browser).
+Both the API (`app`) and frontend (`web`) run in Docker. The browser calls same-origin `/api`; the web container proxies those requests to `app` over the Compose network.
 
 #### Option 2: Local Development
 
@@ -138,7 +138,7 @@ For local development without Docker:
    npm run build                            # static build → web/build/ (adapter-static)
    ```
 
-   Note: the build auto-syncs brand assets from `assets/` to `web/static/` (`bash scripts/sync-assets.sh` to sync them manually). The API base URL is baked in at build time via `PUBLIC_API_BASE` (default `http://localhost:8000`; schema in `web/src/env.ts`, see `web/.env.example`), and the static output deploys to any static host as-is.
+   The build syncs brand assets into `web/static/`. No `web/.env` is needed for local development: Vite proxies `/api` and both Lite editions to `http://127.0.0.1:8000`. Set `VITE_API_PROXY_TARGET` if the backend runs elsewhere. For deployment, serve the same-origin routes through the Worker or an equivalent proxy, or set `PUBLIC_API_BASE` at build time for a separate API origin (see `web/.env.example`).
 
 7. **(Optional) Lint + tests** (CI runs the same — `.github/workflows/ci.yml`):
    ```bash

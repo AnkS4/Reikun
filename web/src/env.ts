@@ -1,8 +1,8 @@
 /**
  * Explicit environment-variable schema (SvelteKit 3). PUBLIC_API_BASE is
  * public (reachable from client code) and static (build-time inlined — this
- * is a static site, so the API URL is baked into the build). Set it in the
- * host's project env for production deploys.
+ * is a static site, so the API URL is baked into the build). Override the
+ * same-origin default when the API is served elsewhere.
  */
 import { defineEnvVars } from '@sveltejs/kit/env';
 
@@ -10,7 +10,7 @@ export const variables = defineEnvVars({
 	PUBLIC_API_BASE: {
 		public: true,
 		static: true,
-		schema: (value) => value || 'http://localhost:8000',
+		schema: (value) => value || '/api',
 		description: 'Base URL of the Reikun API (no trailing slash)'
 	},
 	PUBLIC_CF_ANALYTICS_TOKEN: {

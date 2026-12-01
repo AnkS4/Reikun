@@ -1,13 +1,22 @@
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig(({ mode }) => {
 	// VITE_* values from the environment or a .env file (host default: local API).
 	const env = loadEnv(mode, '.', 'VITE_API_PROXY_');
 	const proxyTarget = env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000';
+	// Match the production Worker in both dev and preview.
+	const proxy: Record<string, ProxyOptions> = {
+		'^/api(?:/|\\?|$)': {
+			target: proxyTarget,
+			changeOrigin: true,
+			rewrite: (path) => path.replace(/^\/api\/?/, '/')
+		},
+		'^/(?:es/)?lite(?:/|\\?|$)': { target: proxyTarget, changeOrigin: true }
+	};
 	// PUBLIC_* values too — the CSP below must mirror what this build actually
 	// bakes in (both are inlined at build time, so an unset token means the
 	// beacon never loads and the policy stays tight).
@@ -35,12 +44,9 @@ export default defineConfig(({ mode }) => {
 	// origin it names must be in connect-src in every mode — a self-hosted
 	// production build with an absolute cross-origin base (the env.ts schema
 	// explicitly supports that: "Base URL of the Reikun API") would otherwise
-	// have every API call blocked by the policy baked below. Unset in
-	// development falls back to the env.ts default (http://localhost:8000);
-	// production deploys bake a same-origin /api path (docker-compose), which
-	// 'self' already covers, keeping the tight list.
-	const apiBase =
-		publicEnv.PUBLIC_API_BASE || (mode === 'development' ? 'http://localhost:8000' : '');
+	// have every API call blocked by the policy baked below. The default /api
+	// is same-origin and already covered by 'self'.
+	const apiBase = publicEnv.PUBLIC_API_BASE ?? '';
 	if (/^https?:\/\//.test(apiBase)) {
 		// Absolute http(s) bases only — a relative /api needs no origin. The
 		// cast keeps the push inside kit's Source union (new URL().origin is a
@@ -55,27 +61,11 @@ export default defineConfig(({ mode }) => {
 	// equal to pyproject.toml, so this is the same version the API reports —
 	// inlined into the bundle, no runtime request.
 	define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-	preview: {
-		proxy: {
-			'/api': {
-				target: proxyTarget,
-				changeOrigin: true,
-				rewrite: (path) => path.replace(/^\/api/, '')
-			},
-			'/lite': {
-				target: proxyTarget,
-				changeOrigin: true
-			}
-		}
-	},
+	server: { proxy },
+	preview: { proxy },
 	plugins: [
 		sveltekit({
 			adapter: adapter({ fallback: '200.html' }),
-			// Local preview parity with production: the browser talks to the same
-			// origin at /api (and /lite), and the preview server proxies to the
-			// API container — exactly like the Cloudflare Worker does in prod.
-			// VITE_API_PROXY_TARGET overrides the default local API address.
-			// (docker-compose's web service bakes PUBLIC_API_BASE=/api.)
 			preprocess: vitePreprocess(),
 			// Real CSP in place of the frame-ancestors-only posture: SvelteKit
 			// hashes its own inline boot scripts; every hand-written script is an
