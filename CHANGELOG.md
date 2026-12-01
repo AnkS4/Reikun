@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interaction smoke suite**: an internal, opt-in headless-Firefox script drives the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
 
 ### Fixed
+- Distinguish incomplete grammar explanations from successes, close streams on disconnect, and attribute the model to the request that used it.
+- Return 413 for oversized chunked API bodies, and enforce rate limits on Spanish dictionary lookups and directly hosted APIs.
+- Surface dictionary saturation and missing Explore data as service errors. Spanish Lite preserves navigation and a retry link during outages.
+- Use the indexed dense and sparse vector names for Cloud Inference in both editions.
 - Bound request bodies at the edge and preserve real HTTP statuses for missing assets and pages.
 - Finish explanations on the terminal event, fail stalled streams, and stop retrying abandoned dictionary searches.
 - Package the kanji source data required by the web Docker build.
@@ -52,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Refresh Python runtime, development, and transitive dependencies.
 - Update the frontend packages, Compose Qdrant image, and build tooling; run frontend unit tests in CI.
+- Keep cached searches and query rewriting outside the Qdrant queue, evict rate-limit buckets without sorting, and pre-index Spanish Explore filters.
 - **A bounded Qdrant request budget**: Cloud Run runs at `--concurrency=8` (down from the default 80), the shared client's timeout drops from 30 s to 10 s, and each API process admits at most 8 concurrent Qdrant pipelines (5 s queue, then a retryable 503) so a burst queues in the app instead of stacking threads on the 0.5 vCPU database. Ingestion builds its own client with a 120 s write budget. All four values are env-configurable.
 - **The wasei section is now "Japanglish" with a simpler description**: the home-grid tile label and the `/loanwords?lang=wasei` page title/heading (in both the SPA and Lite, in every locale) read "Japanglish" instead of "Wasei-eigo" — pinned in UI strings so the page does not wait for the API's language name; the ja/es/hi/mr tile names stay localized. The wasei etymology tag on word cards reads "Japanglish" too, instead of "Wasei-eigo (Japanese-made English)", so the tag matches the page it links to. The listing subtitle no longer claims these words were "borrowed from Japanglish" or "not borrowed from English" — a new `loanwordsWaseiTagline` in all five locales simply describes them as English-style words coined in Japan, and the generic loanwords tagline is suppressed on the wasei listing in both variants.
 - **Word families and etymology browse are Spanish-edition routes only**: the SPA views now live in `lib/components` and are served at `/es/families` and `/es/etymology`; the root `/families` and `/etymology` routes are gone. All in-app links (browse tiles, origin pills, family cards) use the prefixed paths, and the Worker 301s legacy root URLs to their `/es` homes. Lite already used `/es/lite/...`.
