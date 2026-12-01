@@ -844,6 +844,7 @@ def search_endpoint(
 @app.get(
     "/es/conjugations",
     tags=["conjugations"],
+    dependencies=[_search_limit],
     response_model=EsConjugationsResponse,
     responses={404: {"model": ErrorResponse, "description": "No sourced table for this verb"}},
 )
@@ -1113,7 +1114,7 @@ def es_explore_endpoint(
     return es_explore_page(section, q=q, ending=ending, pattern=pattern, kind=kind, page=page)
 
 
-@app.get("/es/etymology", tags=["etymology"], response_model=LoanwordsResponse)
+@app.get("/es/etymology", tags=["etymology"], response_model=LoanwordsResponse, dependencies=[_search_limit])
 def es_etymology_facets_endpoint(response: Response) -> dict:
     """Source-language categories and counts from Spanish Wiktionary."""
     try:
@@ -1129,6 +1130,7 @@ def es_etymology_facets_endpoint(response: Response) -> dict:
 
 @app.get(
     "/es/etymology/entries", tags=["etymology"], response_model=LoanwordsPageResponse,
+    dependencies=[_search_limit],
     responses={404: {"model": ErrorResponse, "description": "Unknown source language"}},
 )
 def es_etymology_entries_endpoint(

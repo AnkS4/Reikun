@@ -82,13 +82,12 @@ def test_dictionary_search_routes_keep_the_search_limit() -> None:
     from app import api, lite
     from app.lite import es as lite_es
 
-    for path in ("/search", "/es/search"):
+    for path in ("/search", "/es/search", "/es/conjugations", "/es/etymology", "/es/etymology/entries"):
         assert api._search_limit.dependency in _route_dependency_calls(api.app.routes, path), path
     for path in ("/lite/search", "/lite/conjugations"):
         assert lite._search_limit.dependency in _route_dependency_calls(lite.router.routes, path), path
-    assert lite_es._search_limit.dependency in _route_dependency_calls(
-        lite_es.router.routes, "/es/lite/search"
-    )
+    for path in ("/es/lite/search", "/es/lite/conjugations", "/es/lite/etymology"):
+        assert lite_es._search_limit.dependency in _route_dependency_calls(lite_es.router.routes, path), path
 
 
 def _app(per_minute: int, hops: int = 1) -> TestClient:
@@ -128,9 +127,15 @@ def test_forwarded_for_uses_the_trusted_rightmost_entry() -> None:
 def test_short_forwarded_for_is_ignored() -> None:
     # An XFF with fewer entries than trusted hops is insufficient/untrusted →
     # the socket peer keys the bucket, never a spoofable leftmost entry.
-    c = _app(1)
+    c = _app(1, hops=2)
     assert c.get("/x", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
-    assert c.get("/x", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 429
+    assert c.get("/x", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
+
+
+def test_direct_connections_ignore_forwarded_identity() -> None:
+    c = _app(1, hops=0)
+    assert c.get("/x", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 200
+    assert c.get("/x", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
 
 
 def test_proxy_identity_header_is_ignored_without_a_token() -> None:

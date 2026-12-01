@@ -347,7 +347,7 @@ def es_lite_history(request: Request) -> HTMLResponse:
     return _render_page(request, _t(lang, "recentSearches"), body)
 
 
-@router.get("/es/lite/conjugations", response_class=HTMLResponse)
+@router.get("/es/lite/conjugations", response_class=HTMLResponse, dependencies=[_search_limit])
 def es_lite_conjugations(request: Request, word: str = Query(default="", max_length=150)) -> HTMLResponse:
     lang = _controls_lang(request)
     query = word.strip()
@@ -425,7 +425,7 @@ def es_lite_privacy(request: Request) -> HTMLResponse:
     return _render_page(request, title, body)
 
 
-@router.get("/es/lite/etymology", response_class=HTMLResponse)
+@router.get("/es/lite/etymology", response_class=HTMLResponse, dependencies=[_search_limit])
 def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(default=0, ge=0)) -> HTMLResponse:
     ui_lang = _controls_lang(request)
     title = _t(ui_lang, "es_lite_etymology")

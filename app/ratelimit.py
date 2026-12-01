@@ -96,7 +96,7 @@ class SlidingWindowLimiter:
             self._hits.popitem(last=False)
 
 
-def client_ip(request: Request, trusted_hops: int = 1) -> str:
+def client_ip(request: Request, trusted_hops: int = 0) -> str:
     forwarded = _signed_client_ip(request)
     if forwarded:
         return forwarded
@@ -110,7 +110,7 @@ def client_ip(request: Request, trusted_hops: int = 1) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def rate_limited(per_minute: int, trusted_hops: int = 1) -> Callable[..., object]:
+def rate_limited(per_minute: int, trusted_hops: int = 0) -> Callable[..., object]:
     """FastAPI dependency factory: 429 + Retry-After once a client exceeds `per_minute`.
     `per_minute <= 0` disables the limit."""
     if per_minute <= 0:

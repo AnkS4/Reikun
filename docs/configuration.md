@@ -74,7 +74,7 @@ a container dependency inventory.
 | `RATE_LIMIT_EXPLAIN` | `/explain*` requests per minute per client; 0 disables | 10 |
 | `RATE_LIMIT_SEARCH` | `/search` requests per minute per client; 0 disables | 120 |
 | `RATE_LIMIT_FEEDBACK` | `/feedback` requests per minute per client; 0 disables | 60 |
-| `TRUSTED_PROXY_HOPS` | Trusted reverse-proxy hops used to select the client from `X-Forwarded-For`; set `0` when the app is reachable without a proxy — otherwise clients can spoof their IP and bypass the rate limits | 1 |
+| `TRUSTED_PROXY_HOPS` | Trusted reverse-proxy hops used to select the client from `X-Forwarded-For`. Only set a positive value when those proxies always append the peer address. | `0` when self-hosted; `1` on Cloud Run |
 | `PORT` | API listen port injected by non-Compose hosts; leave unset locally | 8000 |
 
 Rate limits are in-memory and per API instance. `INGEST_VIA_DOCKER` is deliberately not an `.env` setting: pass it as a one-shot Compose prefix as shown in the README. The frontend's build-time `PUBLIC_API_BASE` defaults to `/api`; `web/.env` is optional. Vite dev and preview proxy `/api`, `/lite`, and `/es/lite` to `VITE_API_PROXY_TARGET` (default `http://127.0.0.1:8000`). Production needs the Worker or another proxy for these same-origin paths; a separate API origin can be configured at build time.
