@@ -218,6 +218,22 @@ export function esFamilies(): Promise<EsFamiliesResponse> {
 	});
 }
 
+export type EsExploreSection = 'verbs' | 'idioms';
+export type EsExploreResponse = components['schemas']['EsExploreResponse'];
+
+export function esExplore(
+	section: EsExploreSection,
+	query: { q: string; ending: string; pattern: string; kind: string; page: number }
+): Promise<EsExploreResponse> {
+	return call(async (signal) => {
+		const { data, error, response } = await client.GET('/es/explore/{section}', {
+			params: { path: { section }, query }, signal
+		});
+		if (!data) throw asError(error, response.status);
+		return data;
+	});
+}
+
 export function apiKanjiBatch(chars: string): Promise<Record<string, KanjiHover | null>> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/kanji', { params: { query: { chars } }, signal });

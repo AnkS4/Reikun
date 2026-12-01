@@ -56,6 +56,7 @@
 		if (rel === '/history') return `${base}${lite}/history`;
 		if (rel === '/etymology') return `${base}${lite}/etymology${search}`;
 		if (rel === '/families') return `${base}${lite}/families${search}`;
+		if (es && (rel === '/verbs' || rel === '/idioms')) return `${base}${lite}${rel}${search}`;
 		if (rel === '/kana') {
 			const variant = page.url.searchParams.get('variant') === 'katakana' ? '?variant=katakana' : '';
 			return `${base}${lite}/kana${variant}`;

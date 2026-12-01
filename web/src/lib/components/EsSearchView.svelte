@@ -232,13 +232,23 @@
 		<div class="browse-grid two-up">
 			<a class="browse-tile" href="/es/etymology">
 				<span class="browse-icon"><Icon name="blend" size={22} /></span>
-				<span class="browse-name">Etymology</span>
-				<span class="browse-desc">Browse Spanish words by source language</span>
+				<span class="browse-name">{t('es_lite_etymology')}</span>
+				<span class="browse-desc">{t('es_lite_browse_etymology')}</span>
 			</a>
 			<a class="browse-tile" href="/es/families">
 				<span class="browse-icon"><Icon name="school" size={22} /></span>
-				<span class="browse-name">Word families</span>
-				<span class="browse-desc">Words that share an etymological root</span>
+				<span class="browse-name">{t('es_lite_families')}</span>
+				<span class="browse-desc">{t('es_lite_browse_families')}</span>
+			</a>
+			<a class="browse-tile" href="/es/verbs">
+				<span class="browse-icon"><Icon name="pen-line" size={22} /></span>
+				<span class="browse-name">{t('es_explore_verbs')}</span>
+				<span class="browse-desc">{t('es_explore_verbs_desc')}</span>
+			</a>
+			<a class="browse-tile" href="/es/idioms">
+				<span class="browse-icon"><Icon name="book-open-text" size={22} /></span>
+				<span class="browse-name">{t('es_explore_idioms')}</span>
+				<span class="browse-desc">{t('es_explore_idioms_desc')}</span>
 			</a>
 		</div>
 	</div>

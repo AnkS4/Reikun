@@ -32,6 +32,8 @@
 				<li><strong>{t('conjugations')}</strong> — {t('es_about_conjugations')}</li>
 				<li><strong><a href="/es/etymology">{t('es_lite_etymology')}</a></strong> — {t('es_lite_browse_etymology')}</li>
 				<li><strong><a href="/es/families">{t('es_lite_families')}</a></strong> — {t('es_lite_browse_families')}</li>
+				<li><strong><a href="/es/verbs">{t('es_explore_verbs')}</a></strong> — {t('es_explore_verbs_desc')}</li>
+				<li><strong><a href="/es/idioms">{t('es_explore_idioms')}</a></strong> — {t('es_explore_idioms_desc')}</li>
 			{:else}
 				<li><strong>{t('search')}</strong> — {t('searchText')}</li>
 				<li><strong>{t('breakdownBold')}</strong> — {t('breakdownText')}</li>
