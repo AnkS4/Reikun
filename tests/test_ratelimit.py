@@ -60,6 +60,18 @@ def test_idle_keys_are_pruned() -> None:
     assert set(lim._hits) <= {"d", "e"}
 
 
+def test_full_limiter_evicts_oldest_grant_without_refreshing_blocked_keys() -> None:
+    clock = FakeClock()
+    lim = SlidingWindowLimiter(2, 60.0, max_keys=2, clock=clock)
+    lim.hit("a")
+    lim.hit("b")
+    lim.hit("a")
+    assert lim.hit("a") > 0
+    lim.hit("c")
+    assert list(lim._hits) == ["a", "c"]
+    assert lim.hit("a") > 0
+
+
 def _route_dependency_calls(routes: list[Any], path: str) -> set[object]:
     route = next(r for r in routes if getattr(r, "path", None) == path)
     return {d.call for d in route.dependant.dependencies}

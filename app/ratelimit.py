@@ -25,7 +25,7 @@ from __future__ import annotations
 import math
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from collections.abc import Callable
 from hmac import compare_digest
 
@@ -66,20 +66,21 @@ class SlidingWindowLimiter:
         self.window_s = window_s
         self.max_keys = max_keys
         self._clock = clock
-        self._hits: dict[str, deque[float]] = {}
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
         self._lock = threading.Lock()
 
     def hit(self, key: str) -> float:
         """Record a request. Returns 0.0 if allowed, else seconds until a slot frees up."""
-        now = self._clock()
-        cutoff = now - self.window_s
         with self._lock:
+            now = self._clock()
+            cutoff = now - self.window_s
             q = self._hits.setdefault(key, deque())
             while q and q[0] <= cutoff:
                 q.popleft()
             if len(q) >= self.limit:
                 return max(q[0] + self.window_s - now, 0.001)
             q.append(now)
+            self._hits.move_to_end(key)
             if len(self._hits) > self.max_keys:
                 self._prune(cutoff)
             return 0.0
@@ -88,15 +89,11 @@ class SlidingWindowLimiter:
         """Drop idle clients so a crawl from many IPs can't grow memory without bound.
         If nothing is idle, evict the least-recently-active keys instead — an
         attack whose keys never go idle must not defeat the cap."""
-        for k in [k for k, q in self._hits.items() if not q or q[-1] <= cutoff]:
-            del self._hits[k]
-        if len(self._hits) > self.max_keys:
-            ordered = sorted(
-                self._hits.items(),
-                key=lambda kv: kv[1][-1] if kv[1] else 0.0,
-            )
-            for k, _ in ordered[: len(self._hits) - self.max_keys]:
-                del self._hits[k]
+        while self._hits:
+            oldest = next(iter(self._hits.values()))
+            if len(self._hits) <= self.max_keys and oldest[-1] > cutoff:
+                break
+            self._hits.popitem(last=False)
 
 
 def client_ip(request: Request, trusted_hops: int = 1) -> str:
