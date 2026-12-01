@@ -39,7 +39,8 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
     assert page.status_code == 200
     assert '<html lang="es"' in page.text
     assert 'action="/es/lite/search"' in page.text
-    assert 'href="https://www.reikun.app/es"' in page.text
+    # Navigation follows the request origin, not a hardcoded production host.
+    assert 'href="http://testserver/es"' in page.text
     assert "The open Spanish dictionary" in page.text
     assert "ALPHA" in page.text and ">Lite</span>" in page.text
     assert ">hablar<" in page.text and ">meander<" in page.text
@@ -60,7 +61,7 @@ def test_spanish_lite_carries_all_six_chrome_controls() -> None:
     order = [controls.index(marker) for marker in markers]
     assert order == sorted(order)
     # Sister switch stays inside this variant and wears the Japanese emblem.
-    assert 'href="https://www.reikun.app/lite"' in controls
+    assert 'href="http://testserver/lite"' in controls
     assert 'src="/icons/emblem.svg"' in controls
 
 
@@ -281,7 +282,8 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     from app import lite as lite_module
 
     monkeypatch.setattr(lite_module, "WEB_BASE_URL", "http://127.0.0.1:5173")
-    home = client.get("/lite").text
+    local = TestClient(app, base_url="http://127.0.0.1:5173")
+    home = local.get("/lite").text
     # System default: both directions are rendered as icon buttons but the CSS
     # hides the one matching the OS scheme — exactly one clickable toggle on
     # first visit, no explicit "system" option (as the SPA's popover would need).
@@ -312,7 +314,7 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     ]
     assert order == sorted(order)
     assert "http://127.0.0.1:5173" in controls
-    interior = client.get("/lite/history").text
+    interior = local.get("/lite/history").text
     interior_controls = interior.split('class="controls"')[1].split("<main", 1)[0]
     assert 'class="icon icon-chevron-down"' in interior_controls
     assert 'class="icon icon-full"' in interior_controls and 'class="icon icon-history"' in interior_controls
@@ -1043,12 +1045,40 @@ def test_spanish_lite_families_browse_and_members() -> None:
 
 
 def test_edition_switch_never_carries_a_search_query() -> None:
-    for path, headers in (("/lite/search", {}), ("/es/lite/search", {"x-reikun-language-pack": "es"})):
+    for path, pack_headers in (("/lite/search", {}), ("/es/lite/search", {"x-reikun-language-pack": "es"})):
+        headers = {"x-reikun-host": "www.reikun.app", **pack_headers}
         page = client.get(path, params={"q": "azahar"}, headers=headers)
-        expected = "https://www.reikun.app/lite" if headers else "https://www.reikun.app/es/lite"
+        expected = "https://www.reikun.app/lite" if pack_headers else "https://www.reikun.app/es/lite"
         assert f'href="{expected}"' in page.text
         switch = page.text.split('class="icon-link edition-switch"')[1].split(">")[0]
         assert "q=azahar" not in switch
+
+
+def test_switch_links_follow_the_visited_origin(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Localhost stays localhost; the Worker's public host stays canonical."""
+    from app import lite as lite_module
+
+    monkeypatch.setattr(lite_module, "WEB_BASE_URL", "https://www.reikun.app")
+    local = TestClient(app, base_url="http://localhost:5173")
+
+    ja = local.get("/lite").text.split('class="controls"')[1].split("<main", 1)[0]
+    assert 'href="http://localhost:5173/es/lite"' in ja  # edition switch
+    assert 'href="http://localhost:5173"' in ja  # full switch
+
+    es = local.get("/es/lite").text.split('class="controls"')[1].split("<main", 1)[0]
+    assert 'href="http://localhost:5173/lite"' in es
+    assert 'href="http://localhost:5173/es"' in es
+
+    lan = TestClient(app, base_url="http://192.168.1.5:5173")
+    lan_controls = lan.get("/lite", headers={"x-forwarded-proto": "http"}).text.split('class="controls"')[1].split(
+        "<main", 1
+    )[0]
+    assert 'href="http://192.168.1.5:5173/es/lite"' in lan_controls
+
+    prod = client.get("/lite", headers={"x-reikun-host": "www.reikun.app"}).text
+    prod_controls = prod.split('class="controls"')[1].split("<main", 1)[0]
+    assert 'href="https://www.reikun.app/es/lite"' in prod_controls
+    assert 'href="https://www.reikun.app"' in prod_controls
 
 
 def test_wordmark_is_clickable_and_branded_in_both_lite_editions() -> None:

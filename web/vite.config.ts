@@ -8,14 +8,28 @@ export default defineConfig(({ mode }) => {
 	// VITE_* values from the environment or a .env file (host default: local API).
 	const env = loadEnv(mode, '.', 'VITE_API_PROXY_');
 	const proxyTarget = env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8000';
-	// Match the production Worker in both dev and preview.
+	// Match the production Worker in both dev and preview. `changeOrigin`
+	// rewrites Host to the API target, so state the browser's real hostname
+	// separately before proxying — Lite builds its variant/edition links from
+	// it, and without this a localhost preview would link to the API container.
+	const forwardSiteHost: NonNullable<ProxyOptions['bypass']> = (req) => {
+		if (req.headers.host) req.headers['x-reikun-host'] = req.headers.host;
+		if (!req.headers['x-forwarded-proto']) {
+			const encrypted = Boolean((req.socket as { encrypted?: boolean } | undefined)?.encrypted);
+			req.headers['x-forwarded-proto'] = encrypted ? 'https' : 'http';
+		}
+	};
 	const proxy: Record<string, ProxyOptions> = {
 		'^/api(?:/|\\?|$)': {
 			target: proxyTarget,
 			changeOrigin: true,
 			rewrite: (path) => path.replace(/^\/api\/?/, '/')
 		},
-		'^/(?:es/)?lite(?:/|\\?|$)': { target: proxyTarget, changeOrigin: true }
+		'^/(?:es/)?lite(?:/|\\?|$)': {
+			target: proxyTarget,
+			changeOrigin: true,
+			bypass: forwardSiteHost
+		}
 	};
 	// PUBLIC_* values too — the CSP below must mirror what this build actually
 	// bakes in (both are inlined at build time, so an unset token means the

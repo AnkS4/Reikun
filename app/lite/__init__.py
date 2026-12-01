@@ -572,10 +572,40 @@ def _controls_lang(request: Request) -> str:
     return _read_lang(request)
 
 
+def _public_origin(request: Request) -> str:
+    """The origin the visitor is actually using, for navigation links.
+
+    The Worker states the original hostname in `x-reikun-host` because Cloud
+    Run validates the `Host` header it receives. Local development has no such
+    header, so fall back to `Host`. Never derive this from `request.base_url`:
+    behind the Worker that is the Cloud Run host, not the public site.
+    """
+    forwarded = request.headers.get("x-reikun-host", "")
+    host = (forwarded or request.headers.get("host", "")).split(",", 1)[0].strip()
+    if not host:
+        return ""
+    lowered = host.lower()
+    local = lowered == "localhost" or lowered.startswith(
+        ("localhost:", "127.0.0.1", "[::1]", "0.0.0.0")
+    )
+    proto = request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower()
+    if proto in {"http", "https"}:
+        scheme = proto
+    elif local:
+        scheme = "http"
+    elif forwarded or request.url.scheme == "https":
+        # The Worker terminates TLS and proxies over HTTP; local proxies
+        # state their scheme above so LAN development stays on http.
+        scheme = "https"
+    else:
+        scheme = request.url.scheme
+    return f"{scheme}://{host}"
+
+
 def _full_switch_url(request: Request) -> str:
     """Map the current Lite page to its full-UI equivalent."""
     if _is_es_pack(request):
-        base = "https://www.reikun.app/es"
+        base = f"{_public_origin(request) or _CANONICAL_BASE}/es"
         path = request.url.path.removeprefix("/es")
         if path == "/lite":
             return base
@@ -595,7 +625,10 @@ def _full_switch_url(request: Request) -> str:
         return base
     if not WEB_BASE_URL:
         return ""
-    base = WEB_BASE_URL.rstrip("/")
+    # Prefer the host being browsed (localhost, LAN, preview) over the
+    # configured production base; WEB_BASE_URL still gates the switch for
+    # lite-only deployments that have no full UI.
+    base = (_public_origin(request) or WEB_BASE_URL).rstrip("/")
     path = request.url.path
     query = request.url.query
     if path == "/lite":
@@ -656,8 +689,10 @@ def _edition_switch(request: Request) -> tuple[str, str]:
     deliberately starts fresh. Returns the URL and the other pack.
     """
     other_pack = "ja" if _is_es_pack(request) else "es"
-    # Both editions share one canonical host now: Japanese /lite, Spanish /es/lite.
-    url = "https://www.reikun.app/lite" if other_pack == "ja" else "https://www.reikun.app/es/lite"
+    # Both editions share one host: Japanese /lite, Spanish /es/lite. Stay on
+    # the origin the visitor used instead of sending localhost to production.
+    origin = _public_origin(request) or _CANONICAL_BASE
+    url = f"{origin}/lite" if other_pack == "ja" else f"{origin}/es/lite"
     return url, other_pack
 
 

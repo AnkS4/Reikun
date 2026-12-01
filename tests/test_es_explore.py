@@ -79,7 +79,11 @@ def test_lite_explore_tiles_and_full_switch_keep_the_spanish_view():
     assert 'class="browse-grid"' in home
     assert "two-up" not in home
 
-    verbs = client.get("/es/lite/verbs", params={"q": "pensar", "pattern": "e-ie"}).text
+    verbs = client.get(
+        "/es/lite/verbs",
+        params={"q": "pensar", "pattern": "e-ie"},
+        headers={"x-reikun-host": "www.reikun.app"},
+    ).text
     assert 'href="/es/lite/conjugations?word=pensar"' in verbs
     assert 'href="/es/lite/search?q=pensar"' in verbs
     assert '<p class="conj-link">' in verbs
@@ -88,7 +92,10 @@ def test_lite_explore_tiles_and_full_switch_keep_the_spanish_view():
     assert 'value="e-ie" selected' in verbs
     assert "pienso" in verbs
 
-    proverbs = client.get("/es/lite/idioms?kind=proverb&q=mas+vale+tarde", headers={"cookie": "lite_lang=es"}).text
+    proverbs = client.get(
+        "/es/lite/idioms?kind=proverb&q=mas+vale+tarde",
+        headers={"cookie": "lite_lang=es", "x-reikun-host": "www.reikun.app"},
+    ).text
     assert "más vale tarde que nunca" in proverbs
     assert "Ejemplo original" in proverbs
     assert 'name="kind" value="proverb"' in proverbs
