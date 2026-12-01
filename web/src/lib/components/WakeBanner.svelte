@@ -2,13 +2,15 @@
 	import { backend } from '#lib/backend.svelte.ts';
 	import { apiWake } from '#lib/api.ts';
 	import { t } from '#lib/i18n.svelte.ts';
+	import type { Pack } from '#lib/lang/pack.ts';
 	import Icon from './Icon.svelte';
 
+	let { pack }: { pack: Pack } = $props();
 	const waking = $derived(backend.state === 'waking');
 	const down = $derived(backend.state === 'down');
 
 	function retry() {
-		apiWake().catch(() => {});
+		apiWake(pack).catch(() => {});
 	}
 </script>
 

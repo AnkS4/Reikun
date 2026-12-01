@@ -13,10 +13,11 @@
  *   waking a cold-start request is still pending after SLOW_MS
  *   down   retries exhausted without ever reaching the API
  *
- * The module also carries the outcome of the latest /ready attempt
- * (`backend.ready`): the header status dot's source of truth, published by
- * the shared request in api.ts — retries included.
+ * The module also carries the latest readiness outcome per edition for the
+ * header status dot, published by the shared request in api.ts.
  */
+import type { Pack } from './lang/pack.ts';
+
 export type BackendState = 'idle' | 'waking' | 'ready' | 'down';
 
 /** One /ready attempt's outcome. `error` (the human-readable failure shown in
@@ -37,7 +38,7 @@ let state = $state<BackendState>('idle');
 // readers derive from this instead of subscribing to the request's promise,
 // so a successful retry recovers them — a promise that already rejected never
 // calls back again.
-let readyStatus = $state<ReadyStatus | null>(null);
+const readyStatus = $state<Record<Pack, ReadyStatus | null>>({ ja: null, es: null });
 let seq = 0;
 let lastOkAt = 0;
 const active = new Set<number>();
@@ -51,14 +52,14 @@ export const backend = {
 		return state;
 	},
 
-	get ready(): ReadyStatus | null {
-		return readyStatus;
+	ready(pack: Pack): ReadyStatus | null {
+		return readyStatus[pack];
 	},
 
 	/** Publish a /ready outcome (the shared request in api.ts is the only
 	 * writer): ok with the entry count, or offline with the failure message. */
-	setReady(ok: boolean, entries: number | null, error?: string): void {
-		readyStatus = ok ? { ok: true, entries } : { ok: false, entries: null, error };
+	setReady(pack: Pack, ok: boolean, entries: number | null, error?: string): void {
+		readyStatus[pack] = ok ? { ok: true, entries } : { ok: false, entries: null, error };
 	},
 
 	/**

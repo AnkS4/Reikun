@@ -52,13 +52,9 @@
 		document.head.appendChild(s);
 	});
 
-	// Wake the API (and its Qdrant behind it) the moment the app loads, so the
-	// cold start overlaps with the user reading the page instead of their first click.
-	// The shared request publishes its outcome to backend.ready for the header's
-	// status dot; failures surface through <WakeBanner>, so there is nothing to
-	// handle here.
-	onMount(() => {
-		apiReadyShared().catch(() => {});
+	// Wake the API on load and check the new dictionary when switching editions.
+	$effect(() => {
+		if (browser) apiReadyShared(pack).catch(() => {});
 	});
 
 	// Cross-fade between routes (/ <-> /about) where the browser supports view
@@ -111,7 +107,7 @@
 
 <a class="skip-link" href="#main">{t('skipToContent')}</a>
 
-<WakeBanner />
+<WakeBanner {pack} />
 
 <main id="main" tabindex="-1">
 	{@render children()}

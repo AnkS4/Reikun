@@ -10,6 +10,7 @@ import { PUBLIC_API_BASE } from '$app/env/public';
 import type { components, paths } from './openapi';
 import { backend } from './backend.svelte.ts';
 import { t } from './i18n.svelte.ts';
+import type { Pack } from './lang/pack.ts';
 
 export type SearchResponse = components['schemas']['SearchResponseModel'];
 export type SearchResult = components['schemas']['SearchResult'];
@@ -118,50 +119,50 @@ async function call<T>(op: (signal: AbortSignal) => Promise<T>, timeoutMs = TIME
 	throw last;
 }
 
-export function apiReady(): Promise<ReadyInfo> {
+function apiReady(pack: Pack): Promise<ReadyInfo> {
 	return call(async (signal) => {
-		const { data, error, response } = await client.GET('/ready', { signal });
-		if (error) throw asError(error, response.status);
+		const { data, error, response } = pack === 'es'
+			? await client.GET('/es/ready', { signal })
+			: await client.GET('/ready', { signal });
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	}, 35_000); // also wakes Qdrant Cloud's free cluster, which can sleep too
 }
 
-let readyPromise: Promise<ReadyInfo> | null = null;
-// Monotonic attempt id: a superseded attempt (WakeBanner's retry started a
-// newer one) must not publish its late outcome over the newer attempt's.
-let readySeq = 0;
+const readiness: Record<Pack, { promise: Promise<ReadyInfo> | null; attempt: number }> = {
+	ja: { promise: null, attempt: 0 },
+	es: { promise: null, attempt: 0 }
+};
 
 /**
- * One /ready request shared by the layout (which fires it at app start to wake
- * the server) and the header's status dot. A failure clears the cache so a
- * later call retries. The outcome lands in shared reactive state
- * (backend.ready) rather than living only in the returned promise, so a
- * successful retry updates the header even though it never re-subscribed.
+ * The layout and header share the active edition's readiness request.
+ * A failure clears that edition's cache so a later call retries.
  */
-export function apiReadyShared(): Promise<ReadyInfo> {
-	if (!readyPromise) {
-		const seq = ++readySeq;
-		readyPromise = apiReady().then(
+export function apiReadyShared(pack: Pack): Promise<ReadyInfo> {
+	const ready = readiness[pack];
+	if (!ready.promise) {
+		const attempt = ++ready.attempt;
+		ready.promise = apiReady(pack).then(
 			(r) => {
-				if (seq === readySeq) backend.setReady(true, r.entries);
+				if (attempt === ready.attempt) backend.setReady(pack, true, r.entries);
 				return r;
 			},
 			(e) => {
-				if (seq === readySeq) {
-					backend.setReady(false, null, e instanceof Error ? e.message : t('apiUnreachable'));
-					readyPromise = null;
+				if (attempt === ready.attempt) {
+					backend.setReady(pack, false, null, e instanceof Error ? e.message : t('apiUnreachable'));
+					ready.promise = null;
 				}
 				throw e;
 			}
 		);
 	}
-	return readyPromise;
+	return ready.promise;
 }
 
 /** Forget any cached result and ping again — the banner's Retry button. */
-export function apiWake(): Promise<ReadyInfo> {
-	readyPromise = null;
-	return apiReadyShared();
+export function apiWake(pack: Pack): Promise<ReadyInfo> {
+	readiness[pack].promise = null;
+	return apiReadyShared(pack);
 }
 
 export function apiSearch(q: string, n: number): Promise<SearchResponse> {

@@ -102,14 +102,9 @@
 		return historyPath;
 	});
 
-	// Readiness lives in shared reactive state (backend.ready — written by the
-	// /ready request in api.ts, retries included), so the dot and entry count
-	// recover when a retry succeeds: subscribing to the promise here would go
-	// deaf after the first rejection. The mount ping still fires the first
-	// attempt (sharing the layout's in-flight one) and retries a failed one on
-	// navigation; against a cached success it's a no-op.
-	onMount(() => apiReadyShared().catch(() => {}));
-	const status = $derived(backend.ready);
+	// Share the layout's in-flight check or retry a failed one on navigation.
+	onMount(() => apiReadyShared(pack).catch(() => {}));
+	const status = $derived(backend.ready(pack));
 
 	const THEME_OPTIONS = [
 		{ v: 'system' as const, key: 'themeSystem' as const },
