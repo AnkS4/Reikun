@@ -11,6 +11,13 @@
 /fonts/fonts.css
   Cache-Control: public, max-age=3600
 
+# Plain-text licenses include Unicode copyright and attribution text.
+/fonts/OFL.txt
+  Content-Type: text/plain; charset=utf-8
+
+/licenses/*.txt
+  Content-Type: text/plain; charset=utf-8
+
 /theme-init.js
   Cache-Control: no-cache
 
