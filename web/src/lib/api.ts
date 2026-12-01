@@ -11,6 +11,7 @@ import type { components, paths } from './openapi';
 import { backend } from './backend.svelte.ts';
 import { t } from './i18n.svelte.ts';
 import type { Pack } from './lang/pack.ts';
+import { IncompleteExplanation, readExplanation, type ExplainDone } from './explanation-stream.ts';
 
 export type SearchResponse = components['schemas']['SearchResponseModel'];
 export type SearchResult = components['schemas']['SearchResult'];
@@ -315,23 +316,6 @@ export async function apiFeedback(
 	// 201 has no meaningful body; failures are telemetry noise — callers ignore.
 }
 
-export interface ExplainDone {
-	explanation_id: number | null;
-	latency_ms: number;
-	provider?: string;
-	model?: string;
-}
-
-type SsePayload = {
-	text?: string;
-	error?: string;
-	done?: boolean;
-	explanation_id?: number | null;
-	latency_ms?: number;
-	provider?: string;
-	model?: string;
-};
-
 /**
  * POST /explain/stream — SSE: `data: {"text": …}` chunks, then a `done` event
  * (or `error`). fetch+reader rather than EventSource because it's a POST. The
@@ -339,9 +323,8 @@ type SsePayload = {
  * never finished surfaces as a failure over the partial text already shown.
  *
  * Only the connect phase (request → response headers) has a timeout and
- * automatic retries — that is where a cold start bites. Once text is flowing
- * the stream is left alone: a timer that outlived the headers would abort a
- * healthy, still-streaming explanation.
+ * automatic retries — that is where a cold start bites. Once connected, a
+ * separate idle timeout protects stalled streams without limiting healthy ones.
  */
 export async function explainStream(
 	req: ExplainRequest,
@@ -366,69 +349,11 @@ export async function explainStream(
 			clearTimeout(timer);
 		}
 	});
-	const body = res.body!;
-	const reader = body.getReader();
-	const dec = new TextDecoder();
-	let buf = '';
-	let done: ExplainDone | null = null;
 	try {
-		for (;;) {
-			const { done: eof, value } = await reader.read();
-			if (eof) break;
-			buf += dec.decode(value, { stream: true });
-			let match: RegExpMatchArray | null;
-			while ((match = buf.match(/\r?\n\r?\n/))) {
-				const idx = match.index!;
-				const frame = buf.slice(0, idx).replace(/\r/g, '');
-				buf = buf.slice(idx + match[0].length);
-				if (!frame.startsWith('data: ')) continue; // keep-alive comments etc.
-				let payload: SsePayload;
-				try {
-					payload = JSON.parse(frame.slice(6)) as SsePayload;
-				} catch {
-					continue; // one malformed frame shouldn't sink the whole explanation
-				}
-				if (payload.text) {
-					onText(payload.text);
-				} else if (payload.error) {
-					throw new ApiError(502, payload.error);
-				} else if (payload.done) {
-					done = {
-						explanation_id: payload.explanation_id ?? null,
-						latency_ms: payload.latency_ms ?? 0,
-						provider: payload.provider,
-						model: payload.model
-					};
-				}
-			}
-		}
+		return await readExplanation(res.body!, onText);
 	} catch (e) {
-		// Release the socket instead of leaving the stream to GC — an error
-		// frame aborts the read loop mid-body.
-		await reader.cancel().catch(() => {});
-		// A connection cut mid-explanation (proxy EOF, crash, process kill)
-		// surfaces here as a body-level network error, not a clean EOF — the
-		// done frame is the only proof the explanation finished, so a
-		// non-ApiError with no `done` is the same truncation the post-loop
-		// check catches for a clean EOF. Server error frames (ApiError) keep
-		// their own message. Either way the partial text stays on screen.
-		if (!done && !(e instanceof ApiError)) throw new ApiError(502, t('errorStreamEnded'));
-		throw normalize(e);
-	} finally {
-		// cancel() already released the lock on the error path; release it on
-		// the success path (a double release is harmless but throws).
-		try {
-			reader.releaseLock();
-		} catch {
-			/* already released */
-		}
+		if (e instanceof IncompleteExplanation) throw new ApiError(502, t('errorStreamEnded'));
+		if (e instanceof Error) throw new ApiError(502, e.message);
+		throw e;
 	}
-	// The server ends every normal stream with an explicit done frame — EOF
-	// without one means the connection died mid-explanation (proxy cut, crash,
-	// process kill). The chunks already handed to onText stay on screen: the
-	// caller's catch path keeps the partial text and flags it as failed rather
-	// than dressing an unfinished stream up as a complete result with a
-	// fabricated (null-id, zero-latency) footer.
-	if (!done) throw new ApiError(502, t('errorStreamEnded'));
-	return done;
 }

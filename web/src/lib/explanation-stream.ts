@@ -1,0 +1,69 @@
+export interface ExplainDone {
+	explanation_id: number | null;
+	latency_ms: number;
+	provider?: string;
+	model?: string;
+}
+
+type Frame = Partial<ExplainDone> & { text?: string; error?: string; done?: boolean };
+export class IncompleteExplanation extends Error {}
+
+const MAX_PENDING_FRAME = 1024 * 1024;
+
+/** Read the API's single-line JSON SSE frames until the terminal event. */
+export async function readExplanation(
+	body: ReadableStream<Uint8Array>,
+	onText: (chunk: string) => void,
+	idleMs = 30_000
+): Promise<ExplainDone> {
+	const reader = body.getReader();
+	const decoder = new TextDecoder();
+	let buffer = '';
+	try {
+		for (;;) {
+			// A stalled upstream may leave an open socket without sending EOF.
+			const timer = setTimeout(() => { void reader.cancel().catch(() => {}); }, idleMs);
+			let next;
+			try {
+				next = await reader.read();
+			} catch {
+				throw new IncompleteExplanation();
+			} finally {
+				clearTimeout(timer);
+			}
+			if (next.done) throw new IncompleteExplanation();
+			buffer += decoder.decode(next.value, { stream: true });
+
+			let separator: RegExpExecArray | null;
+			while ((separator = /\r?\n\r?\n/.exec(buffer))) {
+				if (separator.index > MAX_PENDING_FRAME) throw new IncompleteExplanation();
+				const frame = buffer.slice(0, separator.index);
+				buffer = buffer.slice(separator.index + separator[0].length);
+				if (!frame.startsWith('data: ')) continue;
+				let payload: Frame | null;
+				try {
+					payload = JSON.parse(frame.slice(6));
+				} catch {
+					continue;
+				}
+				if (!payload) continue;
+				if (payload.error) throw new Error(payload.error);
+				if (payload.done) {
+					return {
+						explanation_id: payload.explanation_id ?? null,
+						latency_ms: payload.latency_ms ?? 0,
+						provider: payload.provider,
+						model: payload.model
+					};
+				}
+				if (payload.text) onText(payload.text);
+			}
+			if (buffer.length > MAX_PENDING_FRAME) throw new IncompleteExplanation();
+		}
+	} finally {
+		// The done frame is the terminal event; don't wait for EOF. Avoid
+		// awaiting cancel(), which can itself wait on an upstream stream.
+		void reader.cancel().catch(() => {});
+		reader.releaseLock();
+	}
+}
