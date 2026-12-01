@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interaction smoke suite**: an internal, opt-in headless-Firefox script drives the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
 
 ### Fixed
+- **Spanish About and footer**: both interfaces explain the Spanish edition and align the footer with the content column. License links are grouped under **Licenses & sources**.
+- **Edition-specific search navigation**: Spanish conjugation cards and readiness checks stay in the Spanish edition. Dev and preview proxy both Lite editions and the API without requiring a frontend `.env`.
+- **Plex Sans loads under the site's content security policy**: both interfaces serve only the self-hosted Sans text families, and the full site loads the font stylesheet without an inline event handler.
 - **Cloud Run and Docker builds skip local Qdrant snapshots**: backups stay out of the build context and source upload.
 - **Spanish edition credits and pronunciation**: the full footer keeps About and Privacy in the Spanish edition. The About page corrects wordfreq attribution, and pronunciation links open the exact Commons file page with its creator and license.
 - **Self-hosted font subsets respect the OFL reserved name**: the locally modified IBM Plex webfonts now use Reikun family names. The glyphs, metrics, and shaping tables are unchanged.
