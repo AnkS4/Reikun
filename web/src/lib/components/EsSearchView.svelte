@@ -231,7 +231,7 @@
 	</div>
 	<div class="browse" aria-label={t('browse')}>
 		<p class="popover-title">{t('browse')}</p>
-		<div class="browse-grid two-up">
+		<div class="browse-grid">
 			<a class="browse-tile" href="/es/etymology">
 				<span class="browse-icon"><Icon name="blend" size={22} /></span>
 				<span class="browse-name">{t('es_lite_etymology')}</span>

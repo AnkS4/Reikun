@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { esExplore, type EsExploreResponse, type EsExploreSection } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, i18n, t } from '#lib/i18n.svelte.ts';
 	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
@@ -132,20 +133,44 @@
 				{#if entry.example}
 					<p><strong>{t('es_explore_example')}:</strong> <span lang="es">{entry.example}</span></p>
 				{/if}
-				<p class="credits">
-					{#if entry.has_conjugations}
-						<a href="/es/conjugations?{new URLSearchParams({ word: entry.word })}">{t('conjugations')}</a> ·
-					{:else if entry.source === 'es'}
-						<a href="/es?{new URLSearchParams({ q: entry.word })}">{t('es_explore_entry')}</a> ·
-					{/if}
-					{#if entry.source === 'es'}
-						<a href={wiktionaryEntryUrl(entry.word, 'es')}>{t('es_lite_wiktionary')}</a>
-					{/if}
-					{#if entry.source === 'en' || (section === 'verbs' && entry.gloss_en)}
-						{#if entry.source === 'es'} · {/if}
-						<a href={wiktionaryEntryUrl(entry.word, 'en')}>{t('es_explore_english_source')}</a>
-					{/if}
-				</p>
+				{#if section === 'verbs'}
+					<div class="conj-section card-actions">
+						{#if entry.has_conjugations}
+							<a
+								class="conj-toggle"
+								href="/es/conjugations?{new URLSearchParams({ word: entry.word })}"
+								title={t('conjugationsTitle')}
+							>
+								<Icon name="split" size={16} />
+								<span class="conj-label">{t('conjugations')}</span>
+								<Icon name="arrow-right" size={16} />
+							</a>
+						{/if}
+						<a
+							class="conj-toggle"
+							href="/es?{new URLSearchParams({ q: entry.word })}"
+							title={t('es_explore_entry')}
+						>
+							<Icon name="book-open-text" size={16} />
+							<span class="conj-label">{t('es_explore_entry')}</span>
+							<Icon name="arrow-right" size={16} />
+						</a>
+					</div>
+				{:else}
+					<p class="credits">
+						{#if entry.has_conjugations}
+							<a href="/es/conjugations?{new URLSearchParams({ word: entry.word })}">{t('conjugations')}</a> ·
+						{:else if entry.source === 'es'}
+							<a href="/es?{new URLSearchParams({ q: entry.word })}">{t('es_explore_entry')}</a> ·
+						{/if}
+						{#if entry.source === 'es'}
+							<a href={wiktionaryEntryUrl(entry.word, 'es')}>{t('es_lite_wiktionary')}</a>
+						{/if}
+						{#if entry.source === 'en'}
+							<a href={wiktionaryEntryUrl(entry.word, 'en')}>{t('es_explore_english_source')}</a>
+						{/if}
+					</p>
+				{/if}
 			</article>
 		{/each}
 		{#if listing.pages > 1}
@@ -176,6 +201,7 @@
 		border-radius: var(--radius-md);
 	}
 	.pill[aria-current='page'] { background: var(--primary-light); color: var(--primary); }
+	.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 	article { overflow-wrap: anywhere; }
 	article p { margin: var(--space-2) 0 0; }
 	.credits { color: var(--text-muted); font-size: var(--fs-sm); }

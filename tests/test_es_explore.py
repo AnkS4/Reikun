@@ -76,9 +76,14 @@ def test_lite_explore_tiles_and_full_switch_keep_the_spanish_view():
     home = client.get("/es/lite").text
     assert 'href="/es/lite/verbs"' in home
     assert 'href="/es/lite/idioms"' in home
+    assert 'class="browse-grid"' in home
+    assert "two-up" not in home
 
     verbs = client.get("/es/lite/verbs", params={"q": "pensar", "pattern": "e-ie"}).text
     assert 'href="/es/lite/conjugations?word=pensar"' in verbs
+    assert 'href="/es/lite/search?q=pensar"' in verbs
+    assert '<p class="conj-link">' in verbs
+    assert "es.wiktionary.org/wiki/pensar" not in verbs
     assert "www.reikun.app/es/verbs?q=pensar&amp;pattern=e-ie" in verbs
     assert 'value="e-ie" selected' in verbs
     assert "pienso" in verbs

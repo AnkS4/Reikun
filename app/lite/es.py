@@ -268,7 +268,7 @@ def es_lite_home(request: Request) -> HTMLResponse:
         f'<p class="pills-label">{esc(_t(lang, "es_lite_examples"))}</p>'
         f'<div class="pills">{chips}</div>'
         f'<section class="es-lite-browse"><p class="pills-label">{esc(_t(lang, "es_lite_explore"))}</p>'
-        '<div class="browse-grid two-up">'
+        '<div class="browse-grid">'
         '<a class="browse-tile" href="/es/lite/etymology">'
         f'<span class="browse-icon">{_icon("blend")}</span>'
         f'<span class="browse-name">{esc(_t(lang, "es_lite_etymology"))}</span>'
@@ -513,14 +513,6 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
 
 def _explore_card(row: dict, section: ExploreSection, lang: str) -> str:
     word = row["word"]
-    title = quote(word.replace(" ", "_"), safe="")
-    source = row.get("source", "es")
-    sources = []
-    if source == "es":
-        sources.append((f"https://es.wiktionary.org/wiki/{title}#Español", "es_lite_wiktionary"))
-    if source == "en" or (section == "verbs" and row.get("gloss_en")):
-        sources.append((f"https://en.wiktionary.org/wiki/{title}#Spanish", "es_explore_english_source"))
-    credits = " · ".join(f'<a href="{url}">{esc(_t(lang, label))}</a>' for url, label in sources)
     parts = [f'<article class="entry es-explore-card"><h2 class="es-headword" lang="es">{esc(word)}</h2>']
     if pattern := VERB_PATTERNS.get(row.get("pattern", "")):
         parts.append(f'<p class="badge">{pattern}: <span lang="es">{esc(row["form"])}</span></p>')
@@ -535,13 +527,32 @@ def _explore_card(row: dict, section: ExploreSection, lang: str) -> str:
     if example := row.get("example"):
         label = esc(_t(lang, "es_explore_example"))
         parts.append(f'<p><strong>{label}:</strong> <span lang="es">{esc(example)}</span></p>')
-    if row.get("has_conjugations"):
-        link = _href("/es/lite/conjugations", word=word)
-        credits = f'<a href="{link}">{esc(_t(lang, "conjugations"))}</a> · {credits}'
-    elif source == "es":
-        link = _href("/es/lite/search", q=word)
-        credits = f'<a href="{link}">{esc(_t(lang, "es_explore_entry"))}</a> · {credits}'
-    parts.append(f'<p class="es-lite-credit">{credits}</p></article>')
+    if section == "verbs":
+        # Two actions, mirroring the SPA and the Japanese Lite cards: the
+        # sourced conjugation table and Reikun's own entry for the word.
+        actions = []
+        if row.get("has_conjugations"):
+            actions.append(
+                f'<a href="{_href("/es/lite/conjugations", word=word)}">{esc(_t(lang, "conjugations"))}</a>'
+            )
+        actions.append(
+            f'<a href="{_href("/es/lite/search", q=word)}">{esc(_t(lang, "es_explore_entry"))}</a>'
+        )
+        parts.append(f'<p class="conj-link">{" ".join(actions)}</p>')
+    else:
+        title = quote(word.replace(" ", "_"), safe="")
+        source = row.get("source", "es")
+        sources = []
+        if source == "es":
+            sources.append((f"https://es.wiktionary.org/wiki/{title}#Español", "es_lite_wiktionary"))
+        if source == "en":
+            sources.append((f"https://en.wiktionary.org/wiki/{title}#Spanish", "es_explore_english_source"))
+        credits = " · ".join(f'<a href="{url}">{esc(_t(lang, label))}</a>' for url, label in sources)
+        if source == "es":
+            link = _href("/es/lite/search", q=word)
+            credits = f'<a href="{link}">{esc(_t(lang, "es_explore_entry"))}</a> · {credits}'
+        parts.append(f'<p class="es-lite-credit">{credits}</p>')
+    parts.append("</article>")
     return "".join(parts)
 
 
