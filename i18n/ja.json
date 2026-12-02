@@ -217,6 +217,7 @@
 	"es_lite_browse_etymology": "語源となった言語からスペイン語を探す",
 	"familiesTitle": "語族",
 	"familiesIntro": "Wiktionary が同じ語源の祖先に結びつけたスペイン語の単語です。",
+	"familiesEmpty": "語族はまだありません。",
 	"familiesMembers": "{count}語",
 	"es_lite_families": "語族",
 	"es_lite_browse_families": "同じ語源を持つスペイン語の単語",

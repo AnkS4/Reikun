@@ -261,7 +261,6 @@ margin:var(--section-gap) 0 var(--space-2);text-align:left}
 .es-explore-filters{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .es-explore-filters label{display:grid;flex:1 1 12rem;gap:var(--space-1);font-size:var(--fs-sm)}
 .es-explore-filters select{min-width:0;padding:var(--space-2)}
-.pill[aria-current=page]{background:var(--primary-light);color:var(--primary)}
 .entry.es-explore-card{overflow-wrap:anywhere}
 .entry.es-explore-card h2{font-family:var(--font)}
 .es-explore-card p{margin:var(--space-2) 0 0}
@@ -295,10 +294,12 @@ background:var(--surface-soft);color:var(--text-muted)}
 .browse-name{font-size:var(--fs-md);font-weight:600;color:var(--text)}
 .browse-desc{font-size:var(--fs-sm);color:var(--text-muted);line-height:1.4}
 
-.entry{border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--surface);
+.entry,.result-card{border:1px solid var(--border-soft);border-radius:var(--radius-lg);background:var(--surface);
 padding:var(--space-5);margin:var(--section-gap) 0;
 }
-.entry:hover{border-color:var(--border-hover)}
+.entry:hover,.result-card:hover{border-color:var(--border-hover)}
+.result-head{display:flex;align-items:baseline;gap:var(--space-3);flex-wrap:wrap}
+.result-head .headword{font-size:1.65rem;font-weight:500;letter-spacing:.02em;color:var(--text)}
 ruby rt{font-size:.6em;font-weight:500;letter-spacing:0;color:var(--text-muted)}
 .gloss{margin:var(--space-2) 0 .85rem;font-size:var(--fs-body);line-height:1.5;color:var(--text-muted)}
 .etymology{margin:.3rem 0 .85rem;font-size:var(--fs-md);color:var(--text-muted)}
@@ -328,6 +329,9 @@ background:var(--surface-soft);border:1px solid var(--border-soft);color:var(--t
 margin:0 var(--space-1) var(--space-1) 0;text-decoration:none}
 .badge:hover{border-color:var(--border-hover);color:var(--text)}
 .entry h2 .badge{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.badge [lang]{text-transform:none}
+.notice{background:var(--primary-light);color:var(--text);font-size:var(--fs-base);
+border:1px solid var(--border-soft);border-radius:var(--radius-md);padding:.9rem 1.15rem;margin:1.25rem 0}
 .example-section{margin-top:.85rem;border-top:1px solid var(--border-soft);padding-top:.85rem}
 .example{margin:var(--space-3) 0;padding:var(--space-2) 0;font-size:var(--fs-lg)}
 .example p{margin:0;font-weight:500;line-height:1.8}

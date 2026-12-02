@@ -217,6 +217,7 @@
 	"es_lite_browse_etymology": "मूळ भाषेनुसार स्पॅनिश शब्द ब्राउझ करा",
 	"familiesTitle": "शब्दकुळे",
 	"familiesIntro": " विक्टनरी ज्या स्पॅनिश शब्दांना एकाच व्युत्पत्तिपूर्वकाशी जोडते.",
+	"familiesEmpty": "अद्याप शब्दकुटुंबे उपलब्ध नाहीत.",
 	"familiesMembers": "{count} शब्द",
 	"es_lite_families": "शब्दकुळे",
 	"es_lite_browse_families": "मूळ शब्दशास्त्रीय मुळाशी संबंधित शब्द",

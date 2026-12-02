@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Interaction smoke suite**: an internal, opt-in headless-Firefox script drives the static build with a mocked API and asserts the four behaviors type checks can't see — single-pin kanji popups, clearing a search drops its late response, a truncated explanation keeps partial text under a failure alert (never the success footer), and the conjugation fallback heads with the matched entry while the Back label names the requested word. Zero dependencies (native BiDi WebSocket); run after a `PUBLIC_API_BASE=/api` build.
 
 ### Changed
+- **Spanish verbs, idioms, families and etymology pages use the Japanese list layout**: the count moves into the title next to a `kgroup-total` figure, descriptions become subtitles, idiom/proverb switches render as segmented tabs, verb pattern badges sit inside the headword, empty states use the notice style, and pagers show the shared "page x of y" label — in both the SPA and Lite. Spanish Lite result cards pick up the same bordered card and head treatment as the Japanese entries.
 - **Brand tag**: the Lite wordmark now reads “Reikun Lite” with a warm superscript α marking the Spanish edition's alpha release; Japanese Lite shows no alpha marker. The compact top-bar chip mirrors the lockup — LITE bottom-aligned to the emblem and a smaller α lifted to the emblem's top edge — and the stacked ALPHA/Lite pills are gone in both interfaces. The full site's Spanish alpha marker uses the same α glyph.
 
 ### Fixed

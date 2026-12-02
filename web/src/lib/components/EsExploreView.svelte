@@ -67,12 +67,20 @@
 
 <Header />
 <div class="kgroup-wrap">
-	<h1 class="kgroup-title">{title}</h1>
+	<h1 class="kgroup-title">
+		{title}
+		{#if listing}<span class="kgroup-total" role="status">{formatNumber(listing.total)}</span>{/if}
+	</h1>
 	<p class="kgroup-sub">{description}</p>
 	{#if section === 'idioms'}
-		<nav class="pills" aria-label={title}>
+		<nav class="kana-tabs" aria-label={title}>
 			{#each kinds as tab (tab)}
-				<a class="pill" href={browseHref(1, tab)} aria-current={tab === kind ? 'page' : undefined}>
+				<a
+					class="kana-tab"
+					class:sel={tab === kind}
+					href={browseHref(1, tab)}
+					aria-current={tab === kind ? 'page' : undefined}
+				>
 					{t(`es_explore_${tab}`)}
 				</a>
 			{/each}
@@ -115,19 +123,22 @@
 	{/key}
 
 	{#if failed}
-		<p class="error-banner" role="alert">{t('searchFailed')}</p>
+		<p class="error-banner" role="alert"><Icon name="warning" size={18} /> {t('searchFailed')}</p>
 	{:else if !listing}
 		<div class="kgroup-loading" role="status" aria-label={t('searching')}><span class="spinner"></span></div>
 	{:else}
-		<p class="kgroup-sub" role="status">{t('es_lite_entries', { count: formatNumber(listing.total) })}</p>
-		{#if !listing.results.length}<p>{t('es_explore_empty')}</p>{/if}
+		{#if !listing.results.length}
+			<p class="notice"><Icon name="info" size={18} /> {t('es_explore_empty')}</p>
+		{/if}
 		{#each listing.results as entry (entry.word)}
 			{@const showSpanish = entry.gloss_es && (section === 'idioms' || i18n.locale === 'es' || !entry.gloss_en)}
 			<article class="result-card">
-				<h2 class="headword es-headword" lang="es">{entry.word}</h2>
-				{#if entry.pattern && entry.form}
-					<p class="badge">{patterns.get(entry.pattern)}: <span lang="es">{entry.form}</span></p>
-				{/if}
+				<div class="result-head">
+					<h2 class="headword es-headword" lang="es">{entry.word}</h2>
+					{#if entry.pattern && entry.form}
+						<span class="badge primary">{patterns.get(entry.pattern)}: <span lang="es">{entry.form}</span></span>
+					{/if}
+				</div>
 				{#if showSpanish}<p lang="es">{entry.gloss_es}</p>{/if}
 				{#if entry.gloss_en && (section === 'idioms' || !showSpanish)}<p lang="en">{entry.gloss_en}</p>{/if}
 				{#if entry.example}
@@ -157,7 +168,7 @@
 						</a>
 					</div>
 				{:else}
-					<p class="credits">
+					<p class="es-origin-credit">
 						{#if entry.has_conjugations}
 							<a href="/es/conjugations?{new URLSearchParams({ word: entry.word })}">{t('conjugations')}</a> ·
 						{:else if entry.source === 'es'}
@@ -200,10 +211,11 @@
 		border: 1px solid var(--border);
 		border-radius: var(--radius-md);
 	}
-	.pill[aria-current='page'] { background: var(--primary-light); color: var(--primary); }
+	.result-head h2 { margin: 0; }
+	.badge span { text-transform: none; }
 	.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 	article { overflow-wrap: anywhere; }
 	article p { margin: var(--space-2) 0 0; }
-	.credits { color: var(--text-muted); font-size: var(--fs-sm); }
-	.credits a { text-decoration: underline; }
+	.es-origin-credit { color: var(--text-muted); font-size: var(--fs-sm); }
+	.es-origin-credit a { text-decoration: underline; }
 </style>

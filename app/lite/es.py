@@ -437,36 +437,52 @@ def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(defa
         except Exception as exc:
             return _lookup_error(request, ui_lang, exc)
         cards = "".join(
-            f'<li><a class="browse-tile" href="/es/lite/etymology?lang={quote(item["lang"], safe="")}">'
-            f'<span class="browse-name">{esc(item["name"])}</span><span class="browse-desc">'
+            f'<li class="kg-card"><a href="/es/lite/etymology?lang={quote(item["lang"], safe="")}">'
+            f'<span class="kv-value">{esc(item["name"])}</span><span class="kg-meta">'
             f'{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(item["count"], ui_lang)))}</span></a></li>'
             for item in facets
         )
-        body = f'<h1>{esc(title)}</h1><p>{esc(_t(ui_lang, "es_lite_origin_intro"))}</p><ul class="kg-grid">{cards}</ul>'
+        body = (
+            f'<h1 class="kgroup-title">{esc(title)}</h1>'
+            f'<p class="kgroup-sub">{esc(_t(ui_lang, "es_lite_origin_intro"))}</p>'
+            f'<ul class="kg-grid">{cards}</ul>'
+        )
         return _render_page(request, title, body)
     try:
         page = es_etymology_page(lang, offset, _PAGE_SIZE)
     except Exception as exc:
         return _lookup_error(request, ui_lang, exc)
     if not page:
-        body = f'<h1>{esc(title)}</h1><p>{esc(_t(ui_lang, "es_lite_no_origins"))}</p>'
+        body = (
+            f'<h1 class="kgroup-title">{esc(title)}</h1>'
+            f'<p class="notice">{esc(_t(ui_lang, "es_lite_no_origins"))}</p>'
+        )
         return _render_page(request, title, body)
     cards = "".join(_result_card(item, ui_lang) for item in page["results"])
+    base = f"/es/lite/etymology?lang={quote(lang, safe='')}"
     paging = []
     if offset:
-        paging.append(
-            f'<a class="btn" href="/es/lite/etymology?lang={quote(lang, safe="")}&offset={max(0, offset-_PAGE_SIZE)}">'
-            f'← {esc(_t(ui_lang, "previous"))}</a>'
+        previous = max(0, offset - _PAGE_SIZE)
+        paging.append(f'<a class="btn" href="{base}&offset={previous}">{esc(_t(ui_lang, "previous"))}</a>')
+    pages = (page["total"] + _PAGE_SIZE - 1) // _PAGE_SIZE
+    if pages > 1:
+        label = _t(
+            ui_lang, "pageOf",
+            page=_fmt_count(offset // _PAGE_SIZE + 1, ui_lang), pages=_fmt_count(pages, ui_lang),
         )
+        paging.append(f'<span class="kg-pager-label">{esc(label)}</span>')
     if offset + _PAGE_SIZE < page["total"]:
-        paging.append(
-            f'<a class="btn" href="/es/lite/etymology?lang={quote(lang, safe="")}&offset={offset+_PAGE_SIZE}">'
-            f'{esc(_t(ui_lang, "next"))} →</a>'
-        )
+        following = offset + _PAGE_SIZE
+        paging.append(f'<a class="btn" href="{base}&offset={following}">{esc(_t(ui_lang, "next"))}</a>')
+    pager = (
+        f'<nav class="kg-pager" aria-label="{esc(_t(ui_lang, "groupPages"))}">{" ".join(paging)}</nav>'
+        if len(paging) > 1 else ""
+    )
     body = (
-        f'<h1 lang="es">{esc(page["name"])}</h1>'
-        f'<p class="pills-label">{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(page["total"], ui_lang)))}</p>'
-        f'{cards}<nav class="kg-pager">{" ".join(paging)}</nav>'
+        f'<h1 class="kgroup-title"><span lang="es">{esc(page["name"])}</span> '
+        f'<span class="kgroup-total">{_fmt_count(page["total"], ui_lang)}</span></h1>'
+        f'<p class="kgroup-sub">{esc(_t(ui_lang, "es_lite_entries", count=_fmt_count(page["total"], ui_lang)))}</p>'
+        f'{cards}{pager}'
     )
     return _render_page(request, f"{page['name']} — {title}", body)
 
@@ -480,7 +496,7 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
     chosen = next((f for f in families if f["word"].lower() == word.strip().lower()), None) if word else None
     if chosen:
         cards = "".join(
-            f'<li><a class="kg-card" href="{_href("/es/lite/search", q=member["word"])}">'
+            f'<li class="kg-card"><a href="{_href("/es/lite/search", q=member["word"])}">'
             f'<span class="kv-value" lang="es">{esc(member["word"])}</span>'
             f'<span class="kg-meta">{esc(member["gloss"])}</span></a></li>'
             for member in chosen["members"]
@@ -488,8 +504,9 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
         count = _fmt_count(len(chosen["members"]), ui_lang)
         label = esc(_t(ui_lang, "familiesMembers", count=count))
         body = (
-            f'<h1 lang="es">{esc(chosen["word"])}</h1>'
-            f'<p class="pills-label">{label}</p>'
+            f'<h1 class="kgroup-title"><span lang="es">{esc(chosen["word"])}</span> '
+            f'<span class="kgroup-total">{count}</span></h1>'
+            f'<p class="kgroup-sub">{label}</p>'
             f'{_wiktionary_sources(chosen["word"], ui_lang)}<ul class="kg-grid">{cards}</ul>'
         )
         return _render_page(request, f"{chosen['word']} — {title}", body)
@@ -497,14 +514,16 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
         count = _fmt_count(len(family["members"]), ui_lang)
         label = esc(_t(ui_lang, "familiesMembers", count=count))
         return (
-            f'<li><a class="kg-card" href="{_href("/es/lite/families", word=family["word"])}">'
+            f'<li class="kg-card"><a href="{_href("/es/lite/families", word=family["word"])}">'
             f'<span class="kv-value" lang="es">{esc(family["word"])}</span>'
             f'<span class="kg-meta">{label}</span></a></li>'
         )
 
     cards = "".join(_card(family) for family in families)
     body = (
-        f'<h1>{esc(title)}</h1><p>{esc(_t(ui_lang, "familiesIntro"))} '
+        f'<h1 class="kgroup-title">{esc(title)} '
+        f'<span class="kgroup-total">{_fmt_count(len(families), ui_lang)}</span></h1>'
+        f'<p class="kgroup-sub">{esc(_t(ui_lang, "familiesIntro"))} '
         '<a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a>.</p>'
         f'<ul class="kg-grid">{cards}</ul>'
     )
@@ -513,9 +532,10 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
 
 def _explore_card(row: dict, section: ExploreSection, lang: str) -> str:
     word = row["word"]
-    parts = [f'<article class="entry es-explore-card"><h2 class="es-headword" lang="es">{esc(word)}</h2>']
+    badge = ""
     if pattern := VERB_PATTERNS.get(row.get("pattern", "")):
-        parts.append(f'<p class="badge">{pattern}: <span lang="es">{esc(row["form"])}</span></p>')
+        badge = f' <span class="badge">{pattern}: <span lang="es">{esc(row["form"])}</span></span>'
+    parts = [f'<article class="entry es-explore-card"><h2 class="es-headword" lang="es">{esc(word)}{badge}</h2>']
     gloss_languages = ("es", "en")
     if section == "verbs":
         show_spanish = bool(row.get("gloss_es")) and (lang == "es" or not row.get("gloss_en"))
@@ -612,18 +632,18 @@ def _render_explore(request: Request, section: ExploreSection) -> HTMLResponse:
         if kind == "proverb":
             filters = '<input type="hidden" name="kind" value="proverb">'
         links = "".join(
-            f'<a class="pill" href="{browse_href(tab=tab)}"'
+            f'<a class="kana-tab{" sel" if tab == kind else ""}" href="{browse_href(tab=tab)}"'
             f'{" aria-current=\"page\"" if tab == kind else ""}>'
             f'{esc(_t(lang, f"es_explore_{tab}"))}</a>'
             for tab in EXPRESSION_KINDS
         )
-        tabs = f'<nav class="pills" aria-label="{esc(title)}">{links}</nav>'
+        tabs = f'<nav class="kana-tabs" aria-label="{esc(title)}">{links}</nav>'
 
     search = esc(_t(lang, "search"))
     count = _fmt_count(listing["total"], lang)
     cards = "".join(_explore_card(row, section, lang) for row in listing["results"])
     if not cards:
-        cards = f'<p>{esc(_t(lang, "es_explore_empty"))}</p>'
+        cards = f'<p class="notice">{esc(_t(lang, "es_explore_empty"))}</p>'
     paging = ""
     if listing["pages"] > 1:
         current = listing["page"]
@@ -638,15 +658,16 @@ def _render_explore(request: Request, section: ExploreSection) -> HTMLResponse:
         )
         paging = (
             f'<nav class="kg-pager" aria-label="{esc(_t(lang, "groupPages"))}">'
-            f'{previous}<span>{esc(page_label)}</span>{following}</nav>'
+            f'{previous}<span class="kg-pager-label">{esc(page_label)}</span>{following}</nav>'
         )
     desc = esc(_t(lang, f"es_explore_{section}_desc"))
     return _render_page(request, title, (
-        f'<h1>{esc(title)}</h1><p>{desc}</p>{tabs}'
+        f'<h1 class="kgroup-title">{esc(title)} <span class="kgroup-total">{count}</span></h1>'
+        f'<p class="kgroup-sub">{desc}</p>{tabs}'
         f'<form class="es-explore-form" method="get" action="{path}" role="search">{filters}'
         f'<div class="search"><input type="search" name="q" value="{esc(q)}" maxlength="{EXPLORE_QUERY_MAX}"'
         f' aria-label="{search}" placeholder="{search}"><button type="submit">{search}</button></div></form>'
-        f'<p class="pills-label">{esc(_t(lang, "es_lite_entries", count=count))}</p>{cards}{paging}'
+        f'{cards}{paging}'
     ))
 
 

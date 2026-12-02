@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { esFamilies, type EsFamily, type EsFamiliesResponse } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
@@ -42,7 +43,11 @@
 <div class="kgroup-wrap">
 	<h1 class="kgroup-title">
 		{#if family}<span lang="es">{family.word}</span>{:else}{t('familiesTitle')}{/if}
-		{#if family}<span class="kgroup-total">{formatNumber(family.members.length)}</span>{/if}
+		{#if family}
+			<span class="kgroup-total">{formatNumber(family.members.length)}</span>
+		{:else if data}
+			<span class="kgroup-total">{formatNumber(data.families.length)}</span>
+		{/if}
 	</h1>
 	<p class="kgroup-sub">
 		{t('familiesIntro')}
@@ -73,6 +78,6 @@
 			{/each}
 		</div>
 	{:else}
-		<p>No word families available yet.</p>
+		<p class="notice"><Icon name="info" size={18} /> {t('familiesEmpty')}</p>
 	{/if}
 </div>
