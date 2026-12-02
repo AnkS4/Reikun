@@ -527,9 +527,11 @@ ruby rt {
 }
 
 .header-brand-chip .alpha-glyph {
-	font-size: 0.58rem;
+	font-size: 0.5rem;
 	margin-left: 0;
-	top: -0.95em;
+	/* The glyph's box hangs from the chip's baseline (flex-end, zero
+	   line-height); this lift sets the alpha's cap at the emblem's top. */
+	top: -1.78em;
 }
 
 .title-home:hover {

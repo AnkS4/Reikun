@@ -8,7 +8,7 @@
    SPA's three states). */
 :root{color-scheme:light;
 --bg:#ffffff;--text:#161514;--text-muted:#665f56;--text-faint:#6b635a;
---border:rgba(45,38,30,.12);--primary:#1f4874;--primary-light:rgba(31,72,116,.08);--warn-soft:rgba(184,119,40,.10);
+--border:rgba(45,38,30,.12);--primary:#1f4874;--primary-light:rgba(31,72,116,.08);--warn:#9c6116;--warn-soft:rgba(184,119,40,.10);
 --ok:#26734f;--err:#b83232;
 --surface:#ffffff;--surface-soft:#f3f3f3;
 --hover-bg:rgba(0,0,0,.04);
@@ -23,7 +23,7 @@
 @media (prefers-color-scheme:dark){
 :root:not([data-theme="light"]){color-scheme:dark;
 --bg:#000000;--text:#ffffff;--text-muted:#b5b5b5;--text-faint:#949494;
---border:rgba(255,255,255,.14);--primary:#85b8ea;--primary-light:rgba(133,184,234,.16);--warn-soft:rgba(251,146,60,.16);
+--border:rgba(255,255,255,.14);--primary:#85b8ea;--primary-light:rgba(133,184,234,.16);--warn:#f0b24e;--warn-soft:rgba(251,146,60,.16);
 --ok:#4ade80;--err:#f87171;
 --surface:#111111;--surface-soft:#1a1a1a;
 --hover-bg:rgba(255,255,255,.06);
@@ -36,7 +36,7 @@
 --line-guide:rgba(255,255,255,.098)}}
 :root[data-theme="dark"]{color-scheme:dark;
 --bg:#000000;--text:#ffffff;--text-muted:#b5b5b5;--text-faint:#949494;
---border:rgba(255,255,255,.14);--primary:#85b8ea;--primary-light:rgba(133,184,234,.16);--warn-soft:rgba(251,146,60,.16);
+--border:rgba(255,255,255,.14);--primary:#85b8ea;--primary-light:rgba(133,184,234,.16);--warn:#f0b24e;--warn-soft:rgba(251,146,60,.16);
 --ok:#4ade80;--err:#f87171;
 --surface:#111111;--surface-soft:#1a1a1a;
 --hover-bg:rgba(255,255,255,.06);
@@ -111,7 +111,7 @@ font-weight:400;text-wrap:balance}
  margin-left:.12em;position:relative;top:-.76em;white-space:nowrap}
 .header-tags{display:inline-flex;align-items:flex-end;height:var(--header-mark-size);line-height:1}
 .header-tags .lite-caps{font-size:.5rem;font-weight:600;letter-spacing:.14em;margin-left:0;top:0}
-.header-tags .alpha-glyph{font-size:.58rem;margin-left:.12em;top:-.95em}
+.header-tags .alpha-glyph{font-size:.5rem;margin-left:.12em;top:-1.28em}
 .controls{right:var(--header-inset);min-height:var(--header-control-size);
  padding-right:calc(var(--header-control-width) + var(--space-1));border-radius:var(--radius-pill)}
 .controls[open]{background:var(--surface);outline:1px solid var(--border);outline-offset:-1px}
