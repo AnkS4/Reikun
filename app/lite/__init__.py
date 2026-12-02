@@ -8,8 +8,9 @@ JavaScript disabled, in text browsers, and on slow connections. The JSON API
 (``app/api.py``) is untouched: this module reuses the same retrieval/render
 layer and only replaces the JSON-to-DOM step.
 
-SPA parity: the home page keeps the full interface's hero (badge + brand +
-tagline + LITE tag), example/recent search pills, random-kanji button and
+SPA parity: the home page keeps the full interface's hero (badge + brand
+wordmark with the LITE qualifier + tagline), example/recent search pills,
+random-kanji button and
 furigana toggle. None of those need JS: the random button is a plain
 ``formaction`` submit, and the furigana preference, the recent-searches list
 and the theme choice live in three first-party cookies that plain links or the
@@ -337,18 +338,20 @@ def _header(
 ) -> str:
     """Shared Lite header for both editions.
 
-    Both editions get a clickable emblem with badges beside it; only the
-    hero adds the wordmark. Spanish also shows its release status.
+    Both editions get a clickable emblem with the LITE qualifier beside it;
+    only the hero also carries the wordmark. The alpha glyph is Spanish-only
+    and rides above LITE as a superscript release marker.
     """
     emblem = _emblem(pack)
     home_url = "/es/lite" if pack == "es" else "/lite"
-    wordmark = '<span class="brand-wordmark" lang="en">Reikun</span>'
-    alpha = '<span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span>'
-    lite = '<span class="tag">Lite</span>'
-    header_tags = (
-        f'<span class="header-tags stacked">{alpha}{lite}</span>'
-        if pack == "es" else f'<span class="header-tags">{lite}</span>'
+    alpha = (
+        '<span class="alpha-glyph" role="img" aria-label="Alpha release" '
+        'title="Initial release — the dictionary is still growing">\u03b1</span>'
+        if pack == "es" else ""
     )
+    lite = f'<span class="lite-group"><span class="lite-caps">Lite</span>{alpha}</span>'
+    wordmark = f'<span class="brand-wordmark" lang="en">Reikun{lite}</span>'
+    header_tags = f'<span class="header-tags">{lite}</span>'
     if hero:
         # The kanji can't live inside the brand <a> — nested anchors are
         # invalid HTML and the parser would spit the links out of the span.
@@ -367,7 +370,7 @@ def _header(
             '<header class="hero">'
             f'<p class="hero-badge-tag">{esc(subtext or _BRAND_SUBTEXT)}</p>'
             f'<h1 class="hero-heading"><a class="title-home" href="{home_url}">{emblem}{wordmark}</a>'
-            f'{kanji}{header_tags}</h1>'
+            f'{kanji}</h1>'
             f'<p class="tagline">{esc(tagline or _t(lang, "lite_tagline"))}</p>'
             f'{note or default_note}'
             "</header>"

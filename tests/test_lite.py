@@ -42,7 +42,7 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
     # Navigation follows the request origin, not a hardcoded production host.
     assert 'href="http://testserver/es"' in page.text
     assert "The open Spanish dictionary" in page.text
-    assert "ALPHA" in page.text and ">Lite</span>" in page.text
+    assert 'class="alpha-glyph"' in page.text and ">Lite</span>" in page.text
     assert ">hablar<" in page.text and ">meander<" in page.text
     assert ">sobremesa<" in page.text and ">raining cats and dogs<" in page.text
     assert "/es/lite/etymology" in page.text and "/es/lite/families" in page.text
@@ -241,7 +241,7 @@ def test_home_mirrors_spa_hero_and_examples() -> None:
     assert "咲く" in r.text and "大君" in r.text and "courage" in r.text and "to walk" in r.text
     # The no-JS random button is a formaction submit, not a script.
     assert 'formaction="/lite/kanji/random"' in r.text
-    assert '<span class="tag">Lite</span>' in r.text
+    assert '<span class="lite-caps">Lite</span>' in r.text
     assert 'class="tagline"' in r.text
 
 
@@ -260,7 +260,10 @@ def test_brand_lockup_follows_page_and_locale(lang: str) -> None:
 
     home = brand_link("/lite")
     inside = brand_link("/lite/kana")
-    wordmark = '<span class="brand-wordmark" lang="en">Reikun</span>'
+    wordmark = (
+        '<span class="brand-wordmark" lang="en">Reikun'
+        '<span class="lite-group"><span class="lite-caps">Lite</span></span></span>'
+    )
     assert wordmark in home and wordmark not in inside  # hero title, logo-only chip
     assert 'class="brand-icon"' in inside and 'aria-label="' in inside
     assert 'class="brand-kanji"' in home
@@ -1139,17 +1142,29 @@ def test_spanish_explain_feature_is_removed() -> None:
 
 
 def test_lite_chips_match_between_the_corner_and_hero() -> None:
-    for path, headers, chips, tag_class in (
-        ("/lite", {}, '<span class="tag">Lite</span>', "header-tags"),
+    alpha = (
+        '<span class="alpha-glyph" role="img" aria-label="Alpha release" '
+        'title="Initial release — the dictionary is still growing">\u03b1</span>'
+    )
+    for path, headers, chips in (
+        (
+            "/lite", {},
+            '<span class="lite-group"><span class="lite-caps">Lite</span></span>',
+        ),
         (
             "/es/lite", {"x-reikun-language-pack": "es"},
-            '<span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span>'
-            '<span class="tag">Lite</span>',
-            "header-tags stacked",
+            f'<span class="lite-group"><span class="lite-caps">Lite</span>{alpha}</span>',
         ),
     ):
         home = client.get(path, headers=headers).text
-        assert home.count(f'<span class="{tag_class}">{chips}</span>') == 2
+        assert home.count(chips) == 2
+
+
+def test_lite_alpha_marker_is_spanish_only() -> None:
+    ja = client.get("/lite").text
+    es = client.get("/es/lite", headers={"x-reikun-language-pack": "es"}).text
+    assert "alpha-glyph" not in ja and ">\u03b1<" not in ja
+    assert es.count('aria-label="Alpha release"') == 2  # hero + compact chip
 
 
 def test_lite_footer_spacing_uses_the_global_token_everywhere() -> None:
@@ -1175,7 +1190,7 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     assert "reconoce lemas y formas flexionadas" in page.text
     assert 'href="/es/lite/families"' in page.text
     assert "furigana" not in page.text and "JLPT" not in page.text
-    assert "ALPHA" in page.text  # Spanish chrome, not the generic Japanese header
+    assert 'class="alpha-glyph"' in page.text  # Spanish chrome, not the generic Japanese header
 
 
 def test_lite_canonicals_use_the_canonical_host_and_edition_prefix() -> None:

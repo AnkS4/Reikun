@@ -125,7 +125,7 @@
 		<a class="title-home" href={homeUrl} title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
 			<img src={emblemSrc(pack)} alt="" class="brand-icon" />
 		</a>
-		{#if pack === 'es'}{@render alphaTag()}{/if}
+		{#if pack === 'es'}<span class="header-tags">{@render alphaMark()}</span>{/if}
 	</div>
 
 	<div class="header-controls">
@@ -143,8 +143,16 @@
 	</div>
 </div>
 
-{#snippet alphaTag()}
-	<span class="header-tags stacked"><span class="tag" title="Initial release — the dictionary is still growing">ALPHA</span></span>
+{#snippet alphaMark()}
+	<!-- A Greek alpha instead of the word: it marks the Spanish edition's
+	     release status without a pill. role="img" gives the glyph an
+	     accessible name; the title carries the longer explanation. -->
+	<span
+		class="alpha-glyph"
+		role="img"
+		aria-label="Alpha release"
+		title="Initial release — the dictionary is still growing">α</span
+	>
 {/snippet}
 
 {#snippet controls()}
@@ -247,14 +255,15 @@
 		<h1 class="hero-heading">
 			<a class="title-home" href={homeUrl} title={isHome ? undefined : t('backToSearch')}>
 				<img src={emblemSrc(pack)} alt="" class="brand-icon" />
-				<span class="brand-wordmark" lang="en">{BRAND_SHORT}</span>
+				<span class="brand-wordmark" lang="en"
+					>{BRAND_SHORT}{#if pack === 'es'}{@render alphaMark()}{/if}</span
+				>
 			</a>
 			{#if pack === 'ja'}
 				<!-- 例訓 clarifies the name on the Japanese edition only — it would
 				     be nonsense on the Spanish edition's header. -->
 				<span class="brand-kanji" lang="ja">(<KanjiText text="例訓" />)</span>
 			{/if}
-			{#if pack === 'es'}{@render alphaTag()}{/if}
 		</h1>
 		{#if tagline}<p class="tagline">{tagline}</p>{/if}
 	</header>

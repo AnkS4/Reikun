@@ -502,43 +502,34 @@ ruby rt {
 	letter-spacing: -0.02em;
 }
 
-.header-tags {
-	display: flex;
-	align-items: center;
-}
-
-.header-tags.stacked {
-	flex-direction: column;
-	align-items: flex-start;
-	justify-content: space-between;
-	height: 0.75em;
-	height: 1.08cap;
-}
-
-.header-tags .tag {
-	padding: 0.05rem var(--space-2);
-	/* An inset border keeps the two text lines inside the emblem height. */
-	outline: 1px solid var(--border-soft);
-	outline-offset: -1px;
-	border-radius: var(--radius-pill);
-	background: var(--surface-soft);
-	color: var(--text-muted);
+/* Release marker: a warm Greek alpha raised above the wordmark, Spanish
+   edition only. The Reikun subsets are Latin-only, so the glyph renders in
+   the system sans by design — it is a symbol, not body text. */
+.alpha-glyph {
 	font-family: var(--font-mono);
-	font-size: clamp(0.55rem, 0.25em, var(--fs-2xs));
-	font-weight: 500;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	line-height: 1;
+	font-size: 0.44em;
+	font-weight: 400;
+	line-height: 0;
+	color: var(--warn);
+	margin-left: 0.12em;
+	position: relative;
+	top: -0.76em;
 	white-space: nowrap;
 }
 
-.header-brand-chip .header-tags {
+/* The compact chip has no wordmark inside the link, so the alpha keeps its
+   own bottom row and rides up to the emblem's top edge. */
+.header-tags {
+	display: flex;
+	align-items: flex-end;
 	height: var(--header-mark-size);
+	line-height: 1;
 }
 
-.header-brand-chip .tag {
-	font-size: 0.5rem;
-	padding: 0 var(--space-1);
+.header-brand-chip .alpha-glyph {
+	font-size: 0.58rem;
+	margin-left: 0;
+	top: -0.95em;
 }
 
 .title-home:hover {
