@@ -16,8 +16,9 @@ Design choices:
   long vowels in romanisation ("bento" → べんとう, "ramen" → ラーメン,
   "tokyo" → とうきょう, "ohayo" → おはよう), so a strict letter-for-letter
   conversion alone misses common words; the trie supplies the attested
-  reading. A final "ee"/"ē" (sensee, sensē) also maps to the えい spelling
-  (せんせい) when the literal conversion finds no headword. Candidates whose
+  reading. An "ee"/"ē" long e (sensee, keeken, ēgo) also maps to the えい
+  spelling (せんせい, けいけん, えいご) when the literal conversion finds no
+  headword. Candidates whose
   indexed key is only an alternative reading of an unrelated kanji word are
   rejected, so "tokei" stays とけい (clock) rather than expanding to 東京.
 - Multi-word particle normalization: standalone ``wa`` / ``o`` / ``e`` between
@@ -276,6 +277,13 @@ def _vowel_positions(kana: str) -> list[tuple[int, str]]:
         # the small kana's own vowel is the insertion point.
         if i + 1 < len(kana) and kana[i + 1] in _SMALL_KANA:
             continue
+        # A long "e" is already spelled ええ in the converted base (sensee,
+        # keeken). Adding another vowel there produces noise like けいえいけん;
+        # _long_e_variants handles the え → い respelling instead.
+        if vowel == "e" and i + 1 < len(kana) and kana[i + 1] == "え":
+            continue
+        if ch == "え" and i > 0 and _VOWEL_BY_KANA.get(kana[i - 1]) == "e":
+            continue
         positions.append((i, vowel))
     return positions[: _MAX_LONG_VOWEL_POSITIONS]
 
@@ -302,6 +310,33 @@ def _long_vowel_variants(kana: str) -> tuple[str, ...]:
                     last = idx + 1
                 pieces.append(kana[last:])
                 variants.append("".join(pieces))
+    return tuple(dict.fromkeys(variants))
+
+
+@lru_cache(maxsize=1024)
+def _long_e_variants(kana: str) -> tuple[str, ...]:
+    """Respellings of an existing ええ long-e sequence as えい.
+
+    ``sensee``, ``keeken`` and ``eego`` convert literally to せんせえ,
+    けえけん and ええご. The dictionary spells those long vowels えい, so
+    replacing the second え of each pair with い recovers the headword.
+    Every combination is produced because a word can have more than one
+    long e (meeree → めいれい).
+    """
+    marks = [
+        i
+        for i, ch in enumerate(kana)
+        if ch == "え" and i > 0 and _VOWEL_BY_KANA.get(kana[i - 1]) == "e"
+    ]
+    if not marks:
+        return ()
+    variants: list[str] = []
+    for n in range(1, min(len(marks), 4) + 1):
+        for combo in combinations(marks, n):
+            chars = list(kana)
+            for i in combo:
+                chars[i] = "い"
+            variants.append("".join(chars))
     return tuple(dict.fromkeys(variants))
 
 
@@ -377,21 +412,20 @@ def _resolve_kana(
                 best_form = form
                 best_entry = entry
     if best_score is None:
-        # A long "e" is commonly typed "ee" (sensee) or "ē" (sensē) but
-        # spelled えい in the dictionary. Try that substitution only when the
-        # literal conversion found nothing, so "sake" stays さけ (酒) rather
-        # than becoming さき (先), and loanword katakana (kēki → ケーキ) keeps
-        # its already-attested form.
+        # A long "e" is commonly typed "ee" (sensee, keeken) or "ē" (sensē)
+        # but spelled えい in the dictionary. Try the ええ → えい respelling
+        # only when the literal conversion found nothing, so "sake" stays
+        # さけ (酒) rather than becoming さき (先), and loanword katakana
+        # (kēki → ケーキ) keeps its already-attested form.
         for base in bases:
-            if not base.endswith("え"):
-                continue
-            for form in _candidate_forms((base[:-1] + "い",)):
-                for entry in matching(form):
-                    entry_score = score(form, entry)
-                    if best_score is None or entry_score > best_score:
-                        best_score = entry_score
-                        best_form = form
-                        best_entry = entry
+            for alt in _long_e_variants(base):
+                for form in _candidate_forms((alt,)):
+                    for entry in matching(form):
+                        entry_score = score(form, entry)
+                        if best_score is None or entry_score > best_score:
+                            best_score = entry_score
+                            best_form = form
+                            best_entry = entry
     if best_score is None or best_form in base_set:
         return best_form
     # The winning form is a respelling (bentō, rāmen): return the dictionary's

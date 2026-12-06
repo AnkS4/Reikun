@@ -97,9 +97,23 @@ def test_transliterate_query_handles_common_spelling_variants() -> None:
     assert transliterate_query("arigato") == "ありがとう"
 
     # A long "e" is typed "ee" or "ē" but the dictionary spells it えい.
+    # This covers both final (sensei/sensee/sensē) and interior variants.
+    assert transliterate_query("sensei") == "せんせい"
     assert transliterate_query("sensee") == "せんせい"
     assert transliterate_query("sensē") == "せんせい"
     assert transliterate_query("gakusee") == "がくせい"
+    assert transliterate_query("keeken") == "けいけん"
+    assert transliterate_query("kēken") == "けいけん"
+    assert transliterate_query("keekaku") == "けいかく"
+    assert transliterate_query("kēkaku") == "けいかく"
+    assert transliterate_query("meeree") == "めいれい"
+    assert transliterate_query("mērei") == "めいれい"
+    assert transliterate_query("eego") == "えいご"
+    assert transliterate_query("ēgo") == "えいご"
+    assert transliterate_query("heesee") == "へいせい"
+    assert transliterate_query("seekai") == "せいかい"
+    assert transliterate_query("keetai") == "けいたい"
+    assert transliterate_query("kētai") == "けいたい"
 
     # Frequency picks the intended short form for meaning-changing pairs...
     assert transliterate_query("obasan") == "おばさん"
