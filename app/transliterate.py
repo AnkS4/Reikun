@@ -14,8 +14,12 @@ Design choices:
   headword trie (the dictionary's own written forms and readings), including
   katakana loanwords and long-vowel respellings. Japanese drops or stretches
   long vowels in romanisation ("bento" → べんとう, "ramen" → ラーメン,
-  "tokyo" → とうきょう), so a strict letter-for-letter conversion alone misses
-  common words; the trie supplies the attested reading.
+  "tokyo" → とうきょう, "ohayo" → おはよう), so a strict letter-for-letter
+  conversion alone misses common words; the trie supplies the attested
+  reading. A final "ee"/"ē" (sensee, sensē) also maps to the えい spelling
+  (せんせい) when the literal conversion finds no headword. Candidates whose
+  indexed key is only an alternative reading of an unrelated kanji word are
+  rejected, so "tokei" stays とけい (clock) rather than expanding to 東京.
 - Multi-word particle normalization: standalone ``wa`` / ``o`` / ``e`` between
   words become the particles ``は`` / ``を`` / ``へ`` before spaces between
   adjacent Japanese tokens are collapsed, so Sudachi parses sentences cleanly.
@@ -323,29 +327,71 @@ def _resolve_kana(
 ) -> str:
     """Pick the best attested reading for one converted run.
 
-    Ranking follows the dictionary's own signals: common entries first, then
-    corpus frequency, then the katakana form for ALL-CAPS input (HOTERU), then
+    Ranking follows the dictionary's own signals: corpus frequency first, then
+    the common flag, then the katakana form for ALL-CAPS input (HOTERU), then
     the unexpanded spelling, then the smallest amount of added length.
+    Frequency leads because it keeps meaning-changing pairs apart: a learner
+    typing ``obasan`` means おばさん (aunt), not the more-common おばあさん
+    (grandmother), while ``ohayo`` still expands to おはよう because that form
+    is genuinely more frequent.
     """
     if lookup is None:
         return bases[0]
     base_set = frozenset(bases)
-    best_score: tuple[bool, float, bool, bool, int] | None = None
+    best_score: tuple[float, bool, bool, bool, int] | None = None
     best_form = bases[0]
     best_entry: dict[str, object] = {}
-    for form in _candidate_forms(bases):
+
+    def score(form: str, entry: dict) -> tuple[float, bool, bool, bool, int]:
+        return (
+            float(entry.get("wf") or 0.0),
+            bool(entry.get("is_common")),
+            bool(raw_run.isupper()) and _is_katakana(form),
+            form in base_set,
+            -abs(len(form) - len(bases[0])),
+        )
+
+    def matching(form: str):
+        """Entries whose indexed reading really is this kana spelling.
+
+        The trie also indexes alternative readings (東京 is reachable under
+        とうけい), and taken at face value ``tokei`` would expand to that key
+        and return とうきょう (Tokyo) instead of とけい (clock). Comparing the
+        candidate with the entry's own reading through a script-neutral
+        normalisation rejects those collisions while still accepting kana
+        entries stored in katakana (かたかな → カタカナ).
+        """
         for entry in lookup(form) or ():
-            score = (
-                bool(entry.get("is_common")),
-                float(entry.get("wf") or 0.0),
-                bool(raw_run.isupper()) and _is_katakana(form),
-                form in base_set,
-                -abs(len(form) - len(bases[0])),
-            )
-            if best_score is None or score > best_score:
-                best_score = score
+            reading = str(entry.get("reading") or "")
+            # Kana-only entries (loanwords, interjections) legitimately carry
+            # a variant reading: ヴィデオ is filed under ビデオ. Only kanji
+            # entries need the strict check that rules out とうけい → 東京.
+            if not entry.get("kanji_form") or hiragana_to_katakana(form) == hiragana_to_katakana(reading):
+                yield entry
+
+    for form in _candidate_forms(bases):
+        for entry in matching(form):
+            entry_score = score(form, entry)
+            if best_score is None or entry_score > best_score:
+                best_score = entry_score
                 best_form = form
                 best_entry = entry
+    if best_score is None:
+        # A long "e" is commonly typed "ee" (sensee) or "ē" (sensē) but
+        # spelled えい in the dictionary. Try that substitution only when the
+        # literal conversion found nothing, so "sake" stays さけ (酒) rather
+        # than becoming さき (先), and loanword katakana (kēki → ケーキ) keeps
+        # its already-attested form.
+        for base in bases:
+            if not base.endswith("え"):
+                continue
+            for form in _candidate_forms((base[:-1] + "い",)):
+                for entry in matching(form):
+                    entry_score = score(form, entry)
+                    if best_score is None or entry_score > best_score:
+                        best_score = entry_score
+                        best_form = form
+                        best_entry = entry
     if best_score is None or best_form in base_set:
         return best_form
     # The winning form is a respelling (bentō, rāmen): return the dictionary's

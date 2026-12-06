@@ -89,6 +89,32 @@ def test_transliterate_query_resolves_long_vowel_spellings() -> None:
     assert transliterate_query("HOTERU") == "ホテル"
 
 
+def test_transliterate_query_handles_common_spelling_variants() -> None:
+    # Casual romaji drops the final long vowel; the dictionary supplies it.
+    assert transliterate_query("ohayo") == "おはよう"
+    assert transliterate_query("ohayou") == "おはよう"
+    assert transliterate_query("ohayō") == "おはよう"
+    assert transliterate_query("arigato") == "ありがとう"
+
+    # A long "e" is typed "ee" or "ē" but the dictionary spells it えい.
+    assert transliterate_query("sensee") == "せんせい"
+    assert transliterate_query("sensē") == "せんせい"
+    assert transliterate_query("gakusee") == "がくせい"
+
+    # Frequency picks the intended short form for meaning-changing pairs...
+    assert transliterate_query("obasan") == "おばさん"
+    assert transliterate_query("obaasan") == "おばあさん"
+    assert transliterate_query("ojisan") == "おじさん"
+    assert transliterate_query("ojiisan") == "おじいさん"
+    assert transliterate_query("tokei") == "とけい"
+    assert transliterate_query("tōkei") == "とうけい"
+
+    # ...without mangling attested short words or loanword katakana.
+    assert transliterate_query("sake") == "さけ"
+    assert transliterate_query("kēki") == "ケーキ"
+    assert transliterate_query("video") == "ビデオ"
+
+
 def test_transliterate_query_handles_sentences_and_mixed_input() -> None:
     assert transliterate_query("ohayou gozaimasu") == "おはようございます"
     assert transliterate_query("watashi wa neko ga suki desu") == "わたしはねこがすきです"

@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Opt-in romaji search in the Japanese edition**: a search-row toggle in the SPA and a no-JavaScript preference link in Lite convert Hepburn, Kunrei-shiki and Wapuro input (`ohayou`, `bento`, `ramen`) to Japanese before searching, and `/search` gains `transliterate=true`. The table stays deliberately strict so ordinary English (`courage`, `walk`) is searched as English, while the headword trie resolves long-vowel spellings the literal conversion misses (`bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう). The preference is shared across SPA and Lite through the `lite_translit` cookie.
+- **Opt-in romaji search in the Japanese edition**: a search-row toggle in the SPA and a no-JavaScript preference link in Lite convert Hepburn, Kunrei-shiki and Wapuro input (`ohayou`, `bento`, `ramen`) to Japanese before searching, and `/search` gains `transliterate=true`. The table stays deliberately strict so ordinary English (`courage`, `walk`) is searched as English, while the headword trie resolves long-vowel spellings the literal conversion misses (`ohayo` → おはよう, `bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう, `sensee` → せんせい). Frequency keeps meaning-changing pairs apart (`obasan` → おばさん, `obaasan` → おばあさん) and alternative-reading collisions out (`tokei` → とけい, not 東京). The preference is shared across SPA and Lite through the `lite_translit` cookie.
 
 ## [1.5.0] - 2026-12-02
 
