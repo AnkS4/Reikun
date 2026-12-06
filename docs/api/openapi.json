@@ -131,6 +131,18 @@
             "description": "Normalise natural-language queries to a dictionary gloss first"
           },
           {
+            "name": "transliterate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Transliterate Latin romaji input into Japanese kana before searching",
+              "default": false,
+              "title": "Transliterate"
+            },
+            "description": "Transliterate Latin romaji input into Japanese kana before searching"
+          },
+          {
             "name": "log",
             "in": "query",
             "required": false,

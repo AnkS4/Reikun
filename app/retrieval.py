@@ -78,6 +78,7 @@ from app.embedder import QueryVectors, embed_query, warm_models
 from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.kanji_lookup import has_kanji, is_kanji
 from app.query_rewrite import Rewrite, contains_japanese, gloss_key, is_japanese, normalise, rewrite_query
+from app.transliterate import transliterate_query
 
 # SplitMode.B — middle word units (図書館 one token, 位置+し+て+い+ます still
 # separate): the granularity that matches dictionary headwords.
@@ -1443,6 +1444,7 @@ def search(
     mode: str = "auto",
     *,
     rewrite_mode: str | None = None,
+    transliterate: bool = False,
 ) -> SearchResponse:
     """Full pipeline: rewrite → route (auto) → retrieve.
 
@@ -1482,7 +1484,9 @@ def search(
 
     # None and the configured default are the same setting — resolve before
     # keying so they share one cache entry.
-    resp, computed_at = _search_cached(normalized, num_results, mode, (rewrite_mode or QUERY_REWRITE).lower())
+    resp, computed_at = _search_cached(
+        normalized, num_results, mode, (rewrite_mode or QUERY_REWRITE).lower(), transliterate,
+    )
     if computed_at < t0:  # served from cache: computed before this call began
         resp = replace(resp, latency_ms=_ms_since(t0), meta=MappingProxyType({**resp.meta, "cached": True}))
     # The cache is keyed on the normalised query, so response.rewrite's
@@ -1504,12 +1508,16 @@ def _search_cached(
     num_results: int,
     mode: str,
     rewrite_mode: str,
+    transliterate: bool = False,
 ) -> tuple[SearchResponse, float]:
     """Returns (response, perf_counter at completion) — the timestamp lets
     `search` tell a cache hit from a fresh computation without touching
     `cache_info()`, which isn't attributable per call across threads."""
     t0 = time.perf_counter()
-    rw = rewrite_query(query, rewrite_mode)
+    if transliterate and (kana := transliterate_query(query)) != query:
+        rw = Rewrite(query, normalise(kana), "transliterate")
+    else:
+        rw = rewrite_query(query, rewrite_mode)
     # Digit-typed counter ('25日') never text-matches its kanji-spelled
     # headword ('二十五日') — swap in the spelling so the real entry answers.
     if alias := _counter_alias(rw.query):

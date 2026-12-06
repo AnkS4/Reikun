@@ -16,6 +16,7 @@
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import { pushRecent } from '#lib/recent.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
+	import { transliterate } from '#lib/transliterate.svelte.ts';
 	import { typewriter } from '#lib/typewriter.svelte.ts';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_DESCRIPTION, BRAND_TITLE } from '#lib/brand.ts';
@@ -171,7 +172,7 @@
 	);
 	// The getter lets the typewriter stop entirely once results take over the
 	// placeholder — no timer churning behind a finished search.
-	const hint = typewriter(() => (hasResults ? [] : [t('hint')]));
+	const hint = typewriter(() => (hasResults ? [] : [transliterate.on ? t('translitHint') : t('hint')]));
 
 	// The hint renders as an overlay (placeholder can't scroll). Keep its right
 	// edge pinned to the input's text area and slide it left only when the text
@@ -223,7 +224,7 @@
 			searching = false;
 			resp = null; // skeletons take over until the new results land
 		}
-		const urlKey = `${q}|${wantResults}`;
+		const urlKey = `${q}|${wantResults}|${transliterate.on}`;
 		if (urlKey === handledUrl) return;
 		handledUrl = urlKey;
 		qInput = q;
@@ -247,7 +248,7 @@
 		searching = true;
 		error = '';
 		try {
-			const r = await apiSearch(q, wantResults, signal);
+			const r = await apiSearch(q, wantResults, signal, transliterate.on);
 			if (!signal.aborted) {
 				resp = r;
 				activeCard = -1;
@@ -415,7 +416,7 @@
 		<input
 			type="search"
 			id="search"
-			placeholder={hasResults ? t('searchPlaceholder') : ''}
+			placeholder={hasResults ? (transliterate.on ? t('translitPlaceholder') : t('searchPlaceholder')) : ''}
 			aria-label={t('search')}
 			bind:value={qInput}
 			bind:this={searchInput}
@@ -456,6 +457,20 @@
 		onclick={randomKanji}
 	>
 		{#if randomBusy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name="dices" size={20} />{/if}
+	</button>
+	<!-- Romaji transliteration toggle: converts Latin romaji input (e.g.
+	     ohayou, katanaka) into Japanese kana on search. Off by default; dims
+	     when off to match the Furigana toggle beside it. -->
+	<button
+		type="button"
+		class="btn-3d translit-toggle"
+		class:off={!transliterate.on}
+		title={transliterate.on ? t('translitOn') : t('translitOff')}
+		aria-pressed={transliterate.on}
+		aria-label={t('translitToggle')}
+		onclick={() => transliterate.toggle()}
+	>
+		<span class="translit-glyph" aria-hidden="true">a<span lang="ja">あ</span></span>
 	</button>
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
 	     the Header is the secondary location). Reads are on by default; the あ

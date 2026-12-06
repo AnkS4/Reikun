@@ -1379,6 +1379,8 @@ export interface operations {
                 mode?: "auto" | "hybrid" | "vector" | "text";
                 /** @description Normalise natural-language queries to a dictionary gloss first */
                 rewrite?: boolean;
+                /** @description Transliterate Latin romaji input into Japanese kana before searching */
+                transliterate?: boolean;
                 /** @description Record the search in the telemetry sink */
                 log?: boolean;
             };

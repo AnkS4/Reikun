@@ -465,7 +465,7 @@ class SearchResult(BaseModel):
 class RewriteInfo(BaseModel):
     original: str
     query: str
-    method: str  # none | heuristic | llm
+    method: str  # none | heuristic | llm | transliterate
     changed: bool
 
 
@@ -772,6 +772,10 @@ def search_endpoint(
         bool,
         Query(description="Normalise natural-language queries to a dictionary gloss first"),
     ] = True,
+    transliterate: Annotated[
+        bool,
+        Query(description="Transliterate Latin romaji input into Japanese kana before searching"),
+    ] = False,
     log: Annotated[bool, Query(description="Record the search in the telemetry sink")] = True,
 ) -> dict:
     """Same pipeline as the dictionary UI: rewrite → route → retrieve.
@@ -779,7 +783,7 @@ def search_endpoint(
     decompose into word units come back in `segments` (the "parsed as" chips)."""
     q = q.strip()
     try:
-        resp = search(q, n, mode, rewrite_mode=None if rewrite else "off")
+        resp = search(q, n, mode, rewrite_mode=None if rewrite else "off", transliterate=transliterate)
     except QdrantBusy as exc:
         raise _database_busy() from exc
     except Exception:

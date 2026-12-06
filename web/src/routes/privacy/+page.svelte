@@ -28,7 +28,7 @@
 	<section>
 		<h2>What is never collected</h2>
 		<ul>
-			<li>No accounts and no sign-in — the dictionary works fully anonymously. The only cookies are first-party preference cookies (theme, language, furigana, recent searches).</li>
+			<li>No accounts and no sign-in — the dictionary works fully anonymously. The only cookies are first-party preference cookies (theme, language, furigana, transliteration, recent searches).</li>
 			<li>No cross-site tracking and no advertising: telemetry never records IP addresses or
 				user-agent strings, and no third-party ad or analytics cookies are set.</li>
 			<li>Cloudflare Web Analytics, when enabled, is a cookieless beacon that reports aggregate
@@ -53,7 +53,7 @@
 	<section>
 		<h2>What is stored in your browser</h2>
 		<p>
-			Recent searches, theme, language and furigana preference are kept in your browser's local
+			Recent searches, theme, language, furigana and transliteration preference are kept in your browser's local
 			storage and in small first-party cookies, so the full and Lite versions stay in sync. They
 			are used only to render pages and are not part of the server-side logs above.
 		</p>

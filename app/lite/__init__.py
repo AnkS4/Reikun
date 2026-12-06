@@ -22,6 +22,7 @@ Routes (mounted by ``app/api.py``):
     GET /lite/search?q=…       results (auto pipeline; single kanji → card)
     GET /lite/history          recent searches from the shared cookie
     GET /lite/furigana         flip the furigana preference, redirect back
+    GET /lite/transliterate    flip the romaji transliteration preference, redirect back
     GET /lite/theme            set the theme choice cookie, redirect back
     GET /lite/lang             set the interface language cookie, redirect back
     GET /lite/recent/clear     empty the recent-searches cookie, redirect back
@@ -155,6 +156,7 @@ _EXAMPLES = [
 _THEMES = ("light", "dark")
 
 _FURI_COOKIE = "lite_furi"
+_TRANSLIT_COOKIE = "lite_translit"
 _THEME_COOKIE = "lite_theme"
 _RECENT_COOKIE = "lite_recent"
 _LANG_COOKIE = "lite_lang"
@@ -749,6 +751,7 @@ def _page(
     theme: str = "system",
     lang: str = "en",
     furi: bool = True,
+    translit: bool = False,
     canonical: str = "",
     noindex: bool = False,
     cache_lang: str | None = None,
@@ -790,7 +793,7 @@ def _page(
     # cache_lang is the visitor's UI language when it differs from the
     # rendered `lang` (e.g. /lite/privacy keeps English chrome but its
     # controls row still localizes) — the downgrade check must see it.
-    if cache and (theme != "system" or (cache_lang or lang) != "en" or not furi):
+    if cache and (theme != "system" or (cache_lang or lang) != "en" or not furi or translit):
         # Cookie-specific markup (theme, language, hidden readings): shared
         # caches may ignore Vary: Cookie (Cloudflare does) and serve one
         # visitor's copy to another, so keep it to the browser.
@@ -833,15 +836,22 @@ def _search_form(
     *,
     lang: str = "en",
     furi: bool = True,
+    translit: bool = False,
     next_url: str = "/lite",
     autofocus: bool = False,
     placeholder: str | None = None,
 ) -> str:
-    """The search row, mirroring the SPA: input, then three text buttons —
-    Search, random kanji (a plain ``formaction`` redirect target, no JS) and
-    the furigana toggle (a link that flips the preference cookie, then
-    redirects back). Dimmed styling marks furigana as off."""
+    """The search row, mirroring the SPA: input, then Search, random kanji
+    (a plain ``formaction`` redirect target, no JS), transliteration toggle, and
+    the furigana toggle (links that flip preference cookies, then redirect back).
+    Dimmed styling marks toggled-off controls."""
     focus = " autofocus" if autofocus else ""
+    translit_title = _t(lang, "translitOn" if translit else "translitOff")
+    translit_toggle = f"/lite/transliterate?next={quote(next_url, safe='')}"
+    translit_link = (
+        f'<a class="btn translit{" off" if not translit else ""}" rel="nofollow" href="{translit_toggle}"'
+        f' title="{esc(translit_title)}">{esc(_t(lang, "lite_translitLabel"))}</a>'
+    )
     toggle_title = _t(lang, "furiganaShown" if furi else "furiganaHidden")
     toggle = f"/lite/furigana?next={quote(next_url, safe='')}"
     kana_link = (
@@ -851,13 +861,13 @@ def _search_form(
     search_btn = esc(_t(lang, "search"))
     random_title = esc(_t(lang, "lite_randomKanjiLabel"))
     random_label = esc(_t(lang, "lite_randomKanjiLabel"))
-    ph = esc(placeholder or _t(lang, "searchPlaceholder"))
+    ph = esc(placeholder or _t(lang, "translitPlaceholder" if translit else "searchPlaceholder"))
     return f"""<form class="search" action="/lite/search" method="get" role="search">
 <input type="search" name="q" value="{esc(q)}"
 placeholder="{ph}" aria-label="{search_btn}"{focus}>
 <button type="submit">{search_btn}</button>
 <button type="submit" formaction="/lite/kanji/random" title="{random_title}">{random_label}</button>
-{kana_link}
+{translit_link}{kana_link}
 </form>"""
 
 
@@ -872,9 +882,10 @@ _SEARCH_COUNT = 10
 def lite_home(request: Request) -> HTMLResponse:
     lang = _read_lang(request)
     furi = _read_furi(request)
+    translit = _read_translit(request)
     form = _search_form(
-        furi=furi, lang=lang, next_url=_current_path(request), autofocus=True,
-        placeholder=_t(lang, "hint"),
+        furi=furi, translit=translit, lang=lang, next_url=_current_path(request), autofocus=True,
+        placeholder=_t(lang, "translitHint" if translit else "hint"),
     )
     label = f'<p class="pills-label">{esc(_t(lang, "exampleSearches"))}</p>'
     pills = "".join(
@@ -921,6 +932,7 @@ def lite_home(request: Request) -> HTMLResponse:
         controls=_controls(request),
         theme=_read_theme(request),
         lang=lang,
+        translit=translit,
         canonical="/lite/",
     )
 
@@ -933,15 +945,20 @@ def lite_search(
     log: bool = Query(True, include_in_schema=False),
 ) -> Response:
     lang = _read_lang(request)
+    translit = _read_translit(request)
     query = q.strip()
     if not query:
         return _page(
             _t(lang, "search"),
             '<h1 class="sr-only">' + esc(_t(lang, "search")) + "</h1>"
-            + _search_form(lang=lang, furi=_read_furi(request), next_url=_current_path(request), autofocus=True),
+            + _search_form(
+                lang=lang, furi=_read_furi(request), translit=translit,
+                next_url=_current_path(request), autofocus=True,
+            ),
             controls=_controls(request),
             theme=_read_theme(request),
             lang=lang,
+            translit=translit,
             noindex=True,
         )
     furi = _read_furi(request)
@@ -950,7 +967,10 @@ def lite_search(
     recent_value = _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), query)
 
     def _finish(status: int, body: str, title: str) -> Response:
-        page = _page(title, body, status_code=status, theme=theme, controls=_controls(request), lang=lang, noindex=True)
+        page = _page(
+            title, body, status_code=status, theme=theme, controls=_controls(request),
+            lang=lang, translit=translit, noindex=True,
+        )
         page.set_cookie(
             _RECENT_COOKIE,
             recent_value,
@@ -963,7 +983,7 @@ def lite_search(
     try:
         # Heuristic rewrite only: a Lite session is AI-free by construction,
         # whatever QUERY_REWRITE the deployment configured for the SPA.
-        resp = search(query, _SEARCH_COUNT, "auto", rewrite_mode="heuristic")
+        resp = search(query, _SEARCH_COUNT, "auto", rewrite_mode="heuristic", transliterate=translit)
     except Exception:
         logger.exception("lite search failed")
         return _finish(
@@ -993,10 +1013,24 @@ def lite_search(
             background.add_task(telemetry().kanji_lookup, query, source="lite")
 
     body = (
-        _search_form(query, lang=lang, furi=furi, next_url=current)
+        _search_form(query, lang=lang, furi=furi, translit=translit, next_url=current)
         + _results_html(request, query, resp, lang)
     )
     return _finish(200, body, _t(lang, "lite_resultsTitle", query=query))
+
+
+@router.get("/lite/transliterate")
+def lite_transliterate(request: Request, next: str = "") -> Response:
+    """Flip the romaji transliteration preference cookie, then go back where we came from."""
+    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response.set_cookie(
+        _TRANSLIT_COOKIE,
+        "0" if _read_translit(request) else "1",
+        max_age=_COOKIE_MAX_AGE,
+        samesite="lax",
+        secure=_secure_cookie(request),
+    )
+    return response
 
 
 @router.get("/lite/furigana")
@@ -1123,6 +1157,11 @@ def _int(value: str, default: int) -> int:
 def _read_furi(request: Request) -> bool:
     """Furigana is on unless the preference cookie says otherwise."""
     return request.cookies.get(_FURI_COOKIE, "1") != "0"
+
+
+def _read_translit(request: Request) -> bool:
+    """Romaji transliteration is off unless the preference cookie says otherwise."""
+    return request.cookies.get(_TRANSLIT_COOKIE, "0") == "1"
 
 
 def _read_theme(request: Request) -> str:
@@ -1944,8 +1983,9 @@ def lite_kanji(request: Request, char: str,
     if log:
         telemetry().kanji_lookup(char, source="lite")
     furi = _read_furi(request)
+    translit = _read_translit(request)
     current = _current_path(request)
-    search_form = _search_form(lang=lang, furi=furi, next_url=current)
+    search_form = _search_form(lang=lang, furi=furi, translit=translit, next_url=current)
     return _page(
         _t(lang, "lite_kanjiPageTitle", char=char),
         search_form + _kanji_body(request, card),
@@ -1954,6 +1994,7 @@ def lite_kanji(request: Request, char: str,
         theme=theme,
         lang=lang,
         furi=furi,
+        translit=translit,
         canonical=f"/lite/kanji/{char}",
     )
 
@@ -2306,7 +2347,7 @@ the service records, what it never records, and how long it is kept. Last update
 <ul>
 <li>No accounts and no sign-in — the dictionary works fully anonymously.
 The only cookies are first-party preference cookies (theme, language,
-furigana, recent searches).</li>
+furigana, transliteration, recent searches).</li>
 <li>No cross-site tracking and no advertising: telemetry never records IP
 addresses or user-agent strings, and no third-party ad or analytics cookies
 are set.</li>
@@ -2322,7 +2363,7 @@ views are logged the same way.</p>
 never its raw text. Grammar-explanation requests store the sentence only as a
 SHA-256 hash, alongside the JLPT level and latency.</p>
 <h2>What is stored in your browser</h2>
-<p>Recent searches, theme, language and furigana preference are kept in your
+<p>Recent searches, theme, language, furigana and transliteration preference are kept in your
 browser's local storage and in small first-party cookies, so the full and Lite
 versions stay in sync. They are used only to render pages and are not part of
 the server-side logs above.</p>

@@ -35,6 +35,7 @@
 ## Features
 
 - **Hybrid Search with query routing**: Dense + BM25 sparse vectors fused server-side in Qdrant (RRF). `mode=auto` routes the query: Japanese → BM25 + exact match, English word → hybrid + commonness prior, English sentence → dense-weighted fusion.
+- **Opt-in romaji search**: the Japanese edition's search-row toggle accepts Hepburn/Kunrei/Wapuro input (`ohayou`, `bento`, `ramen`) and converts it to Japanese before searching. The strict table leaves ordinary English untouched, and dictionary-aware resolution supplies long-vowel spellings the literal conversion misses (`bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう). The preference is shared between the SPA and Lite through the `lite_translit` cookie; Lite's version is a plain link, so it stays JavaScript-free.
 - **Query Rewriting**: Natural-language questions ("how do you say hospital") are normalised to dictionary glosses before retrieval — regex heuristics handle common question forms, and the shipped `QUERY_REWRITE=auto` config adds LLM pivoting to ranked Japanese headwords for descriptive queries
 - **Sentence Breakdown**: Paste Japanese text and Sudachi splits it into word units — furigana on top, gloss underneath, full breakdown on hover. Inflection tails merge into single chips and adjacent segments re-resolve into JMdict compounds
 - **Kanji Lookup**: Deterministic kanji information (no LLM) — stroke-order diagrams (KanjiVG), readings, meanings, and common compound words

@@ -1193,6 +1193,67 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     assert 'class="alpha-glyph"' in page.text  # Spanish chrome, not the generic Japanese header
 
 
+def test_transliterate_toggle_flips_cookie_and_drives_lite_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.query_rewrite import Rewrite
+    from app.retrieval import SearchResponse
+
+    client.cookies.clear()
+    try:
+        # Off by default on Japanese Lite, absent from Spanish Lite
+        home = client.get("/lite")
+        assert "/lite/transliterate" in home.text
+        assert 'class="btn translit off"' in home.text
+        es_home = client.get("/es/lite", headers={"x-reikun-language-pack": "es"})
+        assert "/lite/transliterate" not in es_home.text
+
+        # Open redirect guard mirrors /lite/furigana (test before toggling on,
+        # since each /lite/transliterate call flips the persistent client cookie)
+        bad = client.get("/lite/transliterate", params={"next": "https://evil.example"}, follow_redirects=False)
+        assert bad.headers["location"] == "/lite"
+        client.cookies.clear()
+
+        # Toggling sets lite_translit=1 and redirects safely
+        r = client.get("/lite/transliterate", params={"next": "/lite/search?q=ohayou"}, follow_redirects=False)
+        assert r.status_code == 303
+        assert "lite_translit=1" in r.headers.get("set-cookie", "")
+        assert r.headers["location"] == "/lite/search?q=ohayou"
+
+        # With lite_translit=1, /lite/search passes transliterate=True and /lite downgrades cache to private
+        seen: list[tuple[str, bool]] = []
+
+        def fake_search(query: str, n: int, mode: str, *, rewrite_mode=None, transliterate: bool = False):
+            seen.append((query, transliterate))
+            return SearchResponse(
+                results=({
+                    "id": 1, "kanji_form": "お早う", "reading": "おはよう",
+                    "kanji_forms": [], "readings": [], "meanings": ["good morning"],
+                    "example_sentences": [], "is_common": True, "text": "",
+                    "inflected_forms": [], "inflection": None, "score": 1.0,
+                    "lsource": [], "reading_restrictions": {}, "senses": [],
+                },),
+                rewrite=Rewrite(query, "おはよう", "transliterate"),
+                mode="auto",
+                latency_ms=4,
+            )
+
+        monkeypatch.setattr(lite, "search", fake_search)
+        page = client.get("/lite/search", params={"q": "ohayou", "log": "false"})
+        assert page.status_code == 200
+        assert seen == [("ohayou", True)]
+        assert "Searched for" in page.text and "<b>おはよう</b>" in page.text
+        assert "good morning" in page.text
+        assert 'class="btn translit"' in page.text and 'class="btn translit off"' not in page.text
+
+        # Static page with lite_translit=1 marks Cache-Control private
+        monkeypatch.setitem(lite._status_snapshot, "ok", True)
+        monkeypatch.setitem(lite._status_snapshot, "count", 1)
+        monkeypatch.setitem(lite._status_snapshot, "at", time.monotonic())
+        kanji = client.get("/lite/kanji/家")
+        assert "private" in kanji.headers["cache-control"]
+    finally:
+        client.cookies.clear()
+
+
 def test_lite_canonicals_use_the_canonical_host_and_edition_prefix() -> None:
     ja = client.get("/lite/about").text
     assert '<link rel="canonical" href="https://www.reikun.app/lite/about">' in ja

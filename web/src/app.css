@@ -1134,7 +1134,18 @@ ruby rt {
 	min-width: 10.5rem;
 }
 
-/* Furigana toggle in the search row — visible one-click switch */
+/* Romaji transliteration + Furigana toggles in the search row */
+.search-row .translit-toggle {
+	--px: 0;
+	gap: 0;
+}
+
+.translit-toggle .translit-glyph {
+	font-size: var(--fs-md);
+	font-weight: 500;
+	line-height: 1;
+}
+
 .furi-toggle .furi-kana {
 	font-size: var(--fs-lg);
 	font-weight: 400;
@@ -1149,7 +1160,8 @@ ruby rt {
 	line-height: 1;
 }
 
-.furi-toggle.off {
+.furi-toggle.off,
+.translit-toggle.off {
 	opacity: 0.55;
 }
 
@@ -2957,7 +2969,7 @@ a.kanji-tip {
 		font-size: var(--fs-body);
 	}
 
-	.search-row > .btn-3d:not(.furi-toggle) {
+	.search-row > .btn-3d:not(.furi-toggle):not(.translit-toggle) {
 		margin-left: auto;
 	}
 

@@ -196,9 +196,17 @@ export function apiWake(pack: Pack): Promise<ReadyInfo> {
 	return apiReadyShared(pack);
 }
 
-export function apiSearch(q: string, n: number, caller?: AbortSignal): Promise<SearchResponse> {
+export function apiSearch(
+	q: string,
+	n: number,
+	caller?: AbortSignal,
+	transliterate = false
+): Promise<SearchResponse> {
 	return call(async (signal) => {
-		const { data, error, response } = await client.GET('/search', { params: { query: { q, n } }, signal });
+		const { data, error, response } = await client.GET('/search', {
+			params: { query: { q, n, ...(transliterate ? { transliterate: true } : {}) } },
+			signal
+		});
 		if (error) throw asError(error, response.status);
 		return data;
 	}, TIMEOUT_MS, caller);
