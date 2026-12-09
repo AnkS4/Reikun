@@ -465,7 +465,7 @@ class SearchResult(BaseModel):
 class RewriteInfo(BaseModel):
     original: str
     query: str
-    method: str  # none | heuristic | llm | transliterate
+    method: str  # e.g. none, heuristic, llm, transliterate, kana, counter
     changed: bool
 
 

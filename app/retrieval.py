@@ -78,7 +78,7 @@ from app.embedder import QueryVectors, embed_query, warm_models
 from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.kanji_lookup import has_kanji, is_kanji
 from app.query_rewrite import Rewrite, contains_japanese, gloss_key, is_japanese, normalise, rewrite_query
-from app.transliterate import transliterate_query
+from app.transliterate import hiragana_to_katakana, katakana_prolonged, transliterate_query
 
 # SplitMode.B — middle word units (図書館 one token, 位置+し+て+い+ます still
 # separate): the granularity that matches dictionary headwords.
@@ -569,6 +569,7 @@ _SEARCHERS = {"hybrid": hybrid_search, "vector": vector_search, "text": text_sea
 
 _headword_index: TrieIndex | None = None
 _headword_lock = threading.Lock()
+_HEADWORD_INDEX_PATH = PROC_DIR / "ja" / "headword_index.marisa"
 
 
 # Particles that are JMdict entries but not useful as the first hit for a
@@ -796,6 +797,26 @@ def _counter_alias(query: str) -> str | None:
     return alias if alias and alias in headword_index() else None
 
 
+_HIRAGANA_WORD = re.compile(r"[ぁ-ゖ][ぁ-ゖゝゞー]*")
+
+
+def _hiragana_alias(query: str) -> str | None:
+    """Find a whole-word katakana spelling without guessing at sentence parts."""
+    if not _HIRAGANA_WORD.fullmatch(query):
+        return None
+    # This optional fallback should never trigger a Qdrant scroll to build the trie.
+    if _headword_index is None and not _HEADWORD_INDEX_PATH.is_file():
+        return None
+    index = headword_index()
+    if query in index:
+        return None
+    katakana = hiragana_to_katakana(query)
+    if katakana in index:
+        return katakana
+    prolonged = katakana_prolonged(katakana)
+    return prolonged if prolonged != katakana and prolonged in index else None
+
+
 # POS major categories that still drop out of a sentence parse instead of
 # getting a bare chip: punctuation/symbols (、。) and whitespace. Anything else
 # unresolvable (names, %, loanwords JMdict lacks) keeps a chip — its surface
@@ -822,7 +843,7 @@ def headword_index() -> TrieIndex:
     if _headword_index is None:
         with _headword_lock:
             if _headword_index is None:  # another thread may have built it while we waited
-                path = PROC_DIR / "ja" / "headword_index.marisa"
+                path = _HEADWORD_INDEX_PATH
                 if not path.exists():
                     _build_headword_trie(path)
                 _headword_index = TrieIndex(path)
@@ -1538,10 +1559,14 @@ def _retrieve_rewritten(
     # the pivot is part of the auto router's contract.
     pivot = rw.japanese if mode == "auto" else ()
     candidates = tuple(dict.fromkeys((*pivot, rw.query))) if pivot else (rw.query,)
+    kana_alias = _hiragana_alias(rw.query) if mode == "auto" and not rw.changed else None
+    if kana_alias:
+        candidates = (rw.query, kana_alias)
     retrieval_query = rw.query
     route = ""  # "" = no route (explicit vector/text/hybrid modes); meta omits it
     vectors = None
     results: list[dict] = []
+    original_results: list[dict] = []
     embed_s = retrieve_s = 0.0
     for candidate in candidates:
         retrieval_query = candidate
@@ -1561,6 +1586,21 @@ def _retrieve_rewritten(
         else:
             results = _SEARCHERS[mode](candidate, num_results, vectors=vectors)
         retrieve_s += time.perf_counter() - t_retrieve
+        if kana_alias:
+            exact = any(candidate in entry_forms(r) or r.get("inflection") for r in results)
+            if candidate != kana_alias:
+                # The trie does not contain inflected surfaces. Check the live
+                # results before letting the katakana spelling take precedence.
+                if exact:
+                    break
+                original_results = results
+                continue
+            if exact:
+                rw = replace(rw, query=kana_alias, method="kana")
+            else:
+                # A stale trie can know a word the live collection doesn't.
+                retrieval_query, results = rw.query, original_results
+            break
         if results:
             break
     t2 = t1 + embed_s

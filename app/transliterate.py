@@ -124,7 +124,7 @@ _MACRONS_OO = str.maketrans({
     "ō": "oo", "ô": "oo",
 })
 
-_HIRA_TO_KATA = str.maketrans({chr(c): chr(c + 0x60) for c in range(0x3041, 0x3097)})
+_HIRA_TO_KATA = str.maketrans({chr(c): chr(c + 0x60) for c in (*range(0x3041, 0x3097), 0x309D, 0x309E)})
 
 _KATA_VOWEL_ROW = {
     "ア": frozenset("アカサタナハマヤラワガザダバパァャヵ"),
@@ -169,7 +169,7 @@ def hiragana_to_katakana(text: str) -> str:
     return text.translate(_HIRA_TO_KATA)
 
 
-def _katakana_prolonged(kata: str) -> str:
+def katakana_prolonged(kata: str) -> str:
     """Collapse long-vowel katakana pairs (コオヒイ → コーヒー, スウパア → スーパー)."""
     out: list[str] = []
     for ch in kata:
@@ -349,7 +349,7 @@ def _candidate_forms(bases: tuple[str, ...]) -> tuple[str, ...]:
     for form in tuple(forms):
         kata = hiragana_to_katakana(form)
         forms.append(kata)
-        prolonged = _katakana_prolonged(kata)
+        prolonged = katakana_prolonged(kata)
         if prolonged != kata:
             forms.append(prolonged)
     return tuple(dict.fromkeys(forms))

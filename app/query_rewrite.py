@@ -74,7 +74,7 @@ Examples:
 class Rewrite:
     original: str
     query: str
-    method: str  # none | heuristic | llm | transliterate
+    method: str  # e.g. none, heuristic, llm, transliterate, kana, counter
     # Ranked Japanese headwords for the exact `ja` route. `query` stays the
     # English gloss so API/UI/telemetry keep the learner-facing rewrite.
     japanese: tuple[str, ...] = ()
