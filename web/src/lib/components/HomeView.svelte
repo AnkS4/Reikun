@@ -470,7 +470,9 @@
 		aria-label={t('translitToggle')}
 		onclick={() => transliterate.toggle()}
 	>
-		<span class="translit-glyph" aria-hidden="true">a<span lang="ja">あ</span></span>
+		<span class="translit-glyph" aria-hidden="true">
+			<span>a</span><Icon name="arrow-right" size={12} /><span lang="ja">あ</span>
+		</span>
 	</button>
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
 	     the Header is the secondary location). Reads are on by default; the あ

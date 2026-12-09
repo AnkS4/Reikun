@@ -1141,6 +1141,9 @@ ruby rt {
 }
 
 .translit-toggle .translit-glyph {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
 	font-size: var(--fs-md);
 	font-weight: 500;
 	line-height: 1;
