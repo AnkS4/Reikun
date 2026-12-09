@@ -900,7 +900,7 @@ def lite_home(request: Request) -> HTMLResponse:
     browse_tiles = (
         ("/lite/kanji/group", {}, "book-open-text", "browseKanji", "browseKanjiDesc"),
         ("/lite/loanwords", {}, "import", "browseLoanwords", "browseLoanwordsDesc"),
-        ("/lite/loanwords/wasei", {}, "blend", "browseWasei", "browseWaseiDesc"),
+        ("/lite/loanwords/wasei", {}, "blend", "loanwordsWaseiTitle", "browseWaseiDesc"),
         ("/lite/kana", {}, "kana", "browseKana", "browseKanaDesc"),
     )
     def _tile(path, params, icon, name_key, desc_key):
@@ -1850,7 +1850,7 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
             pages=_fmt_count(pages, lang),
         )
         nav.insert(1, f'<span class="kg-pager-label">{esc(label)}</span>')
-        pagination = f'<nav class="kg-pager" aria-label="pages">{" ".join(nav)}</nav>'
+        pagination = f'<nav class="kg-pager" aria-label="{esc(_t(lang, "groupPages"))}">{" ".join(nav)}</nav>'
     else:
         pagination = ""
 
@@ -2103,7 +2103,7 @@ def lite_loanwords_lang(
         )
         nav.insert(1, f'<span class="kg-pager-label">{esc(page_label)}</span>')
     pagination = (
-        f'<nav class="kg-pager" aria-label="pages">{" ".join(nav)}</nav>' if nav else ""
+        f'<nav class="kg-pager" aria-label="{esc(_t(ui_lang, "groupPages"))}">{" ".join(nav)}</nav>' if nav else ""
     )
 
     if lang == "wasei":
@@ -2129,6 +2129,7 @@ def lite_loanwords_lang(
         lang=ui_lang,
         furi=furi,
         canonical=f"/lite/loanwords/{lang}",
+        description=_t(ui_lang, "browseWaseiDesc") if lang == "wasei" else sub,
     )
 
 

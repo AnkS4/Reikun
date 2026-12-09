@@ -619,7 +619,7 @@
 			</a>
 			<a class="browse-tile" href="/loanwords?lang=wasei">
 				<span class="browse-icon"><Icon name="blend" size={22} /></span>
-				<span class="browse-name">{t('browseWasei')}</span>
+				<span class="browse-name">{t('loanwordsWaseiTitle')}</span>
 				<span class="browse-desc">{t('browseWaseiDesc')}</span>
 			</a>
 			<a class="browse-tile" href="/kana">

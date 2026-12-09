@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Keep the romaji toggle visible on kanji detail pages reached from the Japanese SPA’s random button.
+- Use the same Japanglish title on the Japanese browse tile and listing in all five interface languages, and clarify in the localized descriptions that these are English-style words coined in Japan.
+- Correct the Japanglish page metadata, describe Frequent Kanji as a newspaper-frequency ranking, and localize the Lite browse pagination labels.
 
 ## [1.5.0] - 2026-12-02
 

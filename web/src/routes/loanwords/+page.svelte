@@ -77,9 +77,10 @@
 	});
 
 	const pages = $derived(listing ? Math.ceil(listing.total / PAGE_SIZE) : 0);
-	// The wasei title is pinned in UI strings, not taken from the API's language name.
-	const displayName = $derived(
-		listing ? (lang === 'wasei' ? t('loanwordsWaseiTitle') : listing.name) : ''
+	const isJapanglish = $derived(lang === 'wasei');
+	const displayName = $derived(isJapanglish ? t('loanwordsWaseiTitle') : listing?.name ?? '');
+	const pageTitle = $derived(
+		isJapanglish ? displayName : [displayName, t('loanwordsTitle')].filter(Boolean).join(' — ')
 	);
 
 	function pageHref(p: number): string {
@@ -103,17 +104,17 @@
 </script>
 
 <svelte:head>
-	<title>{displayName ? `${displayName} — ${t('loanwordsTitle')} — Reikun` : `${t('loanwordsTitle')} — Reikun`}</title>
-	<meta name="description" content={t('loanwordsTagline')} />
+	<title>{pageTitle} — Reikun</title>
+	<meta name="description" content={t(isJapanglish ? 'browseWaseiDesc' : 'loanwordsTagline')} />
 </svelte:head>
 
 <Header />
 <div class="kgroup-wrap">
 	<h1 class="kgroup-title">
-		{#if listing}{displayName}{:else}{t('loanwordsTitle')}{/if}
+		{displayName || t('loanwordsTitle')}
 		{#if listing}<span class="kgroup-total">{formatNumber(listing.total)}</span>{/if}
 	</h1>
-	{#if lang !== 'wasei'}<p class="kgroup-sub">{t('loanwordsTagline')}</p>{/if}
+	{#if !isJapanglish}<p class="kgroup-sub">{t('loanwordsTagline')}</p>{/if}
 
 	{#if busy}
 		<div class="kgroup-loading"><span class="spinner"></span></div>
@@ -122,7 +123,7 @@
 	{:else if notFound}
 		<p class="notice"><Icon name="info" size={18} /> {t('loanwordsUnknownMsg')}</p>
 	{:else if listing}
-		<p class="kgroup-sub">{lang === 'wasei' ? t('loanwordsWaseiTagline') : t('loanwordsFromTagline', { name: listing.name })}</p>
+		<p class="kgroup-sub">{isJapanglish ? t('loanwordsWaseiTagline') : t('loanwordsFromTagline', { name: listing.name })}</p>
 		{#each listing.results as r, i (`${r.id ?? r.text}-${i}`)}
 			<ResultCard result={r} {level} onSearchWord={searchWord} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
 		{/each}
