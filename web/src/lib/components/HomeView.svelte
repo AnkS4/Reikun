@@ -14,6 +14,7 @@
 	import Feedback from '#lib/components/Feedback.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
+	import RomajiToggle from '#lib/components/RomajiToggle.svelte';
 	import { pushRecent } from '#lib/recent.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
 	import { transliterate } from '#lib/transliterate.svelte.ts';
@@ -29,6 +30,7 @@
 	// single kanji, English noun, verb, English infinitive, two-kanji
 	// compound, natural-language question, Japanese sentence.
 	const EXAMPLES = ['光', 'courage', '咲く', 'to walk', '大君', 'How do you say rain in Japanese', 'あの山の頂上は雪で覆われています。'];
+	const ROMAJI_EXAMPLES = ['光', 'sensei', '咲く', 'aruku', '大君', 'ame', 'あの山の頂上は雪で覆われています。'];
 	// Retrieval is ~25 ms — a page of ten costs the same as five; "Show more" refetches.
 	const DEFAULT_RESULTS = 10;
 	const PAGE_RESULTS = 10;
@@ -458,22 +460,7 @@
 	>
 		{#if randomBusy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name="dices" size={20} />{/if}
 	</button>
-	<!-- Romaji transliteration toggle: converts Latin romaji input (e.g.
-	     ohayou, katanaka) into Japanese kana on search. Off by default; dims
-	     when off to match the Furigana toggle beside it. -->
-	<button
-		type="button"
-		class="btn-3d translit-toggle"
-		class:off={!transliterate.on}
-		title={transliterate.on ? t('translitOn') : t('translitOff')}
-		aria-pressed={transliterate.on}
-		aria-label={t('translitToggle')}
-		onclick={() => transliterate.toggle()}
-	>
-		<span class="translit-glyph" aria-hidden="true">
-			<span>a</span><Icon name="arrow-right" size={12} /><span lang="ja">あ</span>
-		</span>
-	</button>
+	<RomajiToggle />
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
 	     the Header is the secondary location). Reads are on by default; the あ
 	     glyph dims + strikes over when they're hidden. -->
@@ -493,6 +480,10 @@
 		<Segmented options={LEVELS} value={level} onchange={setLevel} label={t('jlptLevel')} />
 	</Popover>
 </form>
+
+{#if committed && transliterate.on}
+	<p class="caption" role="status">{t('translitSearchNotice')}</p>
+{/if}
 
 <div class="sr-only" role="status" aria-live="polite">{announce}</div>
 
@@ -606,7 +597,7 @@
 	{/if}
 {:else if !searching && !error}
 	<div class="pills" aria-label={t('exampleSearches')}>
-		{#each EXAMPLES as ex (ex)}
+		{#each (transliterate.on ? ROMAJI_EXAMPLES : EXAMPLES) as ex (ex)}
 			<button type="button" class="pill" onclick={() => commit(ex)}>
 				<Icon name="search" size={16} />
 				<span>{ex}</span>

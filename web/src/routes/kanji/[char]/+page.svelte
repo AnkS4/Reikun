@@ -5,12 +5,14 @@
 	import KanjiCard from '#lib/components/KanjiCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Popover from '#lib/components/Popover.svelte';
-		import Segmented from '#lib/components/Segmented.svelte';
-import { t } from '#lib/i18n.svelte.ts';
+	import Segmented from '#lib/components/Segmented.svelte';
+	import RomajiToggle from '#lib/components/RomajiToggle.svelte';
+	import { t } from '#lib/i18n.svelte.ts';
 	import { isKanji } from '#lib/kanji.ts';
 	import { apiRandomKanji, LEVELS, type Level } from '#lib/api.ts';
 	import { pushRecent } from '#lib/recent.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
+	import { transliterate } from '#lib/transliterate.svelte.ts';
 
 	const char = $derived(page.params.char ?? '');
 	let { data }: { data: { initialData: { card: import('#lib/api.ts').KanjiCard | null; missing: boolean; error: string } } } = $props();
@@ -61,7 +63,7 @@ import { t } from '#lib/i18n.svelte.ts';
 	<div class="search-pair">
 		<input
 			type="search"
-			placeholder={t('searchPlaceholder')}
+			placeholder={transliterate.on ? t('translitPlaceholder') : t('searchPlaceholder')}
 			aria-label={t('search')}
 			bind:value={qInput}
 			bind:this={searchInput}
@@ -98,6 +100,7 @@ import { t } from '#lib/i18n.svelte.ts';
 	>
 		{#if randomBusy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name="dices" size={20} />{/if}
 	</button>
+	<RomajiToggle />
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
 	     the Header is the secondary location). Reads are on by default; the あ
 	     glyph dims + strikes over when they're hidden. -->

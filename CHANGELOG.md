@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The Japanese SPA’s romaji toggle now shows `a → あ` to indicate the direction of conversion and stays the same width as the neighboring search controls.
+- With romaji enabled, search hints suggest romaji or Japanese, and Japanese SPA searches show a short reminder that romaji input is on.
+
+### Fixed
+- Keep the romaji toggle visible on kanji detail pages reached from the Japanese SPA’s random button.
 
 ## [1.5.0] - 2026-12-02
 
