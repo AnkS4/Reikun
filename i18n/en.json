@@ -31,7 +31,7 @@
 	"translitOn": "Romaji transliteration on — click to turn off",
 	"translitOff": "Romaji transliteration off — click to search Japanese with romaji",
 	"translitToggle": "Toggle romaji transliteration",
-	"translitHint": "Use romaji (sensei) or Japanese only",
+	"translitHint": "Search for Japanese text using Romaji or Japanese characters, or tap an example below.",
 	"translitPlaceholder": "Use romaji or Japanese only",
 	"translitSearchNotice": "Romaji input is on. Turn it off to search in English.",
 	"jlptTitle": "JLPT level for grammar explanations",

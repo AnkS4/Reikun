@@ -31,7 +31,7 @@
 	"translitOn": "ローマ字入力オン — クリックでオフ",
 	"translitOff": "ローマ字入力オフ — クリックでローマ字検索をオン",
 	"translitToggle": "ローマ字入力を切り替え",
-	"translitHint": "ローマ字（sensei）か日本語のみで検索",
+	"translitHint": "ローマ字または日本語の文字を使って日本語のテキストを検索するか、下の例をタップ",
 	"translitPlaceholder": "ローマ字か日本語のみで検索…",
 	"translitSearchNotice": "ローマ字入力がオンです。英語で検索するにはオフにしてください。",
 	"jlptTitle": "文法解説におけるJLPTのレベル",

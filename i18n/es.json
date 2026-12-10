@@ -31,7 +31,7 @@
 	"translitOn": "Transliteración romaji activada: haz clic para desactivar",
 	"translitOff": "Transliteración romaji desactivada: haz clic para buscar con romaji",
 	"translitToggle": "Activar o desactivar la transliteración romaji",
-	"translitHint": "Usa solo romaji (sensei) o japonés",
+	"translitHint": "Busca texto en japonés utilizando romaji o caracteres japoneses, o pulsa en uno de los ejemplos que aparecen a continuación",
 	"translitPlaceholder": "Usa solo romaji o japonés",
 	"translitSearchNotice": "La entrada en romaji está activada. Desactívala para buscar en inglés.",
 	"jlptTitle": "Nivel JLPT para las explicaciones gramaticales",
