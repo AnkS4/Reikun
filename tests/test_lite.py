@@ -273,11 +273,30 @@ def test_brand_lockup_follows_page_and_locale(lang: str) -> None:
     assert f'title="{lite.esc(lite._t(lang, "backToSearch"))}"' in inside
 
 
+@pytest.mark.parametrize("path", ["theme", "lang", "furigana", "transliterate", "recent/clear"])
+def test_preference_actions_reject_get_and_head(path: str) -> None:
+    for method in ("GET", "HEAD"):
+        response = client.request(method, f"/lite/{path}?v=dark", follow_redirects=False)
+        assert response.status_code == 405
+        assert "set-cookie" not in response.headers
+
+
+def test_spanish_preference_form_returns_to_spanish_page() -> None:
+    local = TestClient(app)
+    home = local.get("/es/lite").text
+    assert 'method="post" action="/lite/lang"' in home
+    assert 'name="next" value="/es/lite"' in home
+    response = local.post("/lite/lang", data={"v": "es", "next": "/es/lite"}, follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/es/lite"
+    assert "lite_lang=es" in response.headers["set-cookie"]
+
+
 def test_search_row_buttons_are_one_consistent_style() -> None:
     home = client.get("/lite").text
     # All text, same .btn treatment — no lone kana glyph sticking out.
     assert ">Search</button>" in home and ">Random kanji</button>" in home
-    assert ">Furigana</a>" in home
+    assert ">Furigana</button>" in home
     assert ">あ</a>" not in home
 
 
@@ -291,7 +310,7 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
     # hides the one matching the OS scheme — exactly one clickable toggle on
     # first visit, no explicit "system" option (as the SPA's popover would need).
     assert 'class="theme-toggle"' in home and "to-light" in home and "to-dark" in home
-    assert home.count("/lite/theme") >= 2  # both directions present
+    assert 'action="/lite/theme"' in home  # both directions present
     assert 'aria-label="Switch to the light theme"' in home
     assert 'aria-label="Switch to the dark theme"' in home
     controls = home.split("<main>")[0].split('class="controls"')[1].split("skip-link")[0]
@@ -330,7 +349,7 @@ def test_theme_switch_sets_cookie_and_palette() -> None:
     client.cookies.clear()
     try:
         # Dark = the pure-black palette; system (no cookie) uses the media query.
-        r = client.get("/lite/theme", params={"v": "dark", "next": "/lite/search?q=日"}, follow_redirects=False)
+        r = client.post("/lite/theme", data={"v": "dark", "next": "/lite/search?q=日"}, follow_redirects=False)
         assert r.status_code == 303
         assert "lite_theme=dark" in r.headers.get("set-cookie", "")
         assert r.headers["location"] == "/lite/search?q=%E6%97%A5"  # starlette encodes
@@ -343,14 +362,14 @@ def test_theme_switch_sets_cookie_and_palette() -> None:
         assert 'aria-label="Switch to the light theme"' in dark.text
         assert 'aria-label="Switch to the dark theme"' not in dark.text
         assert 'class="theme-toggle"' not in dark.text
-        light = client.get("/lite/theme", params={"v": "light"}, follow_redirects=False)
+        light = client.post("/lite/theme", data={"v": "light"}, follow_redirects=False)
         assert "lite_theme=light" in light.headers.get("set-cookie", "")
         light_page = client.get("/lite")
         assert 'data-theme="light"' in light_page.text
         assert "--bg:#ffffff" in _lite_css()
         # Unknown values leave the current choice alone (system is the default,
         # not a stored choice, so there is nothing to reset to).
-        same = client.get("/lite/theme", params={"v": "nope"}, follow_redirects=False)
+        same = client.post("/lite/theme", data={"v": "nope"}, follow_redirects=False)
         assert "lite_theme" not in same.headers.get("set-cookie", "")
         assert next(c for c in client.cookies.jar if c.name == "lite_theme").value == "light"
     finally:  # restore the default even on failure — later tests depend on it
@@ -475,7 +494,7 @@ def test_recent_clear_redirects_and_writes_empty_shared_list() -> None:
     # Not a delete_cookie: the shared list is also read by the web UI, where an
     # absent cookie means "no shared state — keep your local copy" and would
     # resurrect the cleared history. An explicit [] clears every reader.
-    r = client.get("/lite/recent/clear", params={"next": "/lite/history"}, follow_redirects=False)
+    r = client.post("/lite/recent/clear", data={"next": "/lite/history"}, follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"] == "/lite/history"
     assert 'lite_recent="[]"' in r.headers.get("set-cookie", "")  # starlette quotes the value
@@ -541,7 +560,7 @@ def test_furigana_toggle_flips_cookie_and_hides_readings() -> None:
     client.cookies.clear()
     try:
         assert "<rt>" in client.get("/lite/kanji/家").text  # on by default
-        r = client.get("/lite/furigana", params={"next": "/lite/search?q=家"}, follow_redirects=False)
+        r = client.post("/lite/furigana", data={"next": "/lite/search?q=家"}, follow_redirects=False)
         assert r.status_code == 303
         assert "lite_furi=0" in r.headers.get("set-cookie", "")
         assert r.headers["location"] == "/lite/search?q=%E5%AE%B6"  # starlette encodes
@@ -550,14 +569,14 @@ def test_furigana_toggle_flips_cookie_and_hides_readings() -> None:
         # And the toggle link reflects + can flip the state back.
         assert "/lite/furigana" in card.text
     finally:  # restore the default even on failure — later tests depend on it
-        client.get("/lite/furigana", follow_redirects=False)
+        client.post("/lite/furigana", data={"next": "/lite"}, follow_redirects=False)
     assert "<rt>" in client.get("/lite/kanji/家").text
 
 
 def test_furigana_next_is_sites_only() -> None:
-    r = client.get("/lite/furigana", params={"next": "https://evil.example"}, follow_redirects=False)
+    r = client.post("/lite/furigana", data={"next": "https://evil.example"}, follow_redirects=False)
     assert r.headers["location"] == "/lite"
-    r = client.get("/lite/furigana", params={"next": "//evil.example"}, follow_redirects=False)
+    r = client.post("/lite/furigana", data={"next": "//evil.example"}, follow_redirects=False)
     assert r.headers["location"] == "/lite"
 
 
@@ -575,7 +594,7 @@ def test_kanji_page_from_committed_data() -> None:
     assert "/lite/kanji/group?by=" in r.text
     # The dedicated page gets its Furigana toggle — but no "Search X in the
     # dictionary" / "Random kanji" actions (that row was redundant noise).
-    assert ">Furigana</a>" in r.text
+    assert ">Furigana</button>" in r.text
     assert "Search 家 in the dictionary" not in r.text
     assert 'href="/lite/kanji/random"' not in r.text
 
@@ -748,7 +767,7 @@ def test_privacy_page(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_language_toggle_flips_cookie_and_translates_the_page(monkeypatch: pytest.MonkeyPatch) -> None:
     client.cookies.clear()
     try:
-        r = client.get("/lite/lang", params={"v": "ja", "next": "/lite/search?q=家"}, follow_redirects=False)
+        r = client.post("/lite/lang", data={"v": "ja", "next": "/lite/search?q=家"}, follow_redirects=False)
         assert r.status_code == 303
         assert "lite_lang=ja" in r.headers.get("set-cookie", "")
         assert r.headers["location"] == "/lite/search?q=%E5%AE%B6"  # starlette encodes
@@ -757,7 +776,7 @@ def test_language_toggle_flips_cookie_and_translates_the_page(monkeypatch: pytes
         assert ">検索</button>" in home.text  # search button
         assert 'class="lang-menu"' in home.text  # <details> disclosure menu
         assert 'aria-label="インターフェースの言語: 日本語"' in home.text  # menu labelled in-page language
-        assert 'href="/lite/lang?v=en&next=' in home.text  # English entry in the list
+        assert 'name="v" value="en"' in home.text  # English entry in the list
         # The About page follows the language (like the SPA's), so with a
         # language cookie it is private. The privacy policy's legal text stays
         # English in every language (like the footer), but its controls row
@@ -775,11 +794,11 @@ def test_language_toggle_flips_cookie_and_translates_the_page(monkeypatch: pytes
         assert "Privacy Policy" in privacy.text
         assert "private" in privacy.headers["cache-control"]
         # Unknown values leave the current choice alone (same as /lite/theme).
-        same = client.get("/lite/lang", params={"v": "nope"}, follow_redirects=False)
+        same = client.post("/lite/lang", data={"v": "nope"}, follow_redirects=False)
         assert "lite_lang" not in same.headers.get("set-cookie", "")
         assert next(c for c in client.cookies.jar if c.name == "lite_lang").value == "ja"
         # Redirect target stays on /lite paths.
-        bad = client.get("/lite/lang", params={"v": "en", "next": "https://evil.example"}, follow_redirects=False)
+        bad = client.post("/lite/lang", data={"v": "en", "next": "https://evil.example"}, follow_redirects=False)
         assert bad.headers["location"] == "/lite"
     finally:  # restore the default even on failure — later tests depend on it
         client.cookies.clear()
@@ -1115,8 +1134,8 @@ def test_theme_cookie_is_shared_across_editions_and_stays_local_offline() -> Non
         ), cookies
 
     for host in ("reikun.app", "es.reikun.app"):
-        r = client.get(
-            "/lite/theme", params={"v": "dark", "next": "/lite"},
+        r = client.post(
+            "/lite/theme", data={"v": "dark", "next": "/lite"},
             headers={"x-reikun-host": host}, follow_redirects=False,
         )
         assert r.status_code == 303
@@ -1124,13 +1143,13 @@ def test_theme_cookie_is_shared_across_editions_and_stays_local_offline() -> Non
     # The interface-language cookie uses the same parent domain: picking a
     # language in any variant updates all four.
     for host in ("reikun.app", "es.reikun.app"):
-        r = client.get(
-            "/lite/lang", params={"v": "hi", "next": "/lite"},
+        r = client.post(
+            "/lite/lang", data={"v": "hi", "next": "/lite"},
             headers={"x-reikun-host": host}, follow_redirects=False,
         )
         assert_shared_with_legacy_cleanup(r, "lite_lang", "hi")
     local = TestClient(api_app, base_url="http://localhost:8000")
-    r = local.get("/lite/theme", params={"v": "dark", "next": "/lite"}, follow_redirects=False)
+    r = local.post("/lite/theme", data={"v": "dark", "next": "/lite"}, follow_redirects=False)
     # No legacy cleanup locally: dev hosts never used a parent domain.
     assert len(r.headers.get_list("set-cookie")) == 1
     assert "domain=" not in r.headers["set-cookie"].lower()
@@ -1208,12 +1227,12 @@ def test_transliterate_toggle_flips_cookie_and_drives_lite_search(monkeypatch: p
 
         # Open redirect guard mirrors /lite/furigana (test before toggling on,
         # since each /lite/transliterate call flips the persistent client cookie)
-        bad = client.get("/lite/transliterate", params={"next": "https://evil.example"}, follow_redirects=False)
+        bad = client.post("/lite/transliterate", data={"next": "https://evil.example"}, follow_redirects=False)
         assert bad.headers["location"] == "/lite"
         client.cookies.clear()
 
         # Toggling sets lite_translit=1 and redirects safely
-        r = client.get("/lite/transliterate", params={"next": "/lite/search?q=ohayou"}, follow_redirects=False)
+        r = client.post("/lite/transliterate", data={"next": "/lite/search?q=ohayou"}, follow_redirects=False)
         assert r.status_code == 303
         assert "lite_translit=1" in r.headers.get("set-cookie", "")
         assert r.headers["location"] == "/lite/search?q=ohayou"

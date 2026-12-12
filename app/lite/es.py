@@ -28,6 +28,7 @@ from app.lang.es import es_conjugations, es_etymology_facets, es_etymology_page,
 from app.lite import (
     _COOKIE_MAX_AGE,
     _RECENT_COOKIE,
+    _clear_history_form,
     _controls,
     _controls_lang,
     _current_path,
@@ -341,8 +342,7 @@ def es_lite_history(request: Request) -> HTMLResponse:
         label = esc(_t(lang, "recentSearches"))
         body += (
             f'<div class="pills" aria-label="{label}">{items}</div>'
-            '<p><a href="/lite/recent/clear?next=%2Fes%2Flite%2Fhistory">'
-            f'{esc(_t(lang, "clear"))}</a></p>'
+            f'{_clear_history_form("/es/lite/history", lang)}'
         )
     else:
         body += f'<p>{esc(_t(lang, "noRecentSearches"))}</p>'

@@ -3,7 +3,7 @@ JavaScript-free, server-rendered UI ("lite") — the DuckDuckGo-Lite-style
 counterpart of the SvelteKit frontend.
 
 Every page is one small HTML document built here; all interaction is a link or
-a ``method="get"`` form, so search, kanji pages and kanji browsing work with
+a native HTML form, so search, kanji pages and kanji browsing work with
 JavaScript disabled, in text browsers, and on slow connections. The JSON API
 (``app/api.py``) is untouched: this module reuses the same retrieval/render
 layer and only replaces the JSON-to-DOM step.
@@ -13,7 +13,7 @@ wordmark with the LITE qualifier + tagline), example/recent search pills,
 random-kanji button and
 furigana toggle. None of those need JS: the random button is a plain
 ``formaction`` submit, and the furigana preference, the recent-searches list
-and the theme choice live in three first-party cookies that plain links or the
+and the theme choice live in first-party cookies that preference forms or the
 search response set and flip — no script, storage API or event handler.
 
 Routes (mounted by ``app/api.py``):
@@ -21,11 +21,11 @@ Routes (mounted by ``app/api.py``):
     GET /lite                  search box + hero and examples
     GET /lite/search?q=…       results (auto pipeline; single kanji → card)
     GET /lite/history          recent searches from the shared cookie
-    GET /lite/furigana         flip the furigana preference, redirect back
-    GET /lite/transliterate    flip the romaji transliteration preference, redirect back
-    GET /lite/theme            set the theme choice cookie, redirect back
-    GET /lite/lang             set the interface language cookie, redirect back
-    GET /lite/recent/clear     empty the recent-searches cookie, redirect back
+    POST /lite/furigana         flip the furigana preference, redirect back
+    POST /lite/transliterate    flip the romaji transliteration preference, redirect back
+    POST /lite/theme            set the theme choice cookie, redirect back
+    POST /lite/lang             set the interface language cookie, redirect back
+    POST /lite/recent/clear     empty the recent-searches cookie, redirect back
     GET /lite/conjugations     conjugation table for one word
     GET /lite/loanwords        borrowed-words browse: source-language facets
     GET /lite/loanwords/{lang} borrowed words from one source language
@@ -50,9 +50,9 @@ from collections.abc import Callable, Coroutine
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import quote, unquote, urlencode
+from urllib.parse import parse_qsl, quote, unquote, urlencode
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.routing import APIRoute
 from starlette.background import BackgroundTask
@@ -507,6 +507,10 @@ def _status_chip(lang: str, pack: str = "ja") -> str:
 # no thumbs feedback, no hover tips.
 
 
+def _next_field(next_url: str) -> str:
+    return f'<input type="hidden" name="next" value="{esc(next_url)}">'
+
+
 def _theme_toggle(theme: str, next_url: str, lang: str) -> str:
     """A single-click theme switch, drawn as icon buttons like the SPA's
     appearance control. With no stored choice the OS preference decides the
@@ -516,43 +520,36 @@ def _theme_toggle(theme: str, next_url: str, lang: str) -> str:
     to the other one."""
     light_label = _t(lang, "lite_themeToLight")
     dark_label = _t(lang, "lite_themeToDark")
-    if theme == "system":
-        href_light = f"/lite/theme?v=light&next={quote(next_url, safe='')}"
-        href_dark = f"/lite/theme?v=dark&next={quote(next_url, safe='')}"
-        sun = f'<a class="icon-link to-light" rel="nofollow" href="{href_light}" title="{esc(light_label)}"'
-        moon = f'<a class="icon-link to-dark" rel="nofollow" href="{href_dark}" title="{esc(dark_label)}"'
+    def button(value: str, label: str, glyph: str) -> str:
         return (
-            '<span class="theme-toggle">'
-            f'{sun} aria-label="{esc(light_label)}">{_icon("sun")}</a>'
-            f'{moon} aria-label="{esc(dark_label)}">{_icon("moon")}</a>'
-            "</span>"
+            f'<button class="icon-link to-{value}" name="v" value="{value}" '
+            f'title="{esc(label)}" aria-label="{esc(label)}">{_icon(glyph)}</button>'
         )
-    other = "dark" if theme == "light" else "light"
-    href = f"/lite/theme?v={other}&next={quote(next_url, safe='')}"
-    label = dark_label if other == "dark" else light_label
-    glyph = "moon" if other == "dark" else "sun"
-    return (
-        f'<a class="icon-link" rel="nofollow" href="{href}" '
-        f'title="{esc(label)}" aria-label="{esc(label)}">{_icon(glyph)}</a>'
-    )
+
+    buttons = ""
+    if theme != "light":
+        buttons += button("light", light_label, "sun")
+    if theme != "dark":
+        buttons += button("dark", dark_label, "moon")
+    css = ' class="theme-toggle"' if theme == "system" else ""
+    return f'<form{css} method="post" action="/lite/theme">{_next_field(next_url)}{buttons}</form>'
 
 
 def _lang_toggle(lang: str, next_url: str) -> str:
     """No-JS language menu: a <details> disclosure — the summary is the same
-    languages icon the SPA's popover trigger uses, and each item links through
+    languages icon the SPA's popover trigger uses, and each item submits to
     /lite/lang to set the shared lite_lang cookie and redirect back. Works
     without JavaScript and scales to any number of locales; the items carry
     each language's endonym."""
     items = []
     for code in _LANGS:
         name = _LANG_NAMES[code]
-        href = f"/lite/lang?v={code}&next={quote(next_url, safe='')}"
         selected = code == lang
         current = ' aria-current="true"' if selected else ""
         check = _icon("check") if selected else ""
         items.append(
-            f'<li><a href="{href}" rel="nofollow"{current}><span class="opt-check" aria-hidden="true">{check}</span>'
-            f'<span lang="{code}">{esc(name)}</span></a></li>'
+            f'<li><button name="v" value="{code}"{current}><span class="opt-check" aria-hidden="true">{check}</span>'
+            f'<span lang="{code}">{esc(name)}</span></button></li>'
         )
     label = _t(lang, "languageTitle")
     return (
@@ -560,7 +557,8 @@ def _lang_toggle(lang: str, next_url: str) -> str:
         f' title="{esc(label)}: {esc(_LANG_NAMES[lang])}"'
         f' aria-label="{esc(label)}: {esc(_LANG_NAMES[lang])}">{_icon("lang")}</summary>'
         f'<div class="lang-panel"><p class="popover-title">{esc(_t(lang, "language"))}</p>'
-        f'<ul class="lang-list">{"".join(items)}</ul></div></details>'
+        f'<form method="post" action="/lite/lang">{_next_field(next_url)}'
+        f'<ul class="lang-list">{"".join(items)}</ul></form></div></details>'
     )
 
 
@@ -843,31 +841,31 @@ def _search_form(
 ) -> str:
     """The search row, mirroring the SPA: input, then Search, random kanji
     (a plain ``formaction`` redirect target, no JS), transliteration toggle, and
-    the furigana toggle (links that flip preference cookies, then redirect back).
+    the furigana toggle (buttons associated with a separate POST form).
     Dimmed styling marks toggled-off controls."""
     focus = " autofocus" if autofocus else ""
     translit_title = _t(lang, "translitOn" if translit else "translitOff")
-    translit_toggle = f"/lite/transliterate?next={quote(next_url, safe='')}"
-    translit_link = (
-        f'<a class="btn translit{" off" if not translit else ""}" rel="nofollow" href="{translit_toggle}"'
-        f' title="{esc(translit_title)}">{esc(_t(lang, "lite_translitLabel"))}</a>'
+    translit_button = (
+        f'<button class="btn translit{" off" if not translit else ""}" form="reading-options"'
+        f' formaction="/lite/transliterate" title="{esc(translit_title)}">'
+        f'{esc(_t(lang, "lite_translitLabel"))}</button>'
     )
     toggle_title = _t(lang, "furiganaShown" if furi else "furiganaHidden")
-    toggle = f"/lite/furigana?next={quote(next_url, safe='')}"
-    kana_link = (
-        f'<a class="btn furi{" off" if not furi else ""}" rel="nofollow" href="{toggle}"'
-        f' title="{esc(toggle_title)}">{esc(_t(lang, "lite_furiganaLabel"))}</a>'
+    kana_button = (
+        f'<button class="btn furi{" off" if not furi else ""}" form="reading-options"'
+        f' formaction="/lite/furigana" title="{esc(toggle_title)}">{esc(_t(lang, "lite_furiganaLabel"))}</button>'
     )
     search_btn = esc(_t(lang, "search"))
     random_title = esc(_t(lang, "lite_randomKanjiLabel"))
     random_label = esc(_t(lang, "lite_randomKanjiLabel"))
     ph = esc(placeholder or _t(lang, "translitPlaceholder" if translit else "searchPlaceholder"))
-    return f"""<form class="search" action="/lite/search" method="get" role="search">
+    return f"""<form id="reading-options" method="post" hidden>{_next_field(next_url)}</form>
+<form class="search" action="/lite/search" method="get" role="search">
 <input type="search" name="q" value="{esc(q)}"
 placeholder="{ph}" aria-label="{search_btn}"{focus}>
 <button type="submit">{search_btn}</button>
 <button type="submit" formaction="/lite/kanji/random" title="{random_title}">{random_label}</button>
-{translit_link}{kana_link}
+{translit_button}{kana_button}
 </form>"""
 
 
@@ -1019,10 +1017,25 @@ def lite_search(
     return _finish(200, body, _t(lang, "lite_resultsTitle", query=query))
 
 
-@router.get("/lite/transliterate")
-def lite_transliterate(request: Request, next: str = "") -> Response:
+async def _preference_fields(request: Request) -> dict[str, str]:
+    """Only accept native URL-encoded POST bodies, bounded by the app body limit."""
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Cross-site preference change")
+    if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/x-www-form-urlencoded":
+        raise HTTPException(415, "Expected a URL-encoded form")
+    try:
+        return dict(parse_qsl((await request.body()).decode(), max_num_fields=4))
+    except ValueError as exc:
+        raise HTTPException(400, "Invalid preference form") from exc
+
+
+_preference_form = Depends(_preference_fields)
+
+
+@router.post("/lite/transliterate")
+def lite_transliterate(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Flip the romaji transliteration preference cookie, then go back where we came from."""
-    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
     response.set_cookie(
         _TRANSLIT_COOKIE,
         "0" if _read_translit(request) else "1",
@@ -1033,11 +1046,11 @@ def lite_transliterate(request: Request, next: str = "") -> Response:
     return response
 
 
-@router.get("/lite/furigana")
-def lite_furigana(request: Request, next: str = "") -> Response:
+@router.post("/lite/furigana")
+def lite_furigana(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Flip the furigana preference cookie, then go back where we came from —
     the no-JS furigana toggle behind the Furigana button in the search row."""
-    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
     response.set_cookie(
         _FURI_COOKIE,
         "0" if _read_furi(request) else "1",
@@ -1048,12 +1061,13 @@ def lite_furigana(request: Request, next: str = "") -> Response:
     return response
 
 
-@router.get("/lite/theme")
-def lite_theme(request: Request, v: str = "", next: str = "") -> Response:
+@router.post("/lite/theme")
+def lite_theme(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Set the theme-choice cookie, then redirect back — the no-JS theme picker
     along the top of every lite page. Only light/dark exist; without a cookie
     the page follows the system preference, so unknown values leave it alone."""
-    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
+    v = fields.get("v", "")
     if v in _THEMES:
         response.set_cookie(
             _THEME_COOKIE, v,
@@ -1064,12 +1078,13 @@ def lite_theme(request: Request, v: str = "", next: str = "") -> Response:
     return response
 
 
-@router.get("/lite/lang")
-def lite_lang(request: Request, v: str = "", next: str = "") -> Response:
+@router.post("/lite/lang")
+def lite_lang(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Set the interface-language cookie, then redirect back — the no-JS
     language toggle in the controls row. The SPA mirrors this same cookie
     (web/src/lib/i18n.svelte.ts), so one choice follows you across variants."""
-    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
+    v = fields.get("v", "")
     if v in _LANGS:
         response.set_cookie(
             _LANG_COOKIE, v,
@@ -1078,6 +1093,13 @@ def lite_lang(request: Request, v: str = "", next: str = "") -> Response:
         )
         _clear_legacy_host_cookie(response, _LANG_COOKIE, request)
     return response
+
+
+def _clear_history_form(next_url: str, lang: str) -> str:
+    return (
+        f'<form class="clear-history" method="post" action="/lite/recent/clear">{_next_field(next_url)}'
+        f'<button>{esc(_t(lang, "clear"))}</button></form>'
+    )
 
 
 @router.get("/lite/history", response_class=HTMLResponse)
@@ -1093,22 +1115,21 @@ def lite_history(request: Request) -> HTMLResponse:
             f'<a class="pill" rel="nofollow" href="{_href("/lite/search", q=query)}">'
             f'{esc(query)}</a>' for query in recent
         )
-        clear_url = _href("/lite/recent/clear", next="/lite/history")
         label = esc(_t(lang, "recentSearches"))
         body += (
             f'<div class="pills" aria-label="{label}">{items}</div>'
-            f'<p><a href="{clear_url}">{esc(_t(lang, "clear"))}</a></p>'
+            f'{_clear_history_form("/lite/history", lang)}'
         )
     else:
         body += f'<p>{esc(_t(lang, "noRecentSearches"))}</p>'
     return _page(title, body, theme=_read_theme(request), controls=_controls(request), lang=lang, noindex=True)
 
 
-@router.get("/lite/recent/clear")
-def lite_recent_clear(request: Request, next: str = "") -> Response:
+@router.post("/lite/recent/clear")
+def lite_recent_clear(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Write an empty list to the shared cookie. Deleting the cookie would
     make the SPA fall back to its localStorage copy and restore the history."""
-    response = RedirectResponse(_safe_next(next), status_code=303, headers={"Cache-Control": "no-store"})
+    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
     response.set_cookie(_RECENT_COOKIE, "[]", max_age=_COOKIE_MAX_AGE, samesite="lax", secure=_secure_cookie(request))
     return response
 
@@ -1235,7 +1256,7 @@ def _recent_cookie_value(current: str, query: str) -> str:
 
 def _current_path(request: Request) -> str:
     # Keep the original (already percent-encoded) form of the URL so it can be
-    # round-tripped through the `next` query parameter without being
+    # round-tripped through the `next` form field without being
     # double-encoded (urlencode turns a literal '+' into '%2B').
     if request.url.query:
         return f"{request.url.path}?{request.url.query}"
