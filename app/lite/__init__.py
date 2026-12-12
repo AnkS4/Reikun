@@ -837,7 +837,7 @@ def _search_form(
     translit: bool = False,
     next_url: str = "/lite",
     autofocus: bool = False,
-    placeholder: str | None = None,
+    show_examples: bool = False,
 ) -> str:
     """The search row, mirroring the SPA: input, then Search, random kanji
     (a plain ``formaction`` redirect target, no JS), transliteration toggle, and
@@ -858,7 +858,11 @@ def _search_form(
     search_btn = esc(_t(lang, "search"))
     random_title = esc(_t(lang, "lite_randomKanjiLabel"))
     random_label = esc(_t(lang, "lite_randomKanjiLabel"))
-    ph = esc(placeholder or _t(lang, "translitPlaceholder" if translit else "searchPlaceholder"))
+    if show_examples:
+        hint_key = "translitHint" if translit else "hint"
+    else:
+        hint_key = "translitPlaceholder" if translit else "searchPlaceholder"
+    ph = esc(_t(lang, hint_key))
     return f"""<form id="reading-options" method="post" hidden>{_next_field(next_url)}</form>
 <form class="search" action="/lite/search" method="get" role="search">
 <input type="search" name="q" value="{esc(q)}"
@@ -883,7 +887,7 @@ def lite_home(request: Request) -> HTMLResponse:
     translit = _read_translit(request)
     form = _search_form(
         furi=furi, translit=translit, lang=lang, next_url=_current_path(request), autofocus=True,
-        placeholder=_t(lang, "translitHint" if translit else "hint"),
+        show_examples=True,
     )
     label = f'<p class="pills-label">{esc(_t(lang, "exampleSearches"))}</p>'
     pills = "".join(
@@ -2321,6 +2325,7 @@ def lite_about(
 </ul>
 <h2 id="lite">{esc(_t(lang, "liteVsFull"))}</h2>
 <p>{esc(_t(lang, "es_about_lite" if es_pack else "liteVsFullText"))}</p>
+<p>{esc(_t(lang, "litePreferenceForms"))}</p>
 <h2>{esc(_t(lang, "howItWorks"))}</h2>
 <p>{how}</p>
 <h2 id="data-sources">{esc(_t(lang, "dataSources"))}</h2>

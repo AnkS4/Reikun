@@ -46,6 +46,7 @@
 	<section id="lite">
 		<h2>{t('liteVsFull')}</h2>
 		<p>{t(pack === 'es' ? 'es_about_lite' : 'liteVsFullText')}</p>
+		<p>{t('litePreferenceForms')}</p>
 	</section>
 
 	<section>

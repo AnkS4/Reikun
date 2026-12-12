@@ -155,11 +155,12 @@ def _lookup_error(request: Request, lang: str, error: Exception, *, query: str =
     return response
 
 
-def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es") -> str:
+def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es", show_examples: bool = False) -> str:
     focus = " autofocus" if autofocus else ""
+    hint = esc(_t(lang, "esSearchHint" if show_examples else "es_lite_placeholder"))
     return (
         '<form class="search" action="/es/lite/search" method="get" role="search">'
-        f'<input type="search" name="q" value="{esc(query)}" placeholder="{esc(_t(lang, "es_lite_placeholder"))}" '
+        f'<input type="search" name="q" value="{esc(query)}" placeholder="{hint}" '
         f'aria-label="{esc(_t(lang, "search"))}" autocomplete="off" autocapitalize="none" spellcheck="false"{focus}>'
         f'<button type="submit">{esc(_t(lang, "search"))}</button></form>'
     )
@@ -265,7 +266,7 @@ def es_lite_home(request: Request) -> HTMLResponse:
         f'<span lang="{example_lang}">{esc(query)}</span></a>'
         for query, example_lang in _EXAMPLES
     )
-    body = _search_form(autofocus=True, lang=lang) + (
+    body = _search_form(autofocus=True, lang=lang, show_examples=True) + (
         f'<p class="pills-label">{esc(_t(lang, "es_lite_examples"))}</p>'
         f'<div class="pills">{chips}</div>'
         f'<section class="es-lite-browse"><p class="pills-label">{esc(_t(lang, "es_lite_explore"))}</p>'

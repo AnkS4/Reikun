@@ -35,7 +35,7 @@
 ## Features
 
 - **Hybrid Search with query routing**: Dense + BM25 sparse vectors fused server-side in Qdrant (RRF). `mode=auto` routes the query: Japanese → BM25 + exact match, English word → hybrid + commonness prior, English sentence → dense-weighted fusion.
-- **Opt-in romaji search**: the Japanese edition's search-row toggle accepts Hepburn/Kunrei/Wapuro input (`ohayou`, `bento`, `ramen`) and converts it to Japanese before searching. The strict table leaves ordinary English untouched, and dictionary-aware resolution supplies long-vowel spellings the literal conversion misses (`bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう). The preference is shared between the SPA and Lite through the `lite_translit` cookie; Lite's version is a plain link, so it stays JavaScript-free.
+- **Opt-in romaji search**: the Japanese edition's search-row toggle accepts Hepburn/Kunrei/Wapuro input (`ohayou`, `bento`, `ramen`) and converts it to Japanese before searching. The strict table leaves ordinary English untouched, and dictionary-aware resolution supplies long-vowel spellings the literal conversion misses (`bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう). The preference is shared between the SPA and Lite through the `lite_translit` cookie; Lite uses a native HTML form, so it stays JavaScript-free.
 - **Query Rewriting**: Natural-language questions ("how do you say hospital") are normalised to dictionary glosses before retrieval — regex heuristics handle common question forms, and the shipped `QUERY_REWRITE=auto` config adds LLM pivoting to ranked Japanese headwords for descriptive queries
 - **Sentence Breakdown**: Paste Japanese text and Sudachi splits it into word units — furigana on top, gloss underneath, full breakdown on hover. Inflection tails merge into single chips and adjacent segments re-resolve into JMdict compounds
 - **Kanji Lookup**: Deterministic kanji information (no LLM) — stroke-order diagrams (KanjiVG), readings, meanings, and common compound words
@@ -98,6 +98,7 @@ docker compose down
 
 The JavaScript-free view is served by the API process at
 [http://localhost:8000/lite](http://localhost:8000/lite) (`/lite/search`, `/lite/kanji/家`, `/lite/conjugations?word=走る`).
+Search and dictionary links use `GET` and remain bookmarkable. Lite preference changes and clearing recent searches use HTML `POST` forms that return to the current page. Use the controls rather than opening an old toggle URL. No anti-bot cookie is required.
 
 Both the API (`app`) and frontend (`web`) run in Docker. The browser calls same-origin `/api`; the web container proxies those requests to `app` over the Compose network.
 

@@ -174,7 +174,8 @@
 	);
 	// The getter lets the typewriter stop entirely once results take over the
 	// placeholder — no timer churning behind a finished search.
-	const hint = typewriter(() => (hasResults ? [] : [transliterate.on ? t('translitHint') : t('hint')]));
+	const showExampleHint = $derived(!committedQuery && !hasResults && !searching && !error);
+	const hint = typewriter(() => (showExampleHint ? [t(transliterate.on ? 'translitHint' : 'hint')] : []));
 
 	// The hint renders as an overlay (placeholder can't scroll). Keep its right
 	// edge pinned to the input's text area and slide it left only when the text
@@ -418,7 +419,7 @@
 		<input
 			type="search"
 			id="search"
-			placeholder={hasResults ? (transliterate.on ? t('translitPlaceholder') : t('searchPlaceholder')) : ''}
+			placeholder={showExampleHint ? '' : t(transliterate.on ? 'translitPlaceholder' : 'searchPlaceholder')}
 			aria-label={t('search')}
 			bind:value={qInput}
 			bind:this={searchInput}
@@ -426,7 +427,7 @@
 			autocapitalize="none"
 			spellcheck="false"
 		/>
-		{#if !hasResults && !qInput}
+		{#if showExampleHint && !qInput}
 			<span class="search-hint" bind:this={hintBox} aria-hidden="true"
 				><span class="search-hint-text" bind:this={hintText}>{hint.text}</span></span
 			>

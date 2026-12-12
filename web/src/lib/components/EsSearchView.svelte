@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { onDestroy } from 'svelte';
@@ -42,6 +43,8 @@
 	// Shape once per response — the lang/es seam owns the payload knowledge.
 	let results = $derived<EsResult[]>(resp ? shapeEsResponse(resp) : []);
 	const hasResults = $derived(resp !== null);
+	const committedQuery = $derived(browser ? (page.url.searchParams.get('q') ?? '').trim() : '');
+	const showExampleHint = $derived(!committedQuery && !hasResults && !searching && !error);
 
 	// URL → search: ?q= drives everything (deep links, back/forward, pills).
 	// Same pattern as the main search page (routes/+page.svelte) minus the
@@ -50,7 +53,7 @@
 	let pendingSearch: AbortController | undefined;
 	onDestroy(() => pendingSearch?.abort());
 	$effect(() => {
-		const q = (page.url.searchParams.get('q') ?? '').trim();
+		const q = committedQuery;
 		const changedQuery = q !== committed;
 		if (changedQuery) {
 			wantResults = DEFAULT_RESULTS; // reset before urlKey below
@@ -153,7 +156,7 @@
 		<input
 			type="search"
 			id="search"
-			placeholder={hasResults ? t('searchPlaceholder') : ''}
+			placeholder={t(showExampleHint ? 'esSearchHint' : 'es_lite_placeholder')}
 			aria-label={t('search')}
 			bind:value={qInput}
 			bind:this={searchInput}
