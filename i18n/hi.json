@@ -108,7 +108,6 @@
 	"senseWrittenOnly": "यह अर्थ केवल इन लिखित रूपों पर लागू: {forms}",
 	"senseReadOnly": "यह अर्थ केवल इन पाठनों पर लागू: {readings}",
 	"searchWord": "{word} खोजें",
-	"noExamples": "कोई उदाहरण वाक्य नहीं।",
 	"explain": "समझाएँ",
 	"explainAgain": "फिर से समझाएँ",
 	"explainTitle": "इस वाक्य के लिए JLPT स्तर के अनुसार व्याकरण व्याख्या",

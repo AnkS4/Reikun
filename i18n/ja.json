@@ -108,7 +108,6 @@
 	"senseWrittenOnly": "この語義は次の表記のみに適用: {forms}",
 	"senseReadOnly": "この語義は次の読みのみに適用: {readings}",
 	"searchWord": "「{word}」を検索",
-	"noExamples": "例文はありません。",
 	"explain": "解説",
 	"explainAgain": "もう一度解説",
 	"explainTitle": "この文に関するJLPT基準に基づいた文法解説",

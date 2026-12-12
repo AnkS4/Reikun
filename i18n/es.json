@@ -108,7 +108,6 @@
 	"senseWrittenOnly": "este sentido solo aplica a las formas escritas: {forms}",
 	"senseReadOnly": "este sentido solo aplica a las lecturas: {readings}",
 	"searchWord": "Buscar {word}",
-	"noExamples": "Sin frases de ejemplo.",
 	"explain": "Explicar",
 	"explainAgain": "Volver a explicar",
 	"explainTitle": "Explicación gramatical adaptada al nivel JLPT para esta frase",

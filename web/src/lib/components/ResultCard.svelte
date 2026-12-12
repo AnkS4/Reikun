@@ -111,9 +111,6 @@
 	const sharedReads = $derived(
 		(result.variants?.readings ?? []).filter((r) => r && r !== result.reading)
 	);
-	const hasExamples = $derived(
-		senses.length ? senses.some((s) => (s.examples ?? []).length > 0) : flatExamples.length > 0
-	);
 </script>
 
 <div class="result-card" {style} class:kbd-active={active}>
@@ -314,8 +311,5 @@
 				</button>
 			{/each}
 		</div>
-	{/if}
-	{#if !hasExamples}
-		<p class="no-example">{t('noExamples')}</p>
 	{/if}
 </div>

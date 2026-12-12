@@ -108,7 +108,6 @@
 	"senseWrittenOnly": "this sense applies only to written forms: {forms}",
 	"senseReadOnly": "this sense applies only to readings: {readings}",
 	"searchWord": "Search {word}",
-	"noExamples": "No example sentences.",
 	"explain": "Explain",
 	"explainAgain": "Explain again",
 	"explainTitle": "JLPT-calibrated grammar explanation for this sentence",

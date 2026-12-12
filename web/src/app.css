@@ -1951,12 +1951,6 @@ a.kanji-tip {
 	line-height: 1.45;
 }
 
-.no-example {
-	font-size: var(--fs-sm);
-	color: var(--text-faint);
-	margin: var(--space-2) 0 0;
-}
-
 /* AI Grammar explanation drawer */
 .explain-out {
 	border-left: 3px solid var(--primary);
