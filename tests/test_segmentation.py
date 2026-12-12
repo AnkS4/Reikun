@@ -149,6 +149,19 @@ def test_copula_is_its_own_chip(sentence: str, chips: list[str] | None) -> None:
         assert texts == chips, texts
 
 
+def test_iteration_mark_stays_inside_the_japanese_run() -> None:
+    """々 (U+3005) is part of the word, not a Latin suffix: a sentence like
+    我々は… must reach Sudachi whole. Treating it as mixed text split the
+    query into 我 + 々は… and every chip lost its furigana."""
+    segments = segment_japanese("我々は祖父の名前を息子に名付けた")
+    assert segments
+    texts = [s["text"] for s in segments]
+    assert texts[0] == "我々", texts
+    assert "祖父" in texts and "名前" in texts and "息子" in texts, texts
+    assert segments[0]["reading"] == "われわれ"
+    assert not any(text.startswith("々") for text in texts), texts
+
+
 def test_mixed_query_leading_english_still_segments() -> None:
     """"JavaScript不要のLite版へ切り替え" starts with Latin, so is_japanese
     routes it en_* — but it is mostly Japanese content and must still

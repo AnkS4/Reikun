@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update the Python dependencies for FastAPI, OpenAI, httpx2, and ty.
 
 ### Fixed
+- **Iteration-mark words keep their sentence breakdown and furigana**: `々` (and the other ideographic iteration marks) now belongs to the Japanese run, so a sentence such as 我々は祖父の名前を息子に名付けた reaches Sudachi as one sentence instead of being split into `我` + `々は…` as a bogus Japanese/Latin mix. Every chip (我々, 祖父, 名前, 息子, 名付けた) gets its reading and gloss again.
 - Keep the romaji toggle visible on kanji detail pages reached from the Japanese SPA’s random button.
 - Use the same Japanglish title on the Japanese browse tile and listing in all five interface languages, and clarify in the localized descriptions that these are English-style words coined in Japan.
 - Correct the Japanglish page metadata, describe Frequent Kanji as a newspaper-frequency ranking, and localize the Lite browse pagination labels.

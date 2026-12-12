@@ -20,7 +20,20 @@ from functools import lru_cache
 
 from app.config import QUERY_REWRITE
 
-_JAPANESE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
+# Code points that may appear inside a Japanese word/sentence. Besides kana
+# and CJK ideographs this includes the iteration/ideographic marks (々〆〇,
+# 〻) and compatibility/supplementary ideographs: 々 in 我々 or 日々 otherwise
+# looks like a boundary and splits a pure-Japanese query into a bogus
+# "Japanese prefix + English suffix" pair.
+JAPANESE_RANGES = (
+    r"\u3005-\u3007\u303b"
+    r"\u3040-\u30ff"
+    r"\u3400-\u4dbf"
+    r"\u4e00-\u9fff"
+    r"\uf900-\ufaff"
+    r"\U00020000-\U0002a6df"
+)
+_JAPANESE = re.compile(f"[{JAPANESE_RANGES}]")
 _PATTERNS = [
     re.compile(r"^(?:how (?:do|would|can) (?:you|i|we) say|how to say)\s+(?P<x>.+?)(?:\s+in japanese)?$"),
     re.compile(r"^(?:what(?:'s| is) (?:the )?(?:japanese )?(?:word|term|verb|noun|adjective) for)\s+(?P<x>.+)$"),

@@ -77,7 +77,15 @@ from app.config import (
 from app.embedder import QueryVectors, embed_query, warm_models
 from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.kanji_lookup import has_kanji, is_kanji
-from app.query_rewrite import Rewrite, contains_japanese, gloss_key, is_japanese, normalise, rewrite_query
+from app.query_rewrite import (
+    JAPANESE_RANGES,
+    Rewrite,
+    contains_japanese,
+    gloss_key,
+    is_japanese,
+    normalise,
+    rewrite_query,
+)
 from app.transliterate import hiragana_to_katakana, katakana_prolonged, transliterate_query
 
 # SplitMode.B — middle word units (図書館 one token, 位置+し+て+い+ます still
@@ -1342,7 +1350,7 @@ def _segment_bare(query: str) -> list[dict] | None:
     return parts if len(parts) >= 2 else None
 
 
-_JA_RUN = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]+")  # mixed text: the Japanese prefix
+_JA_RUN = re.compile(f"[{JAPANESE_RANGES}]+")  # mixed text: the Japanese prefix
 
 
 def _has_separate_japanese(text: str) -> bool:
