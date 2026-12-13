@@ -72,7 +72,8 @@ from app.ja.etymology import enrich_lsource
 from app.ja.kanji import is_kanji, kanji_group_facets, kanji_in, random_kanji
 from app.ja.loanwords import loanword_facets, loanwords_page
 from app.ja.render import furigana_parts, kanji_card, kanji_group_cards, related_words, segment_chip
-from app.ja.retrieval import MAX_JA_QUERY_CHARS, SearchResponse, is_headword, search
+from app.ja.retrieval import SearchResponse, search
+from app.ja.segment import MAX_JA_QUERY_CHARS, is_headword
 
 from .assets import (
     _FONT_NAME_RE,

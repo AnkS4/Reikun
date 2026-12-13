@@ -74,7 +74,8 @@ from app.ja.render import (
     related_words,
     segment_chip,
 )
-from app.ja.retrieval import MAX_QUERY_CHARS, MODES, is_headword, morph_hint, search, warm_headword_index
+from app.ja.retrieval import MAX_QUERY_CHARS, MODES, search
+from app.ja.segment import is_headword, morph_hint, warm_headword_index
 from app.lite import router as lite_router
 from app.lite.es import router as es_lite_router
 

@@ -170,7 +170,7 @@ Reikun/
 ├── app/         # FastAPI backend
 │   ├── api.py, config.py  # HTTP routes; settings from .env
 │   ├── core/        # shared: embedder, llm, query_rewrite, ratelimit, telemetry
-│   ├── ja/          # Japanese pack: retrieval, kanji, grammar, conjugation, transliterate, …
+│   ├── ja/          # Japanese pack: retrieval, segment, kanji, grammar, conjugation, transliterate, …
 │   ├── es/          # Spanish pack: search, explore, families
 │   ├── lite/        # JavaScript-free Lite UI (both packs)
 │   └── static/      # Lite CSS and icon font

@@ -4,7 +4,7 @@ reads `_stem` lives behind a Qdrant-bound search."""
 
 import pytest
 
-from app.ja.retrieval import segment_japanese
+from app.ja.segment import segment_japanese
 
 
 @pytest.mark.parametrize(
@@ -80,7 +80,7 @@ def test_stem_does_not_leak_into_chip_whitelist_fields() -> None:
     ],
 )
 def test_counter_reading_table(num: str, counter: str, reading: str) -> None:
-    from app.ja.retrieval import _counter_reading
+    from app.ja.segment import _counter_reading
 
     assert _counter_reading(num, counter) == reading
 
@@ -191,7 +191,7 @@ def test_arrow_separated_japanese_phrase_segments() -> None:
     ],
 )
 def test_kanji_number(n: int, kanji: str) -> None:
-    from app.ja.retrieval import _kanji_number
+    from app.ja.segment import _kanji_number
 
     assert _kanji_number(n) == kanji
 
@@ -210,6 +210,6 @@ def test_kanji_number(n: int, kanji: str) -> None:
     ],
 )
 def test_counter_alias(query: str, alias: str | None) -> None:
-    from app.ja.retrieval import _counter_alias
+    from app.ja.segment import _counter_alias
 
     assert _counter_alias(query) == alias

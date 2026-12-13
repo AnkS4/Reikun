@@ -35,7 +35,7 @@
 	const DEFAULT_RESULTS = 10;
 	const PAGE_RESULTS = 10;
 	const MAX_RESULTS = 50;
-	// Mirrored from app/ja/retrieval.py for the too-long warning text.
+	// Mirrored from app/ja/retrieval.py and app/ja/segment.py for the too-long warning text.
 	const MAX_QUERY_CHARS = 150;
 	const MAX_JA_QUERY_CHARS = 100;
 

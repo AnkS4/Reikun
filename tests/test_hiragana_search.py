@@ -1,6 +1,6 @@
 import pytest
 
-from app.ja import retrieval
+from app.ja import retrieval, segment
 
 
 @pytest.mark.parametrize(("query", "katakana"), [
@@ -35,7 +35,7 @@ def test_hiragana_search_matches_attested_katakana(
     "せんせい", "はし", "たべました", "きのうべんとうをたべました", "コーヒー", "coffee",
 ])
 def test_hiragana_fallback_does_not_redirect_normal_queries(query: str) -> None:
-    assert retrieval._hiragana_alias(query) is None
+    assert segment._hiragana_alias(query) is None
 
 
 def test_hiragana_sentence_keeps_its_breakdown(monkeypatch: pytest.MonkeyPatch) -> None:

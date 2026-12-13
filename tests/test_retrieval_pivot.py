@@ -9,6 +9,7 @@ import pytest
 import app.config as config
 import app.es.search as spanish
 import app.ja.retrieval as retrieval
+import app.ja.segment as segment
 from app.core.query_rewrite import Rewrite
 
 
@@ -266,7 +267,7 @@ def test_pick_matches_a_compound_reading_with_a_katakana_part() -> None:
     """A compound's joined reading can be part katakana (テレビ + だい);
     it must still select the entry whose reading matches."""
     cands = [{"reading": "てれびばん"}, {"reading": "てれびだい"}]
-    assert retrieval._pick(cands, "テレビだい") is cands[1]
+    assert segment._pick(cands, "テレビだい") is cands[1]
 
 
 def test_failed_inflection_probe_marks_the_response_degraded(monkeypatch: pytest.MonkeyPatch) -> None:
