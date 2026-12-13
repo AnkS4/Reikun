@@ -4,7 +4,7 @@
 		ApiError, esEtymologyEntries, esEtymologyFacets,
 		type LoanwordsPageResponse, type LoanwordsResponse
 	} from '#lib/api.ts';
-	import EsCard from '#lib/components/EsCard.svelte';
+	import EsResultCard from '#lib/components/EsResultCard.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { shapeEs } from '#lib/lang/es.ts';
@@ -67,7 +67,7 @@
 	{:else if listing}
 		{#if !results.length}<p>No entries on this page.</p>{/if}
 		{#each results as result}
-			<EsCard {result} />
+			<EsResultCard {result} />
 		{/each}
 		{#if pages > 1}
 			<nav class="kg-pager" aria-label={t('groupPages')}>

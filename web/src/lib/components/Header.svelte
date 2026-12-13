@@ -1,13 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { backend } from '#lib/backend.svelte.ts';
-	import { apiReadyShared } from '#lib/api.ts';
+	import { API_BASE, apiReadyShared } from '#lib/api.ts';
 	import { theme } from '#lib/theme.svelte.ts';
 	import { i18n, t, LOCALES, LOCALE_NAMES, LOCALE_TAGS } from '#lib/i18n.svelte.ts';
 	import { BRAND_SHORT } from '#lib/brand.ts';
 	import { brandSubtext, emblemSrc, packForPath } from '#lib/lang/pack.ts';
 	import { page } from '$app/state';
-	import { PUBLIC_API_BASE } from '$app/env/public';
 	import KanjiText from './KanjiText.svelte';
 	import Popover from './Popover.svelte';
 	import Icon from './Icon.svelte';
@@ -26,8 +25,7 @@
 	const LITE_URL = $derived.by(() => {
 		// Lite mirrors this edition under its own prefix: Japanese /lite,
 		// Spanish /es/lite (both same-origin behind the Worker in production).
-		const api = (PUBLIC_API_BASE || '').replace(/\/+$/, '');
-		const base = /^https?:\/\//.test(api) ? api : '';
+		const base = /^https?:\/\//.test(API_BASE) ? API_BASE : '';
 		let path = '/';
 		let search = '';
 		let q = '';

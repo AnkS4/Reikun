@@ -8,6 +8,8 @@
  * host-only.
  */
 
+import { BRAND_SUBTEXT } from '#lib/brand.ts';
+
 export type Pack = 'ja' | 'es';
 
 /** Spanish routes live under this prefix on the canonical host. */
@@ -16,12 +18,6 @@ const ES_PREFIX = '/es';
 /** Pack for an absolute pathname — usable during SSR/prerender. */
 export function packForPath(pathname: string): Pack {
 	return pathname === ES_PREFIX || pathname.startsWith(`${ES_PREFIX}/`) ? 'es' : 'ja';
-}
-
-/** Pack for the current browser URL (client-only; 'ja' during prerender). */
-export function currentPack(): Pack {
-	if (typeof location === 'undefined') return 'ja';
-	return packForPath(location.pathname);
 }
 
 /** The same page in the other edition, as a path on the canonical host. */
@@ -43,14 +39,14 @@ export function jaPath(pathname: string, search = ''): string {
 }
 
 /** The emblem artwork per pack — the Spanish sun takes the flag's gold. */
-export function emblemSrc(pack: Pack = currentPack()): string {
+export function emblemSrc(pack: Pack): string {
 	return pack === 'es' ? '/icons/emblem-es.svg' : '/icons/emblem.svg';
 }
 
 /** The product's wordmark line per pack (kept in English — the same
  *  untranslatable-subtext rule as brand.ts). */
-export function brandSubtext(pack: Pack = currentPack()): string {
-	return pack === 'es' ? 'The open Spanish dictionary' : 'Semantic Japanese Dictionary & Reading Assistant';
+export function brandSubtext(pack: Pack): string {
+	return pack === 'es' ? 'The open Spanish dictionary' : BRAND_SUBTEXT;
 }
 
 /**

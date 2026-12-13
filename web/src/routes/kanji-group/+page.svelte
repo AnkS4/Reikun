@@ -108,11 +108,16 @@
 
 	// Picker chip label for one facet value — stroke counts and grades are
 	// localized counts, JLPT maps the internal 4→1 scale to N-levels.
+	// KANJIDIC2's JLPT scale (4 = easiest, pre-2010 levels) as today's N-levels.
+	function jlptLabel(v: number): string {
+		return { 4: 'N5', 3: 'N4', 2: 'N2-N3', 1: 'N1' }[v] ?? `N${v}`;
+	}
+
 	function valueLabel(by: GroupKey, v: number): string {
 		if (by === 'strokes') return t('strokesCount', { n: formatNumber(v) });
 		if (by === 'grade') return t('gradeCount', { n: formatNumber(v) });
 		if (by === 'freq') return t('freqBand', { n: formatNumber(v) });
-		return { 4: 'N5', 3: 'N4', 2: 'N2-N3', 1: 'N1' }[v] ?? `N${v}`;
+		return jlptLabel(v);
 	}
 
 	// Title-case browse label per grouping — the same strings the homepage
@@ -133,7 +138,7 @@
 	function metaLine(k: KanjiGroupResponse['kanjis'][number]): string {
 		return [
 			k.stroke_count ? t('strokesCount', { n: formatNumber(k.stroke_count) }) : '',
-			k.jlpt_level ? { 4: 'N5', 3: 'N4', 2: 'N2-N3', 1: 'N1' }[k.jlpt_level] : '',
+			k.jlpt_level ? jlptLabel(k.jlpt_level) : '',
 			k.freq ? t('freq', { n: formatNumber(k.freq) }) : ''
 		]
 			.filter(Boolean)

@@ -6,7 +6,7 @@
 	import { esSearch, type SearchResponse } from '#lib/api.ts';
 	import { shapeEsResponse, type EsResult } from '#lib/lang/es.ts';
 	import Header from '#lib/components/Header.svelte';
-	import EsCard from '#lib/components/EsCard.svelte';
+	import EsResultCard from '#lib/components/EsResultCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_DESCRIPTION_ES, BRAND_SHORT } from '#lib/brand.ts';
@@ -210,7 +210,7 @@
 	{/if}
 
 	{#each results as r, i (i)}
-		<EsCard result={r} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
+		<EsResultCard result={r} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
 	{/each}
 
 	{#if resp.results.length >= wantResults && wantResults < MAX_RESULTS}
