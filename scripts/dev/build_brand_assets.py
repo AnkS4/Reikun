@@ -206,7 +206,7 @@ def main() -> None:
                 "sans-w400-latin",
             ),
             '<path d="M78 522H1122" stroke="#D6DAD2" stroke-width="2"/>',
-            lettering("es.reikun.app", 78, 574, 26, SIGNAL[1], "sans-w500-latin"),
+            lettering("reikun.app/es", 78, 574, 26, SIGNAL[1], "sans-w500-latin"),
         ]
     )
     write(
