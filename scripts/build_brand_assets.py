@@ -170,7 +170,7 @@ def main() -> None:
     card = "\n".join(
         [
             f'<rect width="1200" height="630" fill="{PAPER}"/>',
-            lettering("OPEN JAPANESE LEARNING", 78, 91, 24, SIGNAL[1], "mono-w500-latin"),
+            lettering("OPEN JAPANESE LEARNING", 78, 91, 24, SIGNAL[1], "sans-w500-latin"),
             mark(SIGNAL, 73, 169, 149),
             lettering("Reikun", 255, 295, 138, SIGNAL[0]),
             lettering("例訓", 705, 292, 74, SIGNAL[1], "sans-jp-w400-japanese"),
@@ -179,7 +179,7 @@ def main() -> None:
                 "Word meanings, furigana, kanji and grammar in context.", 78, 468, 31, SIGNAL[1], "sans-w400-latin"
             ),
             '<path d="M78 522H1122" stroke="#D6DAD2" stroke-width="2"/>',
-            lettering("reikun.app", 78, 574, 26, SIGNAL[1], "mono-w500-latin"),
+            lettering("reikun.app", 78, 574, 26, SIGNAL[1], "sans-w500-latin"),
         ]
     )
     write(
@@ -191,7 +191,7 @@ def main() -> None:
     es_card = "\n".join(
         [
             f'<rect width="1200" height="630" fill="{PAPER}"/>',
-            lettering("OPEN LANGUAGE LEARNING", 78, 91, 24, SIGNAL[1], "mono-w500-latin"),
+            lettering("OPEN LANGUAGE LEARNING", 78, 91, 24, SIGNAL[1], "sans-w500-latin"),
             mark(SPANISH, 73, 169, 149),
             lettering("Reikun", 255, 295, 138, SIGNAL[0]),
             lettering("The open Spanish dictionary", 78, 407, 40, SIGNAL[0]),
@@ -204,7 +204,7 @@ def main() -> None:
                 "sans-w400-latin",
             ),
             '<path d="M78 522H1122" stroke="#D6DAD2" stroke-width="2"/>',
-            lettering("es.reikun.app", 78, 574, 26, SIGNAL[1], "mono-w500-latin"),
+            lettering("es.reikun.app", 78, 574, 26, SIGNAL[1], "sans-w500-latin"),
         ]
     )
     write(

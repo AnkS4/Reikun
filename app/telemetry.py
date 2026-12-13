@@ -4,7 +4,7 @@ Usage/event logging behind a small interface.
 The API is a stateless instance: by default events go to stdout as one JSON
 object per line (`TELEMETRY=stdout`), which the platform's log collection can
 pick up. `TELEMETRY=sqlite` keeps the existing SQLite sink
-(scripts/feedback_log) for self-hosted setups that persist locally.
+(app/feedback_log.py) for self-hosted setups that persist locally.
 
 Both sinks expose the same surface — search / feedback / kanji_lookup /
 explanation — returning the row id when the backend has one, else None. Neither
@@ -112,14 +112,14 @@ class _StdoutTelemetry:
 
 
 class _SqliteTelemetry:
-    """The SQLite sink — delegates to scripts/feedback_log's writers."""
+    """The SQLite sink — delegates to app/feedback_log.py's writers."""
 
     @_never_raises
     def search(self, query: str, *, rewritten_query: str, rewrite_method: str, mode: str,
                num_results: int, result_count: int, top_result: str | None, latency_ms: int,
                cached: bool = False, route: str | None = None,
                embed_ms: int | None = None, retrieve_ms: int | None = None) -> int:
-        from scripts.feedback_log import log_search
+        from app.feedback_log import log_search
         if _QUERY_LOG_HASH:
             query, rewritten_query = (_h(query) or ""), (_h(rewritten_query) or "")
         return log_search(query, rewritten_query=rewritten_query, rewrite_method=rewrite_method,
@@ -129,18 +129,18 @@ class _SqliteTelemetry:
 
     @_never_raises
     def feedback(self, kind: str, ref_id: int | None, rating: int, query: str | None = None) -> int:
-        from scripts.feedback_log import log_feedback
+        from app.feedback_log import log_feedback
         return log_feedback(kind, ref_id, rating, query)
 
     @_never_raises
     def kanji_lookup(self, kanji: str, source: str = "api") -> int:
-        from scripts.feedback_log import log_kanji_lookup
+        from app.feedback_log import log_kanji_lookup
         return log_kanji_lookup(kanji, source=source)
 
     @_never_raises
     def explanation(self, sentence: str, jlpt_level: str, *, model: str, latency_ms: int,
                     ok: bool) -> int:
-        from scripts.feedback_log import log_explanation
+        from app.feedback_log import log_explanation
         return log_explanation(sentence, jlpt_level, model=model, latency_ms=latency_ms, ok=ok)
 
 

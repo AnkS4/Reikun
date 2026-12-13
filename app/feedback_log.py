@@ -17,7 +17,8 @@ SQLite in WAL mode is plenty for a single-instance deployment.
 
 import sqlite3
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 
@@ -56,7 +57,7 @@ CREATE TABLE IF NOT EXISTS kanji_lookups (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL,
     kanji TEXT NOT NULL,
-    source TEXT                  -- 'search' | 'pill' | 'dialog' (legacy)
+    source TEXT                  -- 'search' | 'api' | 'lite' (older rows: 'pill', 'dialog')
 );
 CREATE TABLE IF NOT EXISTS explanations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,7 +80,7 @@ _initialised = False
 
 
 @contextmanager
-def _conn() -> Iterator[sqlite3.Connection]:
+def _conn() -> Generator[sqlite3.Connection]:
     global _initialised
     # mkdir + WAL + CREATE TABLE IF NOT EXISTS are idempotent, so they run
     # once per process rather than in every request's write path. The
@@ -149,7 +150,8 @@ def _insert(table: str, **values) -> int:
     marks = ", ".join("?" * len(values))
     with _conn() as conn:
         cur = conn.execute(f"INSERT INTO {table} ({cols}) VALUES ({marks})", tuple(values.values()))
-        return int(cur.lastrowid)
+        assert cur.lastrowid is not None  # always set after a single-row INSERT
+        return cur.lastrowid
 
 
 # ── Retention ────────────────────────────────────────────────────────────────
@@ -175,8 +177,9 @@ def _purge_on(conn: sqlite3.Connection, days: int) -> int:
     return removed
 
 
-def _purge_loop(stop: threading.Event) -> None:
-    while not stop.wait(24 * 3600):  # once a day is plenty for log pruning
+def _purge_loop() -> None:
+    while True:
+        time.sleep(24 * 3600)  # once a day is plenty for log pruning
         purge_expired()
 
 
@@ -187,8 +190,7 @@ def _start_purge_scheduler() -> None:
     """One daemon reaper per process, started from the sink's first write."""
     global _purge_thread
     if _purge_thread is None or not _purge_thread.is_alive():
-        _purge_thread = threading.Thread(target=_purge_loop, args=(threading.Event(),),
-                                         name="telemetry-purge", daemon=True)
+        _purge_thread = threading.Thread(target=_purge_loop, name="telemetry-purge", daemon=True)
         _purge_thread.start()
 
 
@@ -214,7 +216,7 @@ def log_feedback(kind: str, ref_id: int | None, rating: int, query: str | None =
     return _insert("feedback", ts=_now(), kind=kind, ref_id=ref_id, rating=rating, query_hash=_h(query))
 
 
-def log_kanji_lookup(kanji: str, source: str = "dialog") -> int:
+def log_kanji_lookup(kanji: str, source: str) -> int:
     return _insert("kanji_lookups", ts=_now(), kanji=kanji, source=source)
 
 

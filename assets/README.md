@@ -18,11 +18,12 @@ Use the [Signal social preview](images/og-image.png) for link sharing.
 From the repository root:
 
 ```sh
-python3 scripts/build_brand_assets.py
+uv run --with fonttools --with brotli python scripts/build_brand_assets.py
 node web/tools/sync-assets.mjs
 ```
 
-The first step uses Python 3.12+, FontTools with Brotli, and `rsvg-convert`
+The first step uses the project's Python (3.14), FontTools with Brotli (not project
+dependencies, hence `--with`), and `rsvg-convert`
 (librsvg). The glyph outlines come from Reikun's committed OFL-licensed IBM Plex subsets:
 no font download or system-installed Plex face is needed. The web build only
 copies files; it does not run the renderer.

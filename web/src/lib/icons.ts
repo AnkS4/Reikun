@@ -13,10 +13,10 @@
  * characters, not icons — Lucide ships no Japanese-kana face). Spinners and
  * status marks are CSS-drawn. (The stroke-order diagram is StrokeSvg.svelte
  * — KanjiVG data, not an icon.)
- * Lite keeps its own uniform language instead — text labels, a CSS dot and
- * typographic arrows — because hardened browsers with svg.disabled
- * (Tor/LibreWolf "Safest") blank inline SVG; see the note above the glyph
- * constants in app/lite/__init__.py.
+ * Lite draws the same Lucide glyphs from a subset icon font instead
+ * (scripts/build_lite_icons.py, .icon-* classes in lite.css), because
+ * hardened browsers with svg.disabled (Tor/LibreWolf "Safest") blank inline
+ * SVG; see the note above _icon() in app/lite/__init__.py.
  */
 export const icons = {
 	'search': '<path d="m21 21-4.34-4.34" /> <circle cx="11" cy="11" r="8" />',

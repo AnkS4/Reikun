@@ -10,11 +10,15 @@ served at /lite/static/lite-icons.woff2 and referenced from lite.css (a real
 file, not a data URI, since some hardened browsers drop data: fonts); it
 renders even where svg.disabled blanks inline SVG (Tor/LibreWolf "Safest").
 
-Regenerate after changing an icon:
-    uv run --with skia-pathops --with fonttools --with brotli \
+Regenerate after changing an icon, with the versions CI pins (other versions
+may not rebuild byte-identically, and CI diffs the font):
+
+    uv run --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with brotli==1.2.1 \
         python scripts/build_lite_icons.py
 
-Requires: skia-pathops, fonttools, brotli (uv --with covers all three).
+Every glyph's comment names its Lucide source as `(lucide:<name>, ISC)`;
+tests/test_lite_icons_sync.py uses that tag to check the paths still match
+the SPA's web/src/lib/icons.ts.
 """
 
 from pathlib import Path
@@ -80,7 +84,7 @@ _ICONS = {
         "M3 5V19A9 3 0 0 0 21 19V5",
         "M3 12A9 3 0 0 0 21 12",
     ),
-    # rotate-ccw-clock — search history (Lucide, ISC)
+    # rotate-ccw-clock — search history (lucide:rotate-ccw-clock, ISC)
     "F10A": (
         "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
         "M3 3v5h5",
@@ -135,8 +139,9 @@ _ICONS = {
         "M6 13h2",
         "M6 9h2",
     ),
-    # chevron-down and check — panel disclosure and selected language (Lucide, ISC)
+    # chevron-down — panel disclosure (lucide:chevron-down, ISC)
     "F10B": ("m6 9 6 6 6-6",),
+    # check — selected language (lucide:check, ISC)
     "F10C": ("M20 6 9 17l-5-5",),
 }
 

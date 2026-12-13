@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
+import app.feedback_log as fl
 import app.telemetry as telemetry
-import scripts.feedback_log as fl
 from app.config import TELEMETRY_RETENTION_DAYS
 from app.telemetry import _h, _SqliteTelemetry, _StdoutTelemetry
 
