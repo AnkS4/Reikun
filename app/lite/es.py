@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, Response
 
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
 from app.core.ratelimit import rate_limited
-from app.core.telemetry import telemetry
+from app.core.telemetry import record_search
 from app.es.explore import (
     EXPLORE_QUERY_MAX,
     EXPRESSION_KINDS,
@@ -28,8 +28,6 @@ from app.es.explore import (
 from app.es.families import es_families
 from app.es.search import es_conjugations, es_etymology_facets, es_etymology_page, search_es
 from app.lite import (
-    _COOKIE_MAX_AGE,
-    _RECENT_COOKIE,
     _about_page,
     _clear_history_form,
     _controls,
@@ -41,8 +39,7 @@ from app.lite import (
     _LiteRoute,
     _read_recent,
     _read_theme,
-    _recent_cookie_value,
-    _secure_cookie,
+    _remember,
     esc,
 )
 from app.lite import (
@@ -301,13 +298,7 @@ def es_lite_search(request: Request, q: str = "") -> Response:
         response = search_es(query, _DEFAULT_COUNT)
     except Exception as exc:
         return _lookup_error(request, lang, exc, query=query)
-    top = response.results[0] if response.results else {}
-    telemetry().search(
-        query, rewritten_query=response.rewrite.query, rewrite_method=response.rewrite.method,
-        mode=response.mode, num_results=_DEFAULT_COUNT, result_count=len(response.results),
-        top_result=top.get("reading"), latency_ms=response.latency_ms,
-        cached=bool(response.meta.get("cached")), route=None, embed_ms=None, retrieve_ms=None,
-    )
+    record_search(response, query, _DEFAULT_COUNT)
     body = _search_form(query, lang=lang)
     body += (
         f'<p class="pills-label">'
@@ -323,14 +314,7 @@ def es_lite_search(request: Request, q: str = "") -> Response:
     else:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_no_results"))}</p>'
     page = _render_page(request, _t(lang, "lite_resultsTitle", query=query), body)
-    page.set_cookie(
-        _RECENT_COOKIE,
-        _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), query),
-        max_age=_COOKIE_MAX_AGE,
-        samesite="lax",
-        secure=_secure_cookie(request),
-    )
-    return page
+    return _remember(page, request, query)
 
 
 @router.get("/es/lite/history", response_class=HTMLResponse)

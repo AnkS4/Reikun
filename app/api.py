@@ -19,7 +19,7 @@ import json
 import logging
 import time
 from collections.abc import Generator
-from contextlib import asynccontextmanager, closing
+from contextlib import asynccontextmanager, closing, contextmanager
 from typing import Annotated, Literal, cast, get_args
 
 from anyio import CancelScope
@@ -49,7 +49,7 @@ from app.config import (
     qdrant_slot,
 )
 from app.core.ratelimit import rate_limited
-from app.core.telemetry import telemetry
+from app.core.telemetry import record_search, telemetry
 from app.es.explore import EXPLORE_QUERY_MAX, ExploreSection, ExploreUnavailable, es_explore_page
 from app.es.families import es_families as load_es_families
 from app.es.search import ES_COLLECTION, es_conjugations, es_etymology_facets, es_etymology_page, search_es
@@ -95,6 +95,23 @@ def _database_busy() -> HTTPException:
 
 
 logger = logging.getLogger("reikun.api")
+
+
+@contextmanager
+def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None]:
+    """Map a dictionary-backend failure to an HTTP error: a full Qdrant queue
+    is a retryable 503; anything else is logged in full and answered with a
+    generic `detail`, so no backend internals (hostnames, stack text) reach
+    the client. HTTPExceptions raised inside pass through."""
+    try:
+        yield
+    except QdrantBusy as exc:
+        raise _database_busy() from exc
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception(what)
+        raise HTTPException(status, detail) from None
 
 # Standalone `uvicorn app.api:app` doesn't configure the root logger, so do it
 # here unless something else already did (scripts/startup.py, pytest…).
@@ -783,32 +800,13 @@ def search_endpoint(
     Results carry `ruby` parts for furigana rendering; Japanese sentences that
     decompose into word units come back in `segments` (the "parsed as" chips)."""
     q = q.strip()
-    try:
+    with _backend_errors("search failed", "Search is temporarily unavailable. Please try again."):
         resp = search(q, n, mode, rewrite_mode=None if rewrite else "off", transliterate=transliterate)
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        # Full detail goes to the logs; the client gets no backend internals
-        # (Qdrant hostnames, stack text) from an exception string.
-        logger.exception("search failed")
-        raise HTTPException(502, "Search is temporarily unavailable. Please try again.") from None
     search_id = None
     if log:
-        # .search stays inline — its row id is part of the response; the
-        # kanji-lookup event isn't, so it's written after the response is sent.
-        top = resp.results[0] if resp.results else {}
-        search_id = telemetry().search(
-            q, rewritten_query=resp.rewrite.query, rewrite_method=resp.rewrite.method, mode=resp.mode,
-            num_results=n, result_count=len(resp.results),
-            top_result=top.get("kanji_form") or top.get("reading"), latency_ms=resp.latency_ms,
-            cached=bool(resp.meta.get("cached")),
-            # SearchResponse.meta is a read-only Mapping[str, object] by
-            # design; the pipeline writes these exact keys, so cast to the
-            # declared telemetry field types.
-            route=cast("str | None", resp.meta.get("route")),
-            embed_ms=cast("int | None", resp.meta.get("embed_ms")),
-            retrieve_ms=cast("int | None", resp.meta.get("retrieve_ms")),
-        )
+        # The search row id is part of the response, so it's recorded inline;
+        # the kanji-lookup event isn't, so it's written after the response is sent.
+        search_id = record_search(resp, q, n)
         if is_kanji(q):
             background.add_task(telemetry().kanji_lookup, q, source="search")
     meta = dict(resp.meta)
@@ -858,13 +856,8 @@ def es_conjugations_endpoint(
     word: Annotated[str, Query(pattern=r"\S", max_length=MAX_QUERY_CHARS, description="Spanish verb or inflection")],
 ) -> dict:
     """Load a Wiktionary conjugation table without running a dictionary search."""
-    try:
+    with _backend_errors("Spanish conjugations failed", "Spanish conjugations are temporarily unavailable."):
         table = es_conjugations(word)
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("Spanish conjugations failed")
-        raise HTTPException(502, "Spanish conjugations are temporarily unavailable.") from None
     if table is None:
         raise HTTPException(404, "No conjugations available for this word.")
     return table
@@ -884,23 +877,11 @@ def es_search_endpoint(
     (meanings) with native definitions (definitions_es), conjugation tables
     (inflected_forms) and inflection exact matching (hablas → hablar)."""
     q = q.strip()
-    try:
+    with _backend_errors("es search failed", "Search is temporarily unavailable. Please try again."):
         resp = search_es(q, n)
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("es search failed")
-        raise HTTPException(502, "Search is temporarily unavailable. Please try again.") from None
     search_id = None
     if log:
-        top = resp.results[0] if resp.results else {}
-        search_id = telemetry().search(
-            q, rewritten_query=resp.rewrite.query, rewrite_method=resp.rewrite.method, mode=resp.mode,
-            num_results=n, result_count=len(resp.results),
-            top_result=top.get("reading"), latency_ms=resp.latency_ms,
-            cached=bool(resp.meta.get("cached")),
-            route=None, embed_ms=None, retrieve_ms=None,
-        )
+        search_id = record_search(resp, q, n)
     results = [
         {
             **r,
@@ -931,14 +912,9 @@ def es_ready(response: Response) -> dict:
     """Readiness for the Spanish pack: a real count against es_words.
     503 when the collection is missing/empty (or the cluster is down)."""
     response.headers["Cache-Control"] = "no-store"
-    try:
+    with _backend_errors("es_words unavailable", "Spanish dictionary unavailable", status=503):
         with qdrant_slot():
             count = qdrant_client().count(ES_COLLECTION).count
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("es_words unavailable")
-        raise HTTPException(503, "Spanish dictionary unavailable") from None
     if not count:
         raise HTTPException(503, "Spanish dictionary unavailable")
     return {"status": "ready", "collection": ES_COLLECTION, "entries": count, "llm": LLM_MODEL}
@@ -1128,13 +1104,8 @@ def es_explore_endpoint(
 @app.get("/es/etymology", tags=["etymology"], response_model=LoanwordsResponse, dependencies=[_search_limit])
 def es_etymology_facets_endpoint(response: Response) -> dict:
     """Source-language categories and counts from Spanish Wiktionary."""
-    try:
+    with _backend_errors("Spanish etymology facets failed", "Spanish etymology is temporarily unavailable."):
         sources = es_etymology_facets()
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("Spanish etymology facets failed")
-        raise HTTPException(502, "Spanish etymology is temporarily unavailable.") from None
     response.headers["Cache-Control"] = _CACHE_LOANWORDS
     return {"sources": sources}
 
@@ -1151,13 +1122,8 @@ def es_etymology_entries_endpoint(
     offset: Annotated[int, Query(ge=0, description="Items to skip")] = 0,
 ) -> dict:
     """Spanish entries with this source-language tag, most frequent first."""
-    try:
+    with _backend_errors("Spanish etymology listing failed", "Spanish etymology is temporarily unavailable."):
         listing = es_etymology_page(lang.strip(), offset, n)
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("Spanish etymology listing failed")
-        raise HTTPException(502, "Spanish etymology is temporarily unavailable.") from None
     if listing is None:
         raise HTTPException(404, "Unknown source language.")
     response.headers["Cache-Control"] = _CACHE_LOANWORDS
@@ -1173,13 +1139,8 @@ def es_etymology_entries_endpoint(
 def loanwords_facets_endpoint(response: Response) -> dict:
     """Facet list of source languages for the borrowed-words browse —
     lang code, English name and entry count, most common first."""
-    try:
+    with _backend_errors("loanwords facets failed", "The borrowed-words index is temporarily unavailable."):
         sources = loanword_facets()
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("loanwords facets failed")
-        raise HTTPException(502, "The borrowed-words index is temporarily unavailable.") from None
     response.headers["Cache-Control"] = _CACHE_LOANWORDS
     return {"sources": sources}
 
@@ -1201,13 +1162,8 @@ def loanwords_lang_endpoint(
 ) -> dict:
     """One page of Japanese words borrowed from `lang` (a JMdict lsource code,
     e.g. `spa`, `eng`, `chi`), ranked by corpus frequency."""
-    try:
+    with _backend_errors("loanwords page failed", "The borrowed-words index is temporarily unavailable."):
         page = loanwords_page(lang, offset, n)
-    except QdrantBusy as exc:
-        raise _database_busy() from exc
-    except Exception:
-        logger.exception("loanwords page failed")
-        raise HTTPException(502, "The borrowed-words index is temporarily unavailable.") from None
     if page is None:
         raise HTTPException(404, f"No borrowed words from {lang!r}")
     # Same display shaping /search applies per result — ruby furigana parts

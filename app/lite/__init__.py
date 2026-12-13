@@ -66,7 +66,7 @@ from app.config import (
     qdrant_client,
 )
 from app.core.ratelimit import rate_limited
-from app.core.telemetry import telemetry
+from app.core.telemetry import record_search, telemetry
 from app.es.search import ES_COLLECTION
 from app.ja.etymology import enrich_lsource
 from app.ja.kanji import is_kanji, kanji_group_facets, kanji_in, random_kanji
@@ -857,7 +857,6 @@ def _search_form(
         f' formaction="/lite/furigana" title="{esc(toggle_title)}">{esc(_t(lang, "lite_furiganaLabel"))}</button>'
     )
     search_btn = esc(_t(lang, "search"))
-    random_title = esc(_t(lang, "lite_randomKanjiLabel"))
     random_label = esc(_t(lang, "lite_randomKanjiLabel"))
     if show_examples:
         hint_key = "translitHint" if translit else "hint"
@@ -869,7 +868,7 @@ def _search_form(
 <input type="search" name="q" value="{esc(q)}"
 placeholder="{ph}" aria-label="{search_btn}"{focus}>
 <button type="submit">{search_btn}</button>
-<button type="submit" formaction="/lite/kanji/random" title="{random_title}">{random_label}</button>
+<button type="submit" formaction="/lite/kanji/random" title="{random_label}">{random_label}</button>
 {translit_button}{kana_button}
 </form>"""
 
@@ -967,21 +966,13 @@ def lite_search(
     furi = _read_furi(request)
     theme = _read_theme(request)
     current = _current_path(request)
-    recent_value = _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), query)
 
     def _finish(status: int, body: str, title: str) -> Response:
         page = _page(
             title, body, status_code=status, theme=theme, controls=_controls(request),
             lang=lang, translit=translit, noindex=True,
         )
-        page.set_cookie(
-            _RECENT_COOKIE,
-            recent_value,
-            max_age=_COOKIE_MAX_AGE,
-            samesite="lax",
-            secure=_secure_cookie(request),
-        )
-        return page
+        return _remember(page, request, query)
 
     try:
         # Heuristic rewrite only: a Lite session is AI-free by construction,
@@ -997,21 +988,7 @@ def lite_search(
         )
 
     if log:
-        top = resp.results[0] if resp.results else {}
-        telemetry().search(
-            query,
-            rewritten_query=resp.rewrite.query,
-            rewrite_method=resp.rewrite.method,
-            mode=resp.mode,
-            num_results=_SEARCH_COUNT,
-            result_count=len(resp.results),
-            top_result=top.get("kanji_form") or top.get("reading"),
-            latency_ms=resp.latency_ms,
-            cached=bool(resp.meta.get("cached")),
-            route=cast("str | None", resp.meta.get("route")),
-            embed_ms=cast("int | None", resp.meta.get("embed_ms")),
-            retrieve_ms=cast("int | None", resp.meta.get("retrieve_ms")),
-        )
+        record_search(resp, query, _SEARCH_COUNT)
         if is_kanji(query):
             background.add_task(telemetry().kanji_lookup, query, source="lite")
 
@@ -1147,6 +1124,18 @@ def _secure_cookie(request: Request) -> bool:
     spoofed header can only add Secure to the sender's own cookie."""
     forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
     return request.url.scheme == "https" or forwarded == "https"
+
+
+def _remember[R: Response](response: R, request: Request, term: str) -> R:
+    """Add `term` to the recent-searches cookie the SPA shares, then return the response."""
+    response.set_cookie(
+        _RECENT_COOKIE,
+        _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), term),
+        max_age=_COOKIE_MAX_AGE,
+        samesite="lax",
+        secure=_secure_cookie(request),
+    )
+    return response
 
 
 def _shared_cookie_domain(request: Request) -> str | None:
@@ -1739,15 +1728,13 @@ def lite_kanji_random(request: Request) -> RedirectResponse:
     # A random pick is a lookup too — record it in the shared recent-searches
     # cookie so the homepage pills (and the SPA, which reads the same cookie)
     # show it, matching the full version's pushRecent on shuffle.
-    response.set_cookie(
-        _RECENT_COOKIE,
-        _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), char),
-        max_age=_COOKIE_MAX_AGE,
-        samesite="lax",
-        secure=_secure_cookie(request),
-    )
-    return response
+    return _remember(response, request, char)
 
+
+
+def _jlpt_label(level: int) -> str:
+    """KANJIDIC2's JLPT scale (4 = easiest, pre-2010 levels) as today's N-levels."""
+    return {4: "N5", 3: "N4", 2: "N2-N3", 1: "N1"}.get(level, f"N{level}")
 
 def _kg_meta(card: dict, lang: str) -> str:
     parts = []
@@ -1756,7 +1743,7 @@ def _kg_meta(card: dict, lang: str) -> str:
         parts.append(_t(lang, "strokesCount", n=_fmt_count(int(sc), lang)))
     jlpt = card.get("jlpt_level")
     if jlpt:
-        parts.append({4: "N5", 3: "N4", 2: "N2-N3", 1: "N1"}.get(jlpt, f"N{jlpt}"))
+        parts.append(_jlpt_label(int(jlpt)))
     freq = card.get("freq")
     if freq:
         parts.append(_t(lang, "freq", n=_fmt_count(int(freq), lang)))
@@ -1773,7 +1760,7 @@ def _kg_value_label(by: str, value: int, lang: str) -> str:
         return _t(lang, "gradeCount", n=_fmt_count(int(value), lang))
     if by == "freq":
         return _t(lang, "freqBand", n=_fmt_count(int(value), lang))
-    return {4: "N5", 3: "N4", 2: "N2-N3", 1: "N1"}.get(value, f"N{value}")
+    return _jlpt_label(value)
 
 
 _KG_BROWSE = {

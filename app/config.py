@@ -138,7 +138,8 @@ _prov = PROVIDERS[LLM_PROVIDER]
 LLM_MODEL = (os.getenv("LLM_MODEL") or _prov.default_model).strip()
 LLM_MODEL_FALLBACK = (os.getenv("LLM_MODEL_FALLBACK") or _prov.default_fallback).strip()
 
-# Key required by the active provider (None if unset — explain routes 502).
+# Key required by the active provider (None if unset: app.core.llm.client()
+# then refuses, which the explain routes answer with a 502).
 LLM_API_KEY = {
     "groq": GROQ_API_KEY,
     "gemini": GEMINI_API_KEY,

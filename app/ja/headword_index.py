@@ -40,10 +40,6 @@ class TrieIndex:
     def __contains__(self, form: str) -> bool:
         return form in self._t
 
-    def __getitem__(self, form: str) -> list[dict]:
-        if (cands := self.get(form)) is None:
-            raise KeyError(form)
-        return cands
 
 
 def add_entry(index: dict[str, list[dict]], pay: dict) -> None:

@@ -352,7 +352,7 @@ def level_aware_prompt(sentence: str, english: str, jlpt_level: str, hint: str =
     return "\n".join(parts)
 
 
-def generic_prompt(sentence: str, english: str, jlpt_level: str = "") -> str:
+def generic_prompt(sentence: str, english: str) -> str:
     return f"Explain the Japanese grammar patterns.\n\nSentence: {sentence}\nMeaning:  {english}"
 
 

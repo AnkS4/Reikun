@@ -371,6 +371,21 @@ class _SqliteTelemetry:
 _SINKS = {"stdout": _StdoutTelemetry, "sqlite": _SqliteTelemetry}
 
 
+def record_search(resp, query: str, num_results: int) -> int | None:
+    """Record one served search (either pack's SearchResponse) and return its
+    row id when the sink has one. The meta keys are the pipeline's own; the
+    Spanish pack leaves route and timings unset."""
+    top = resp.results[0] if resp.results else {}
+    meta = resp.meta
+    return telemetry().search(
+        query, rewritten_query=resp.rewrite.query, rewrite_method=resp.rewrite.method, mode=resp.mode,
+        num_results=num_results, result_count=len(resp.results),
+        top_result=top.get("kanji_form") or top.get("reading"), latency_ms=resp.latency_ms,
+        cached=bool(meta.get("cached")), route=meta.get("route"),
+        embed_ms=meta.get("embed_ms"), retrieve_ms=meta.get("retrieve_ms"),
+    )
+
+
 @cache
 def telemetry() -> Telemetry:
     """Process-wide sink selected by the TELEMETRY env var (default stdout)."""

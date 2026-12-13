@@ -83,14 +83,10 @@ def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monke
             "english_author": "author_en", "license": "CC BY 2.0 FR",
         }],
     }
-    class _Telemetry:
-        def search(self, *args, **kwargs):
-            return None
 
     monkeypatch.setattr(es_lite, "search_es", lambda query, count: SearchResponse(
         results=(hit,), rewrite=Rewrite(original=query, query=query, method="none"), mode="es", latency_ms=3
     ))
-    monkeypatch.setattr(es_lite, "telemetry", _Telemetry)
     headers = {"x-reikun-language-pack": "es"}
     page = client.get("/es/lite/search", params={"q": "hablar"}, headers=headers)
     assert page.status_code == 200 and "<script" not in page.text.lower()

@@ -22,7 +22,7 @@ from app.core.embedder import warm_models
 from app.core.query_rewrite import JAPANESE_RANGES
 from app.ja.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.ja.kanji import has_kanji, is_kanji
-from app.ja.transliterate import hiragana_to_katakana, katakana_prolonged
+from app.ja.transliterate import hiragana_to_katakana, katakana_prolonged, katakana_to_hiragana
 
 # SplitMode.B — middle word units (図書館 one token, 位置+し+て+い+ます still
 # separate): the granularity that matches dictionary headwords.
@@ -189,12 +189,6 @@ _COLLOCATIONS = {
 }
 
 
-_KATA_TO_HIRA = str.maketrans({chr(c): chr(c - 0x60) for c in range(0x30A1, 0x30F7)})
-
-
-def _hira(text: str) -> str:
-    """Katakana → hiragana (Sudachi readings come back in katakana)."""
-    return text.translate(_KATA_TO_HIRA)
 
 
 def _num_gloss(norm: str) -> str:
@@ -379,8 +373,8 @@ def _pick(cands: list[dict], reading: str = "") -> dict | None:
         # readings (烏→カラス), and a compound's joined reading can mix both
         # (its parts carry their entries' readings) — compare both sides
         # script-normalised or a katakana part can never be disambiguated.
-        reading = _hira(reading)
-        matches = [e for e in cands if _hira(e["reading"]) == reading]
+        reading = katakana_to_hiragana(reading)
+        matches = [e for e in cands if katakana_to_hiragana(e["reading"]) == reading]
         if len(matches) == 1:
             return matches[0]
         # Several entries share this exact reading (居る/射る both いる) —
@@ -496,7 +490,7 @@ class _Morph:
         self.ctype, self.cform = pos[4], pos[5]
         self.lemma = m.dictionary_form()
         self.norm = m.normalized_form()
-        self.reading = _hira(m.reading_form())
+        self.reading = katakana_to_hiragana(m.reading_form())
 
 
 def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
@@ -855,7 +849,7 @@ def _has_separate_japanese(text: str) -> bool:
     return False
 
 
-def segment_japanese(query: str, max_len: int = MAX_JA_QUERY_CHARS) -> list[dict] | None:
+def segment_japanese(query: str) -> list[dict] | None:
     """
     Split a Japanese sentence/compound into dictionary segments for the
     "parsed as" note. Sudachi gives real morphemes — lemmas, particles and
@@ -874,7 +868,7 @@ def segment_japanese(query: str, max_len: int = MAX_JA_QUERY_CHARS) -> list[dict
     `"approx": True` — its longest-match picks are dictionary coincidences
     (泥地 "mud" for でいち), not morphology, so the UI marks them.
     """
-    if not query or len(query) > max_len:
+    if not query or len(query) > MAX_JA_QUERY_CHARS:
         return None
 
     # Handle mixed text: find where Japanese ends and English begins

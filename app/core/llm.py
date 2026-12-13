@@ -86,15 +86,10 @@ def provider() -> Provider:
 
 
 def api_key() -> str | None:
-    """API key for the active provider, or None if unset."""
-    from app.config import COHERE_API_KEY, GEMINI_API_KEY, GROQ_API_KEY, LLM_PROVIDER, NEBIUS_API_KEY
+    """API key for the active provider, or None if unset (resolved once in config)."""
+    from app.config import LLM_API_KEY
 
-    return {
-        "groq": GROQ_API_KEY,
-        "gemini": GEMINI_API_KEY,
-        "cohere": COHERE_API_KEY,
-        "nebius": NEBIUS_API_KEY,
-    }[LLM_PROVIDER]
+    return LLM_API_KEY
 
 
 @cache

@@ -164,6 +164,14 @@ _MAX_LONG_VOWEL_INS = 2
 _MAX_LONG_VOWEL_POSITIONS = 6
 
 
+_KATA_TO_HIRA = str.maketrans({chr(c): chr(c - 0x60) for c in (*range(0x30A1, 0x30F7), 0x30FD, 0x30FE)})
+
+
+def katakana_to_hiragana(text: str) -> str:
+    """Fold katakana (and its iteration marks ヽヾ) to hiragana; other text is unchanged."""
+    return text.translate(_KATA_TO_HIRA)
+
+
 def hiragana_to_katakana(text: str) -> str:
     """Convert hiragana characters in ``text`` to katakana."""
     return text.translate(_HIRA_TO_KATA)
