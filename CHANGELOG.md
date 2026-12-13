@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- Digit counters of 100 and above (`100円`, `1000年`) now find their 百円/千年 entries; the alias spelled them 一百/一千, which JMdict doesn't use.
+- Lite pages answer malformed parameters (a non-numeric etymology offset, an over-long source label or Spanish conjugation word, an odd `log` value) with the normal page instead of a JSON 422 error.
+- An in-place JMdict refresh that failed after downloading is retried on the next start instead of being skipped as "unchanged", and a failed `--seed-from` build no longer leaves a partial collection behind. The Spanish data sync script works again from its new folder, and the KanjiVG download and the headword trie write their outputs so an interrupted run can't leave them inconsistent.
 - Lite preference cookies get the `Secure` flag in production: behind the HTTPS edge the app sees plain HTTP, so the flag now also follows `X-Forwarded-Proto`.
 - The API and both Lite editions share one search rate-limit bucket per client instead of three.
 - Japanese adjectives such as かわいい no longer conjugate as if they were いい (かわよくない → かわいくない); only the いい family takes the よ stem. Takes effect after the next chunk rebuild and collection update.
