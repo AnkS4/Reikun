@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- A shared conjugations link for a homograph (`開く` with `reading=ひらく`) opens that reading's table, Ctrl/Cmd-click on a result's conjugations link opens a new tab, a slow random-kanji request no longer navigates after you've left the page, and leaving a page stops its grammar-explanation stream instead of letting the LLM run on. The too-long notice no longer splits an emoji, and preference cookies can't crash the page in sandboxed frames.
+- The Spanish social preview card shows `reikun.app/es` instead of the retired `es.reikun.app`.
 - Digit counters of 100 and above (`100円`, `1000年`) now find their 百円/千年 entries; the alias spelled them 一百/一千, which JMdict doesn't use.
 - Lite pages answer malformed parameters (a non-numeric etymology offset, an over-long source label or Spanish conjugation word, an odd `log` value) with the normal page instead of a JSON 422 error.
 - An in-place JMdict refresh that failed after downloading is retried on the next start instead of being skipped as "unchanged", and a failed `--seed-from` build no longer leaves a partial collection behind. The Spanish data sync script works again from its new folder, and the KanjiVG download and the headword trie write their outputs so an interrupted run can't leave them inconsistent.
