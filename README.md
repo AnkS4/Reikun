@@ -52,7 +52,7 @@
 - **Vector Database**: Qdrant (named dense + sparse vectors, server-side RRF hybrid)
 - **Embeddings**: FastEmbed — `all-MiniLM-L6-v2` (dense, 384-dim) + `Qdrant/bm25` (sparse), ONNX-quantized for CPU
 - **LLM**: Nebius (Nemotron-3_5-Lightning, default), Groq, Gemini, or Cohere via `LLM_PROVIDER` — powers grammar explanations, optional query rewriting, and LLM-judged evals (token-budgeted)
-- **Telemetry**: JSON events (`app/telemetry.py`); optional SQLite sink (`scripts/feedback_log.py`)
+- **Telemetry**: JSON events (`app/telemetry.py`); optional SQLite sink (`app/feedback_log.py`)
 - **Containerization**: Docker & Docker Compose
 
 ## Installation
@@ -88,7 +88,7 @@ First run — pass `INGEST_VIA_DOCKER=1` on the compose command so the API conta
 INGEST_VIA_DOCKER=1 docker compose up -d --build
 ```
 
-Once Qdrant is populated, omit the flag so the same stack just serves — repeat startups only top up the collection (rsync delta of new/edited entries):
+Once Qdrant is populated, omit the flag so the same stack just serves; plain startups never touch the collection. To pick up upstream JMdict edits later, run with the flag again: a populated collection is only topped up (rsync delta, then an upsert of new or edited entries):
 
 ```bash
 docker compose up -d        # API at http://localhost:8000, frontend at http://localhost:5173
@@ -115,7 +115,7 @@ For local development without Docker:
    ```bash
    uv run python scripts/download_edrdg.py    # JMdict NG + KANJIDIC2 XML from EDRDG (needs rsync)
    uv run python scripts/download_kanjivg.py  # KanjiVG stroke-order SVGs
-   uv run python scripts/build_chunks.py      # parse + chunk → data/processed/
+   uv run python scripts/build_chunks.py      # parse + chunk → data/processed/ja/
    ```
 
 3. **Start Qdrant**:
@@ -127,6 +127,7 @@ For local development without Docker:
    ```bash
    QDRANT_HOST=localhost uv run python scripts/ingest.py
    ```
+   The Spanish edition is a separate pack: `bash scripts/sync_es_data.sh` downloads the weekly Tatoeba exports and rebuilds `data/processed/es/` (chunks plus the families, verb and idiom indexes) from the Wiktionary extracts; `--upload` also refreshes the `es_words` collection. The Wiktionary extraction itself stays a manual step, described at the top of that script.
 
 5. **Run the HTTP API** — the same app the Docker image serves (`app/api.py`, routes at the root):
    ```bash
@@ -142,9 +143,10 @@ For local development without Docker:
 
    The build syncs brand assets into `web/static/`. No `web/.env` is needed for local development: Vite proxies `/api` and both Lite editions to `http://127.0.0.1:8000`. Set `VITE_API_PROXY_TARGET` if the backend runs elsewhere. For deployment, serve the same-origin routes through the Worker or an equivalent proxy, or set `PUBLIC_API_BASE` at build time for a separate API origin (see `web/.env.example`).
 
-7. **(Optional) Lint + tests** (CI runs the same — `.github/workflows/ci.yml`):
+7. **(Optional) Lint + tests** (the main CI checks; the full list is in `docs/CONTRIBUTING.md`):
    ```bash
    uv run ruff check .
+   uv run ty check app
    uv run pytest -q                        # API + telemetry tests; no Qdrant needed
    uv run python scripts/check_i18n.py    # shared i18n key/placeholder parity
    uv run python scripts/export_openapi.py && git diff --exit-code docs/api/openapi.json

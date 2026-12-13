@@ -32,13 +32,19 @@ uv run ty check app                      # types (app/ only)
 uv run pytest -q                         # no Qdrant/LLM required
 uv run python scripts/check_i18n.py      # i18n key/placeholder parity
 uv run python scripts/export_openapi.py && git diff --exit-code docs/api/openapi.json
+uv run --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with brotli==1.2.1 \
+  python scripts/build_lite_icons.py && git diff --exit-code app/static/lite-icons.woff2
 
 cd web
 npm ci
 npm run check                            # svelte-check (types)
+npm test                                 # unit tests
 npm run build                            # full production build
 npm run gen:api && git diff --exit-code src/lib/openapi.d.ts
 ```
+
+CI also checks that the self-hosted fonts under `web/static/fonts/` are real
+WOFF2 files that match `fonts.css` (an inline step in `.github/workflows/ci.yml`).
 
 ## Rules that keep the repo sane
 
