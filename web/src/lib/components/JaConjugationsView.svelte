@@ -32,6 +32,7 @@
 
 	$effect(() => {
 		const w = word;
+		const rd = reading;
 		fetchedRows = null;
 		fetchedHeadword = '';
 		exactMatch = true;
@@ -51,11 +52,14 @@
 				// Find the entry whose dictionary form matches the word param;
 				// failing that, the first entry that ships a table at all
 				// (inflections of the closest match, not of the requested word).
-				const match = resp.results.find(
-					(r: SearchResult) =>
-						r.inflected_forms?.length &&
-						(r.kanji_form === w || r.reading === w)
-				) ?? resp.results.find((r: SearchResult) => r.inflected_forms?.length);
+				// A shared link carries ?reading= for homographs (開く: ひらく vs
+				// あく), so the matching reading wins before any same-spelling entry.
+				const hasTable = (r: SearchResult) => !!r.inflected_forms?.length;
+				const sameWord = (r: SearchResult) => r.kanji_form === w || r.reading === w;
+				const match =
+					(rd ? resp.results.find((r) => hasTable(r) && sameWord(r) && r.reading === rd) : undefined) ??
+					resp.results.find((r) => hasTable(r) && sameWord(r)) ??
+					resp.results.find(hasTable);
 				if (match) {
 					fetchedRows = match.inflected_forms;
 					fetchedHeadword = match.kanji_form || match.reading || w;

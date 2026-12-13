@@ -14,9 +14,15 @@ const MAX_PENDING_FRAME = 1024 * 1024;
 export async function readExplanation(
 	body: ReadableStream<Uint8Array>,
 	onText: (chunk: string) => void,
-	idleMs = 30_000
+	idleMs = 30_000,
+	signal?: AbortSignal
 ): Promise<ExplainDone> {
 	const reader = body.getReader();
+	// The caller gave up (e.g. its row unmounted): stop reading so the server
+	// stream — and the LLM generation behind it — is closed instead of drained.
+	const stop = () => void reader.cancel(signal?.reason).catch(() => {});
+	if (signal?.aborted) stop();
+	signal?.addEventListener('abort', stop, { once: true });
 	const decoder = new TextDecoder();
 	let buffer = '';
 	try {
@@ -63,6 +69,7 @@ export async function readExplanation(
 	} finally {
 		// The done frame is the terminal event; don't wait for EOF. Avoid
 		// awaiting cancel(), which can itself wait on an upstream stream.
+		signal?.removeEventListener('abort', stop);
 		void reader.cancel().catch(() => {});
 		reader.releaseLock();
 	}

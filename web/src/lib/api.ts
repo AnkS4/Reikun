@@ -15,7 +15,6 @@ import { IncompleteExplanation, readExplanation, type ExplainDone } from './expl
 
 export type SearchResponse = components['schemas']['SearchResponseModel'];
 export type SearchResult = components['schemas']['SearchResult'];
-export type SenseResult = components['schemas']['SenseResult'];
 export type ExampleSentence = components['schemas']['ExampleSentence'];
 export type EsExampleSentence = components['schemas']['EsExampleSentence'];
 export type Segment = components['schemas']['Segment'];
@@ -28,7 +27,6 @@ export type StrokeData = components['schemas']['StrokeData'];
 export type KanjiGroupResponse = components['schemas']['KanjiGroupResponse'];
 export type LoanwordsResponse = components['schemas']['LoanwordsResponse'];
 export type LoanwordsPageResponse = components['schemas']['LoanwordsPageResponse'];
-export type LoanwordFacet = components['schemas']['LoanwordFacet'];
 export type EsFamily = components['schemas']['EsFamily'];
 export type EsFamiliesResponse = components['schemas']['EsFamiliesResponse'];
 export type ReadyInfo = components['schemas']['ReadyResponse'];
@@ -366,7 +364,8 @@ export async function apiFeedback(
  */
 export async function explainStream(
 	req: ExplainRequest,
-	onText: (chunk: string) => void
+	onText: (chunk: string) => void,
+	caller?: AbortSignal
 ): Promise<ExplainDone> {
 	const body = await call(async (signal) => {
 		const response = await fetch(`${API_BASE}/explain/stream`, {
@@ -380,10 +379,11 @@ export async function explainStream(
 			throw asError(body, response.status);
 		}
 		return response.body;
-	}, 30_000);
+	}, 30_000, caller);
 	try {
-		return await readExplanation(body, onText);
+		return await readExplanation(body, onText, 30_000, caller);
 	} catch (e) {
+		caller?.throwIfAborted();
 		if (e instanceof IncompleteExplanation) throw new ApiError(502, t('errorStreamEnded'));
 		if (e instanceof Error) throw new ApiError(502, e.message);
 		throw e;

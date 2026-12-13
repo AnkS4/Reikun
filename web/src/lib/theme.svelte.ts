@@ -8,7 +8,7 @@
  * resolution before first paint; this module keeps it in sync afterwards.
  */
 import { browser } from '$app/env';
-import { safeStorage } from '#lib/storage.ts';
+import { safeCookie, safeStorage } from '#lib/storage.ts';
 import { sharedCookieWrites } from '#lib/shared-cookie.ts';
 
 export type ThemeChoice = 'system' | 'light' | 'dark' | 'oled';
@@ -25,9 +25,9 @@ const SHARED_COOKIE = 'lite_theme';
 
 function readSharedCookie(): 'light' | 'dark' | null {
 	if (!browser) return null;
-	const m = document.cookie.match(/(?:^|;\s*)lite_theme=(light|dark|oled)(?:;|$)/);
-	if (!m) return null;
-	return m[1] === 'light' ? 'light' : 'dark'; // oled (legacy) resolves to dark
+	const v = safeCookie.get(SHARED_COOKIE);
+	if (v !== 'light' && v !== 'dark' && v !== 'oled') return null;
+	return v === 'light' ? 'light' : 'dark'; // oled (legacy) resolves to dark
 }
 
 function syncSharedCookie(c: ThemeChoice): void {
@@ -36,7 +36,7 @@ function syncSharedCookie(c: ThemeChoice): void {
 	// falls back to its own system resolution. The shared-cookie helper also
 	// clears the pre-Domain, host-only copy that older builds left behind.
 	const value = c === 'system' ? null : c === 'light' ? 'light' : 'dark';
-	for (const cookie of sharedCookieWrites(SHARED_COOKIE, value, location.hostname)) document.cookie = cookie;
+	for (const cookie of sharedCookieWrites(SHARED_COOKIE, value, location.hostname)) safeCookie.set(cookie);
 }
 
 // Cached once at module load — avoids repeated matchMedia() calls in apply().

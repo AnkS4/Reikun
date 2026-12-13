@@ -80,6 +80,8 @@
 
 	/** Navigate to the conjugations page, passing pre-loaded data via state. */
 	function openConj(e: MouseEvent) {
+		// Let the browser handle new-tab/window clicks; only a plain click is ours.
+		if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 		e.preventDefault();
 		if (!conjHref) return;
 		goto(conjHref, { state: { conjRows: result.inflected_forms } });

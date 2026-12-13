@@ -3,8 +3,9 @@
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { apiRandomKanji, apiSearch, LEVELS, type Level, type SearchResponse } from '#lib/api.ts';
+	import { apiSearch, LEVELS, type Level, type SearchResponse } from '#lib/api.ts';
 	import { isKanji } from '#lib/kanji.ts';
+	import { openRandomKanji } from '#lib/random-kanji.ts';
 	import Header from '#lib/components/Header.svelte';
 	import Popover from '#lib/components/Popover.svelte';
 	import Segmented from '#lib/components/Segmented.svelte';
@@ -242,7 +243,11 @@
 	});
 
 	let pendingSearch: AbortController | undefined;
-	onDestroy(() => pendingSearch?.abort());
+	let destroyed = false;
+	onDestroy(() => {
+		destroyed = true;
+		pendingSearch?.abort();
+	});
 
 	async function runSearch(q: string) {
 		pendingSearch?.abort();
@@ -341,11 +346,7 @@
 		randomBusy = true;
 		error = '';
 		try {
-			const char = await apiRandomKanji(level);
-			// Random lookups also belong in the shared history.
-			pushRecent(char);
-			// Kanji pages are prerendered without client data sidecars — full navigation.
-			window.location.assign(`/kanji/${encodeURIComponent(char)}`);
+			await openRandomKanji(level, () => !destroyed);
 		} catch (e) {
 			error = e instanceof Error ? e.message : t('randomFailed');
 		} finally {
@@ -555,7 +556,8 @@
 
 	{#if !resp.results.length}
 		{#if meta?.too_long}
-			{@const shown = committed.length > 24 ? committed.slice(0, 24) + '…' : committed}
+			{@const chars = Array.from(committed)}
+			{@const shown = chars.length > 24 ? chars.slice(0, 24).join('') + '…' : committed}
 			<div class="warning">
 				<Icon name="warning" size={20} />
 				{#if meta.too_long === MAX_JA_QUERY_CHARS}

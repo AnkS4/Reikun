@@ -12,7 +12,7 @@
  * never a hydration mismatch).
  */
 import { browser } from '$app/env';
-import { safeStorage } from './storage.ts';
+import { safeCookie, safeStorage } from './storage.ts';
 import { sharedCookieWrites } from './shared-cookie.ts';
 import en from '../../../i18n/en.json';
 import es from '../../../i18n/es.json';
@@ -54,8 +54,8 @@ const SHARED_COOKIE = 'lite_lang';
 
 function readSharedCookie(): Locale | null {
 	if (!browser) return null;
-	const m = document.cookie.match(/(?:^|;\s*)lite_lang=(en|ja|es|mr|hi)(?:;|$)/);
-	return m ? (m[1] as Locale) : null;
+	const v = safeCookie.get(SHARED_COOKIE);
+	return v !== null && /^(en|ja|es|mr|hi)$/.test(v) ? (v as Locale) : null;
 }
 
 function syncSharedCookie(next: Locale): void {
@@ -63,7 +63,7 @@ function syncSharedCookie(next: Locale): void {
 	// A language picked in any of the four variants (full/Lite × JA/ES)
 	// follows the visitor to the other three; the helper also clears the
 	// pre-Domain, host-only copy left by older builds.
-	for (const cookie of sharedCookieWrites(SHARED_COOKIE, next, location.hostname)) document.cookie = cookie;
+	for (const cookie of sharedCookieWrites(SHARED_COOKIE, next, location.hostname)) safeCookie.set(cookie);
 }
 
 export type MessageKey = keyof typeof en;

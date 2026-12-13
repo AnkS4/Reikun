@@ -26,6 +26,7 @@
 </script>
 
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { explainStream, type ExampleSentence, type Level } from '#lib/api.ts';
 	import KanjiText from './KanjiText.svelte';
 	import Feedback from './Feedback.svelte';
@@ -49,6 +50,11 @@
 	let failed = $state(false);
 	let errorText = $state('');
 
+	// Aborted when the row unmounts (a new search): the stream and the LLM
+	// generation behind it stop instead of running on for nobody.
+	const lifetime = new AbortController();
+	onDestroy(() => lifetime.abort());
+
 	async function explain() {
 		const lvl = level; // pinned: a mid-stream level change mustn't relabel this expl.
 		streaming = true;
@@ -59,7 +65,8 @@
 			await loadMd();
 			const done = await explainStream(
 				{ sentence: ex.japanese, english: ex.english, level: lvl },
-				(chunk) => (streamText += chunk)
+				(chunk) => (streamText += chunk),
+				lifetime.signal
 			);
 			expl = {
 				level: lvl,
@@ -69,6 +76,7 @@
 				model: done.model ?? ''
 			};
 		} catch (e) {
+			if (lifetime.signal.aborted) return; // unmounted: nothing to show
 			// Keep whatever streamed so far in streamText — discarding it would throw away
 			// content the user already read. The partial block renders with role="alert".
 			errorText = e instanceof Error ? e.message : String(e);

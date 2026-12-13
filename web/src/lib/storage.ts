@@ -30,3 +30,28 @@ export const safeStorage = {
 		}
 	}
 };
+
+/**
+ * document.cookie that never throws. In a sandboxed iframe without
+ * allow-same-origin both reading and writing it raise SecurityError — at
+ * module load that would take the app down, just like localStorage above.
+ */
+export const safeCookie = {
+	/** The raw value of cookie `name`, or null when absent or unreadable. */
+	get(name: string): string | null {
+		try {
+			const m = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
+			return m ? m[1] : null;
+		} catch {
+			return null;
+		}
+	},
+	/** Write one Set-Cookie-style string (`name=value; path=/; …`). */
+	set(cookie: string): void {
+		try {
+			document.cookie = cookie;
+		} catch {
+			/* cookies unavailable — the preference stays local */
+		}
+	}
+};

@@ -5,7 +5,7 @@
  * asserted with `node --test` (no jsdom or test framework needed).
  */
 
-const COOKIE_AGE = 2_592_000; // 30 days — same as lite's _COOKIE_MAX_AGE
+export const COOKIE_AGE = 2_592_000; // 30 days — same as lite's _COOKIE_MAX_AGE
 
 /** `value: null` means "forget" (System theme resolves locally). */
 export function sharedCookieWrites(name: string, value: string | null, host: string): string[] {
