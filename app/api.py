@@ -96,7 +96,7 @@ def _database_busy() -> HTTPException:
 logger = logging.getLogger("reikun.api")
 
 # Standalone `uvicorn app.api:app` doesn't configure the root logger, so do it
-# here unless something else already did (the Streamlit entrypoint, pytest…).
+# here unless something else already did (scripts/startup.py, pytest…).
 if not logging.root.handlers:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -237,7 +237,7 @@ app.add_middleware(_BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 _origins = [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()] or ["*"]
 # Security headers for the server-rendered surface and the API, mirroring
 # the static bundle's _headers. Added with setdefault so a handler can still
-# override; runs outermost, which is fine — it only sets headers.
+# override. CORS is added after it and therefore wraps it; both only set headers.
 _LITE_SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
@@ -277,7 +277,7 @@ app.include_router(es_lite_router)
 
 # Per-client request limits (see app/core/ratelimit.py) — 429 + Retry-After when exceeded.
 _explain_limit = Depends(rate_limited(RATE_LIMIT_EXPLAIN, TRUSTED_PROXY_HOPS))
-_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
+_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, bucket="search"))
 _feedback_limit = Depends(rate_limited(RATE_LIMIT_FEEDBACK, TRUSTED_PROXY_HOPS))
 
 # Static dictionary data: safe for browsers/CDNs to reuse for a day.

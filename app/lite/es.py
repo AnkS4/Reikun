@@ -59,7 +59,7 @@ logger = logging.getLogger("reikun.lite.es")
 _BRAND_SUBTEXT_ES = "The open Spanish dictionary"
 
 router = APIRouter(tags=["lite"], include_in_schema=False, route_class=_LiteRoute)
-_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
+_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, bucket="search"))
 _PAGE_SIZE = 20
 _DEFAULT_COUNT = 10
 
@@ -166,7 +166,7 @@ def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es", 
     )
 
 
-def _origin_links(origins: list[str], lang: str) -> str:
+def _origin_links(origins: list[str]) -> str:
     return " ".join(
         f'<a class="pill" rel="nofollow" href="/es/lite/etymology?lang={quote(origin, safe="")}" '
         f'lang="es">{esc(origin)}</a>'
@@ -208,7 +208,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
     badges = "".join(f'<span class="badge pos">{esc(_POS.get(tag, tag))}</span>' for tag in pos[:3])
     etymology = "".join(f'<p lang="es">{esc(item)}</p>' for item in result.get("etymology_es") or [])
     origins = result.get("origin_languages") or []
-    origin_html = _origin_links(origins, lang) if origins else ""
+    origin_html = _origin_links(origins) if origins else ""
     forms = result.get("inflected_forms") or []
     conjugations = ""
     if forms:
@@ -314,7 +314,11 @@ def es_lite_search(request: Request, q: str = "") -> Response:
         f'{esc(_t(lang, "es_lite_result_count", count=len(response.results)))} '
         f'· {response.latency_ms} ms</p>'
     )
-    if response.results:
+    too_long = response.meta.get("too_long")
+    if isinstance(too_long, int):
+        shown = query if len(query) <= 24 else f"{query[:24]}…"
+        body += f'<p class="warn">{esc(_t(lang, "tooLong", shown=shown, max=_fmt_count(too_long, lang)))}</p>'
+    elif response.results:
         body += "".join(_result_card(result, lang) for result in response.results)
     else:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_no_results"))}</p>'
@@ -429,7 +433,10 @@ def es_lite_privacy(request: Request) -> HTMLResponse:
 
 
 @router.get("/es/lite/etymology", response_class=HTMLResponse, dependencies=[_search_limit])
-def es_lite_etymology(request: Request, lang: str = "", offset: int = Query(default=0, ge=0)) -> HTMLResponse:
+def es_lite_etymology(
+    request: Request, lang: str = Query(default="", max_length=160), offset: int = Query(default=0, ge=0),
+) -> HTMLResponse:
+    lang = lang.strip()
     ui_lang = _controls_lang(request)
     title = _t(ui_lang, "es_lite_etymology")
     if not lang:

@@ -45,7 +45,6 @@ assert "__FONT_HASH__" not in _LITE_CSS_TEXT, "app/static/lite.css lost its __FO
 assert _LITE_CSS_TEXT.count(_LITE_FONT_HASH) == 1, "unexpected icon-font URL multiplicity in lite.css"
 _LITE_CSS_HASH = hashlib.sha256(_LITE_CSS_TEXT.encode("utf-8")).hexdigest()[:12]
 _LITE_CSS_URL = f"/lite/static/lite.css?v={_LITE_CSS_HASH}"
-_LITE_FONT_URL = f"/lite/static/lite-icons.woff2?v={_LITE_FONT_HASH}"
 
 # ── Self-hosted fonts (shared with the SPA mirror) ───────────────────────
 # Lite serves the same IBM Plex WOFF2 subsets the SPA ships: the mirror is

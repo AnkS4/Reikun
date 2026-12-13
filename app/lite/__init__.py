@@ -141,7 +141,7 @@ class _LiteRoute(APIRoute):
 # frontend types.
 router = APIRouter(tags=["lite"], include_in_schema=False, route_class=_LiteRoute)
 
-_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
+_search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, bucket="search"))
 
 _CACHE_STATIC = "public, max-age=86400, stale-while-revalidate=604800"
 _CANONICAL_BASE = "https://www.reikun.app"
@@ -991,7 +991,7 @@ def lite_search(
         return _finish(
             502,
             f'<p class="warn">{esc(_t(lang, "lite_searchUnavailable"))}</p>'
-            f'<p><a href="/lite/search">{esc(_t(lang, "retry"))}</a></p>',
+            f'<p><a href="{_href("/lite/search", q=query)}">{esc(_t(lang, "retry"))}</a></p>',
             _t(lang, "lite_searchUnavailable"),
         )
 
@@ -1140,8 +1140,12 @@ def lite_recent_clear(request: Request, fields: dict[str, str] = _preference_for
 
 def _secure_cookie(request: Request) -> bool:
     """First-party preference cookies don't need HttpOnly (the SPA reads them),
-    but in production they must ride HTTPS."""
-    return request.url.scheme == "https"
+    but in production they must ride HTTPS. Behind the Worker and Cloud Run
+    the app itself is reached over plain HTTP (uvicorn only trusts proxy
+    headers from loopback), so the edge's X-Forwarded-Proto counts too. A
+    spoofed header can only add Secure to the sender's own cookie."""
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return request.url.scheme == "https" or forwarded == "https"
 
 
 def _shared_cookie_domain(request: Request) -> str | None:
@@ -2082,6 +2086,8 @@ def lite_loanwords_lang(
     theme = _read_theme(request)
     ui_lang = _read_lang(request)
     size = min(max(_int(n, 50), 1), 50)
+    page_n = None if size == 50 else size  # keep a custom page size across the pager
+    base = "/lite/loanwords/" + quote(lang, safe="")
     start = max(_int(offset, 0), 0)
     try:
         page = loanwords_page(lang, start, size)
@@ -2110,12 +2116,12 @@ def lite_loanwords_lang(
     nav = []
     if start > 0:
         nav.append(
-            f'<a class="btn" href="{_href("/lite/loanwords/" + quote(lang, safe=""), offset=max(start - size, 0))}">'
+            f'<a class="btn" href="{_href(base, offset=max(start - size, 0), n=page_n)}">'
             f'{esc(_t(ui_lang, "previous"))}</a>'
         )
     if start + size < page["total"]:
         nav.append(
-            f'<a class="btn" href="{_href("/lite/loanwords/" + quote(lang, safe=""), offset=start + size)}">'
+            f'<a class="btn" href="{_href(base, offset=start + size, n=page_n)}">'
             f'{esc(_t(ui_lang, "next"))}</a>'
         )
     if page["total"] > size:

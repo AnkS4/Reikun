@@ -110,9 +110,14 @@ def client_ip(request: Request, trusted_hops: int = 0) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def rate_limited(per_minute: int, trusted_hops: int = 0) -> Callable[..., object]:
+_BUCKETS: dict[str, SlidingWindowLimiter] = {}
+
+
+def rate_limited(per_minute: int, trusted_hops: int = 0, *, bucket: str | None = None) -> Callable[..., object]:
     """FastAPI dependency factory: 429 + Retry-After once a client exceeds `per_minute`.
-    `per_minute <= 0` disables the limit."""
+    `per_minute <= 0` disables the limit. Dependencies created with the same
+    `bucket` name share one limiter, so the API and both Lite editions count
+    a client's searches together; without a name each dependency counts alone."""
     if per_minute <= 0:
 
         async def _unlimited() -> None:
@@ -120,7 +125,8 @@ def rate_limited(per_minute: int, trusted_hops: int = 0) -> Callable[..., object
 
         return _unlimited
 
-    limiter = SlidingWindowLimiter(per_minute)
+    limiter = SlidingWindowLimiter(per_minute) if bucket is None else _BUCKETS.setdefault(
+        bucket, SlidingWindowLimiter(per_minute))
 
     async def _check(request: Request) -> None:
         wait = limiter.hit(client_ip(request, trusted_hops))

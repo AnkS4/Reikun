@@ -1301,3 +1301,20 @@ def test_lite_canonicals_use_the_canonical_host_and_edition_prefix() -> None:
     assert '<link rel="canonical" href="https://www.reikun.app/lite/about">' in ja
     es = client.get("/es/lite/about", headers={"x-reikun-language-pack": "es"}).text
     assert '<link rel="canonical" href="https://www.reikun.app/es/lite/about">' in es
+
+
+def test_preference_cookies_are_secure_behind_an_https_proxy() -> None:
+    """Cloud Run reaches the app over HTTP; the edge's X-Forwarded-Proto must
+    still mark preference cookies Secure."""
+    r = client.post("/lite/theme", data={"v": "dark", "next": "/lite"},
+                    headers={"x-forwarded-proto": "https"}, follow_redirects=False)
+    assert "lite_theme=dark" in r.headers["set-cookie"] and "Secure" in r.headers["set-cookie"]
+    plain = client.post("/lite/theme", data={"v": "dark", "next": "/lite"}, follow_redirects=False)
+    assert "Secure" not in plain.headers["set-cookie"]
+
+
+def test_spanish_lite_warns_about_an_overlong_query() -> None:
+    page = client.get("/es/lite/search", params={"q": "palabra " * 30},
+                      headers={"x-reikun-language-pack": "es"})
+    assert page.status_code == 200
+    assert 'class="warn"' in page.text and "es_lite_no_results" not in page.text

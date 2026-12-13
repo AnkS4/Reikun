@@ -90,6 +90,24 @@ def test_dictionary_search_routes_keep_the_search_limit() -> None:
         assert lite_es._search_limit.dependency in _route_dependency_calls(lite_es.router.routes, path), path
 
 
+def test_search_surfaces_share_one_bucket() -> None:
+    """One client's API and Lite searches count against the same limit."""
+    from app import api, lite
+    from app.lite import es as lite_es
+
+    a = FastAPI()
+    for i, dep in enumerate((api._search_limit, lite._search_limit, lite_es._search_limit)):
+        a.add_api_route(f"/s{i}", lambda: {"ok": True}, dependencies=[dep])
+    c = TestClient(a)
+    from app.config import RATE_LIMIT_SEARCH
+    from app.core import ratelimit
+
+    ratelimit._BUCKETS["search"]._hits.clear()
+    codes = [c.get(f"/s{n % 3}").status_code for n in range(RATE_LIMIT_SEARCH + 1)]
+    ratelimit._BUCKETS["search"]._hits.clear()
+    assert codes[:-1] == [200] * RATE_LIMIT_SEARCH and codes[-1] == 429
+
+
 def _app(per_minute: int, hops: int = 1) -> TestClient:
     app = FastAPI()
 
