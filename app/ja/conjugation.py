@@ -154,7 +154,7 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
         if not form:
             continue
         if fam == _VS and not form.endswith("する"):
-            # 為る (kana する): the first spelling獲 already ends with する and
+            # 為る (kana する): the first spelling already ends with する and
             # covers the rows — don't concatenate onto it.
             if kana and kana.endswith("する"):
                 continue
@@ -164,7 +164,9 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
     if not spellings:
         return []
     tables = [
-        _inflect(fam, form, rows_map, vs_only_included, imp="" if _KURERU in texts else "ろ") for form in spellings
+        _inflect(fam, form, rows_map, vs_only_included, imp="" if _KURERU in texts else "ろ",
+                 yoi=_YOI_ADJ in texts or form == "いい")
+        for form in spellings
     ]
     tables = [t for t in tables if t]
     if not tables:
@@ -179,11 +181,12 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
 
 
 def _inflect(
-    fam: str, form: str, rows_map: dict[str, tuple[str, ...]], vs_only_included: bool = False, imp: str = "ろ"
+    fam: str, form: str, rows_map: dict[str, tuple[str, ...]], vs_only_included: bool = False, imp: str = "ろ",
+    yoi: bool = False,
 ) -> dict[str, str]:
     """One paradigm applied to ONE spelling: label → inflected surface."""
     if fam == _V5:
-        return _godan(form, rows_map or _V5_ROWS)
+        return _godan(form, rows_map)
     if fam == _V1:
         return _ichidan(form, imp)
     if fam == _VZ:
@@ -194,7 +197,7 @@ def _inflect(
         return _suru(form, vs_only_included)
     if fam == _AR:
         return _aru_verb(form)
-    return _adjective(form)
+    return _adjective(form, yoi)
 
 
 def _godan(form: str, rows_map: dict[str, tuple[str, ...]]) -> dict[str, str]:
@@ -304,7 +307,7 @@ def _suru(form: str, included_only: bool = False) -> dict[str, str]:
 
     The &vs-i; phrase verbs (気がする, 〜にする) ride a predicate subset: their
     potential/causative/volitional/imperative cells don't exist mechanically
-    (気ができる,  Shall がしろ) so only the rows a native speaker would grant
+    (気ができる, 気がしろ) so only the rows a native speaker would grant
     make the table.
     """
     if not form.endswith("する"):
@@ -354,10 +357,12 @@ def _aru_verb(form: str) -> dict[str, str]:
     }
 
 
-def _adjective(form: str) -> dict[str, str]:
-    # いい/かっこいい irregular: the stem is よ (いい→よくない); everything else
-    # drops the final い. Polite past rides on the plain past (楽しかったです).
-    stem = form[:-2] + "よ" if form.endswith("いい") else form[:-1]
+def _adjective(form: str, yoi: bool = False) -> dict[str, str]:
+    # The いい family (JMdict "yoi/ii class": いい, かっこいい, 頭がいい) takes
+    # the stem よ (いい→よくない). Only that class: かわいい is a plain
+    # adjective (かわいくない), so the spelling alone can't decide. Everything
+    # else drops the final い. Polite past rides on the plain past (楽しかったです).
+    stem = form[:-2] + "よ" if yoi and form.endswith("いい") else form[:-1]
     if not stem:
         return {}
     return {

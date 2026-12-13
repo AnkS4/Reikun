@@ -108,8 +108,13 @@ def test_ii_irregular() -> None:
     assert rows["Negative"]["surface"] == "よくない"
     assert rows["Past"]["surface"] == "よかった"
     assert rows["Te-form"]["surface"] == "よくて"
-    rows = row_map(ADJ_I, "かっこいい", "かっこいい")
+    rows = row_map(["adjective (keiyoushi) - yoi/ii class"], "かっこいい", "かっこいい")
     assert rows["Past"]["surface"] == "かっこよかった"
+    # かわいい is a plain adjective that merely ends in いい
+    rows = row_map(ADJ_I, "可愛い", "かわいい")
+    assert rows["Negative"]["surface"] == "可愛くない"
+    assert rows["Negative"]["kana"] == "かわいくない"
+    assert rows["Past"]["kana"] == "かわいかった"
     # JMdict tags the いい-family "yoi/ii class" — same irregular paradigm
     rows = row_map(["adjective (keiyoushi) - yoi/ii class"], "いい", "いい")
     assert rows["Negative"]["surface"] == "よくない"
