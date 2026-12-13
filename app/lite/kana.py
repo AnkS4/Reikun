@@ -1,15 +1,14 @@
-"""Static kana tables for /lite/kana — single-sourced from ``kana.json``
-at the repo root (the ``i18n/``-style shared file the SPA imports at build
-time). This module loads it at import time and re-exports it; edit
-``kana.json``, never this file."""
+"""Static kana tables for /lite/kana — single-sourced from
+``data/processed/ja/kana.json``, which the SPA also imports at build time.
+This module loads it at import time and re-exports it; edit the JSON, never
+this file."""
 
 import json
 from pathlib import Path
 
-# app/lite/kana.py -> repo root locally, /app in the container image
-# (Dockerfile copies kana.json next to app/).
+# app/lite/kana.py -> repo root locally, /app in the container image.
 _ROOT = Path(__file__).resolve().parents[2]
-_DATA = json.loads((_ROOT / "kana.json").read_text(encoding="utf-8"))
+_DATA = json.loads((_ROOT / "data" / "processed" / "ja" / "kana.json").read_text(encoding="utf-8"))
 
 HIRAGANA = _DATA["hiragana"]
 KATAKANA = _DATA["katakana"]

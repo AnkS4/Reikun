@@ -21,15 +21,14 @@ RUN npm ci \
        "@rolldown/binding-linux-x64-musl@$(node -p "require('rolldown/package.json').optionalDependencies['@rolldown/binding-linux-x64-musl'] || require('rolldown/package.json').version")"
 
 # Copy source, plus the shared data the SPA imports at build time.
-# i18n/ and kana.json sit at / so web's relative '../../../i18n/*.json' and
-# '../../../kana.json' imports from both this image and a local repo build
-# resolve the same way (sibling of the web root).
+# i18n/ and data/ sit at / so web's relative '../../../i18n/*.json' and
+# '../../../data/...' imports resolve the same way in this image and in a local
+# repo build (siblings of the web root).
 COPY web/ ./
 COPY LICENSE NOTICE /
 COPY i18n/ /i18n/
-COPY kana.json /kana.json
-# The server-side kanji prerender imports these from the repository root.
-COPY data/processed/ja/kanji_table.json data/processed/ja/strokes.json /data/processed/ja/
+# The server-side kanji prerender and the kana page import these.
+COPY data/processed/ja/kanji_table.json data/processed/ja/strokes.json data/processed/ja/kana.json /data/processed/ja/
 
 # PUBLIC_API_BASE is baked into the static bundle ($app/env/public declares it
 # `static: true`) — pass it as a build arg (docker-compose's web service does)

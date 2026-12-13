@@ -7,11 +7,11 @@
  * empty gojūon slots kept in place so the chart keeps its shape (they render
  * as invisible placeholders to hold the 5-column grid).
  *
- * The data lives in `kana.json` at the repo root — the single source shared
- * with the Lite UI, exactly like the `i18n/*.json` tables. Edit kana.json;
+ * The data lives in `data/processed/ja/kana.json` — the single source shared
+ * with the Lite UI, exactly like the `i18n/*.json` tables. Edit the JSON;
  * both surfaces follow. This module re-exports it typed for TS consumers.
  */
-import KANA_JSON from '../../../kana.json';
+import KANA_JSON from '../../../data/processed/ja/kana.json';
 
 export type KanaRow = Array<{ kana: string; romaji: string } | null>;
 

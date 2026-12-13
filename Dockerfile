@@ -49,6 +49,7 @@ COPY --chown=app:app \
     data/processed/ja/kanji_table.json \
     data/processed/ja/headword_index.marisa \
     data/processed/ja/strokes.json \
+    data/processed/ja/kana.json \
     data/processed/ja/
 # Small offline-derived Spanish word families (etymology links); the vectors
 # live in Qdrant, this is just the static family index served by /es/families.
@@ -56,7 +57,6 @@ COPY --chown=app:app data/processed/es/families.json data/processed/es/verbs.jso
 
 # shared UI strings — app/lite/i18n.py resolves i18n/ two levels above itself
 COPY --chown=app:app i18n/ i18n/
-COPY --chown=app:app kana.json kana.json
 # self-hosted IBM Plex mirror (committed at web/static/fonts, served under
 # /lite/fonts; identical in the image and in a repo checkout)
 COPY --chown=app:app web/static/fonts/ web/static/fonts/

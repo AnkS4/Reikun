@@ -11,7 +11,7 @@ that can drift behind a shared source does it.
 | `app/` | FastAPI backend (API + server-rendered no-JS UI at `app/lite/`) |
 | `web/` | SvelteKit SPA (`adapter-static`, deployed to Cloudflare) |
 | `i18n/` | Shared translation tables (`en`/`es`/`hi`/`ja`/`mr`) — the single source for both variants; lite loads them at runtime, the SPA at build time |
-| `kana.json` | Shared kana charts (single source for both variants) |
+| `data/processed/ja/` | Committed runtime tables: kanji, strokes, headword index, kana charts (`kana.json`, shared by both variants) |
 | `docs/api/openapi.json` | Generated OpenAPI schema (regenerated from `app/`) |
 | `tests/` | pytest (no Qdrant or LLM needed) |
 
@@ -49,7 +49,7 @@ WOFF2 files that match `fonts.css` (an inline step in `.github/workflows/ci.yml`
 ## Rules that keep the repo sane
 
 1. **One shared source for every duplicated thing.** UI strings: `i18n/`.
-   Kana tables: `kana.json`. Icons: generated from `lucide-static` via
+   Kana tables: `data/processed/ja/kana.json`. Icons: generated from `lucide-static` via
    `npm run sync:icons` (SPA) and `scripts/dev/build_lite_icons.py` (lite subset
    font, byte-reproducible). lite's design tokens: generated from
    `web/src/app.css` by `scripts/dev/sync_lite_tokens.py` (CI gates it).
