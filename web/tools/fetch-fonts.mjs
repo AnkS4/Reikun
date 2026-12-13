@@ -6,7 +6,8 @@
 
    Re-run semantics: existing files are skipped (hash = sha256 of the source
    TTF, so a rebuild after an upstream bump only re-subsets what changed).
-   `--check` reports what would be needed without writing anything.
+   `--check` downloads and subsets into a temporary directory and reports
+   what would change, without touching fonts/files/ or fonts.css.
    `--refresh` deletes fonts/files/ and fonts.css first, then writes a clean
    mirror from scratch.
 

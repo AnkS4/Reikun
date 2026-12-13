@@ -14,7 +14,7 @@
  * This is deliberately a smoke test, not a visual-diff harness: captures
  * land in --out (default docs/screenshots/smoke/) for human review.
  *
- * Setup (once per machine):  npm i -D playwright && npx playwright install chromium
+ * Setup (once per machine):  npm i --no-save playwright && npx playwright install chromium
  * Playwright is deliberately NOT in package.json — keep `npm ci` lean for
  * everyone who never runs the visual pass. Without it this script exits 1
  * with the install hint rather than crashing.
@@ -39,7 +39,7 @@ const spaBase = (args['spa-base'] ?? process.env.SPA_BASE_URL ?? 'http://127.0.0
 const liteBase = (args['lite-base'] ?? process.env.LITE_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\/$/, '');
 const outDir = pathMod.resolve(args.out ?? pathMod.join(repoRoot, 'docs/screenshots/smoke'));
 
-// Pages follow the Design.md *Definition of done*: both variants, all themes.
+// Both variants (SPA and Lite) in every theme.
 const spaPages = [
 	['/', 'home'],
 	['/about', 'about'],
