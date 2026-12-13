@@ -21,14 +21,17 @@ import pytest
 def _fresh_process_caches():
     """Clear the per-process caches and rate-limit windows around every test,
     so cached fakes or spent request budgets never leak into the next test."""
+    from app import api
     from app.common import ratelimit
     from app.es import search as es_search
-    from app.ja import retrieval
+    from app.ja import loanwords, retrieval
 
     def reset() -> None:
         retrieval._search_cached.cache_clear()
         es_search._search_cached.cache_clear()
         es_search._facets_cache = None
+        api._ready_cache.clear()
+        loanwords._failure = None
         for limiter in ratelimit.LIMITERS:
             limiter._hits.clear()
 

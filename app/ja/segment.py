@@ -231,7 +231,8 @@ def _counter_reading(num: str, counter: str) -> str:
     head (人, 日, 時…). Regular combinations (25日, 3人, 30歳) stay untabled —
     generating geminated regular readings (いっぽん/ろっぽん…) without a
     phonology engine is how the original 25日→にじゅうごか bug happened."""
-    if not num.isdigit() or num[0] == "0":
+    # isdecimal, not isdigit: "²" and "⑤" are digits that int() rejects.
+    if not num.isdecimal() or int(num[0]) == 0:
         return ""
     n = int(num)
     fixed = _COUNTER_FIXED.get((counter, n))
@@ -443,15 +444,33 @@ def warm_headword_index() -> None:
 
 
 @cache
-def _tokenizer():
-    """Lazy Sudachi tokenizer (~1-2 s load once). Runtime pins sudachidict-small
+def _sudachi_dictionary() -> _SudachiDictionary:
+    """Lazy Sudachi dictionary (~1-2 s load once). Runtime pins sudachidict-small
     (pyproject); core is accepted for environments that install that instead."""
     for name in ("small", "core"):
         try:
-            return _SudachiDictionary(dict=name).tokenizer()
+            return _SudachiDictionary(dict=name)
         except Exception:
             pass
     raise RuntimeError("sudachipy installed but no sudachidict dictionary package found")
+
+
+_tokenizer_local = threading.local()
+
+
+def _tokenizer() -> _SudachiTokenizer:
+    """Per-thread Sudachi tokenizer over the shared dictionary.
+
+    A Sudachi tokenizer is not reentrant: concurrent ``tokenize`` calls on one
+    instance raise ``SudachiError('Tokenizer is already in use')``, which would
+    silently degrade the breakdown to the greedy splitter. Tokenizers are cheap
+    once the dictionary is loaded, so each request thread gets its own.
+    """
+    tok = getattr(_tokenizer_local, "tokenizer", None)
+    if tok is None:
+        tok = _sudachi_dictionary().tokenizer()
+        _tokenizer_local.tokenizer = tok
+    return tok
 
 
 _AUX_POS, _PARTICLE_POS = "助動詞", "助詞"

@@ -4,10 +4,11 @@
 				// The lite_theme cookie is the shared channel with the lite UI and is
 				// authoritative: whichever variant you switched last wins (see
 				// stored() in theme.svelte.ts). lite's single dark maps onto the
-				// oled canvas unless this end already prefers dark/oled.
-				var c = document.cookie.match(/(?:^|;\s*)lite_theme=(light|dark)(?:;|$)/)?.[1];
+				// oled canvas unless this end already prefers dark/oled. A legacy
+				// 'oled' cookie counts as dark, as in readSharedCookie().
+				var c = document.cookie.match(/(?:^|;\s*)lite_theme=(light|dark|oled)(?:;|$)/)?.[1];
 				if (c === 'light') t = 'light';
-				else if (c === 'dark') {
+				else if (c === 'dark' || c === 'oled') {
 					var local;
 					try {
 						local = localStorage.getItem('reikun-theme');

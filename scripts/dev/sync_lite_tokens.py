@@ -20,6 +20,8 @@ import re
 import sys
 from pathlib import Path
 
+from scripts.common.util import write_text_atomic
+
 REPO = Path(__file__).resolve().parents[2]
 APP_CSS = REPO / "web" / "src" / "app.css"
 LITE_CSS = REPO / "app" / "static" / "lite.css"
@@ -137,7 +139,7 @@ def main() -> int:
             return 0
         print("lite.css token block is STALE — run scripts/dev/sync_lite_tokens.py", file=sys.stderr)
         return 1
-    LITE_CSS.write_text(new_css, encoding="utf-8")
+    write_text_atomic(LITE_CSS, new_css)
     print("lite.css token block regenerated from app.css")
     return 0
 

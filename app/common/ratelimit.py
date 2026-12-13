@@ -22,6 +22,7 @@ a caller without the secret gets the XFF path as before.
 
 from __future__ import annotations
 
+import ipaddress
 import math
 import threading
 import time
@@ -110,6 +111,25 @@ def client_ip(request: Request, trusted_hops: int = 0) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def rate_limit_key(ip: str) -> str:
+    """The identity a client is counted under: IPv4 as-is, IPv6 by its /64.
+
+    An IPv6 end site usually gets a whole /64 (or more), so keying on the full
+    address would let one client rotate through 2^64 identities. IPv4-mapped
+    IPv6 (::ffff:1.2.3.4) counts as the IPv4 address. Unparseable values
+    ("unknown", test hosts) are used verbatim.
+    """
+    try:
+        addr = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return ip
+    if isinstance(addr, ipaddress.IPv6Address):
+        if addr.ipv4_mapped is not None:
+            return str(addr.ipv4_mapped)
+        return str(ipaddress.IPv6Network((addr, 64), strict=False))
+    return str(addr)
+
+
 _BUCKETS: dict[str, SlidingWindowLimiter] = {}
 # Every limiter a dependency created, so a test run can reset them all.
 LIMITERS: list[SlidingWindowLimiter] = []
@@ -132,7 +152,7 @@ def rate_limited(per_minute: int, trusted_hops: int = 0, *, bucket: str | None =
     LIMITERS.append(limiter)
 
     async def _check(request: Request) -> None:
-        wait = limiter.hit(client_ip(request, trusted_hops))
+        wait = limiter.hit(rate_limit_key(client_ip(request, trusted_hops)))
         if wait:
             raise HTTPException(
                 429,

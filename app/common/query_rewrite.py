@@ -14,11 +14,14 @@ so natural-language questions retrieve poorly as-is. Two layers:
 """
 
 import json
+import logging
 import re
 from dataclasses import dataclass
 from functools import lru_cache
 
 from app.config import QUERY_REWRITE
+
+log = logging.getLogger(__name__)
 
 # Code points that may appear inside a Japanese word/sentence. Besides kana
 # and CJK ideographs this includes the iteration/ideographic marks (々〆〇,
@@ -91,6 +94,9 @@ class Rewrite:
     # Ranked Japanese headwords for the exact `ja` route. `query` stays the
     # English gloss so API/UI/telemetry keep the learner-facing rewrite.
     japanese: tuple[str, ...] = ()
+    # The LLM layer was attempted and failed; the heuristic result stands in.
+    # Retrieval marks such a response degraded so it is not cached.
+    failed: bool = False
 
     @property
     def changed(self) -> bool:
@@ -250,14 +256,17 @@ def rewrite_query(query: str, mode: str | None = None) -> Rewrite:
     # pivot any heuristic output that is still more than a one-word lookup.
     # For non-heuristic input, 3 words is enough ("a baby dog" -> 子犬).
     threshold = 2 if heuristic is not None else 3
+    failed = False
     if mode == "auto" and len(q.split()) >= threshold:
         try:
             english, japanese = llm_rewrite(original if heuristic is not None else q)
-        except Exception:
-            english, japanese = "", ()
-        if japanese or (english and english != q):
-            return Rewrite(original, english or q, "llm", japanese)
+        except Exception as exc:
+            log.warning("LLM query rewrite failed: %s", type(exc).__name__)
+            failed = True
+        else:
+            if japanese or (english and english != q):
+                return Rewrite(original, english or q, "llm", japanese)
 
     if heuristic is not None:
-        return Rewrite(original, q, "heuristic")
-    return Rewrite(original, q, "none")
+        return Rewrite(original, q, "heuristic", failed=failed)
+    return Rewrite(original, q, "none", failed=failed)

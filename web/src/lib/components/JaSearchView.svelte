@@ -263,7 +263,9 @@
 			}
 		} catch (e) {
 			if (!signal.aborted) {
-				resp = null;
+				// Keep what's on screen: a changed query already cleared resp in the
+				// URL effect, so anything left belongs to this query (e.g. a failed
+				// "Show next") and stays visible under the banner.
 				error = e instanceof Error ? e.message : t('searchFailed');
 			}
 		} finally {

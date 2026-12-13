@@ -65,6 +65,7 @@ from report_meta import report_meta, stamp_line
 import app.ja.retrieval as retrieval
 from app.config import COLLECTION, LLM_MODEL, LLM_PROVIDER, QDRANT_URL, QUERY_REWRITE, proc_dir, qdrant_client
 from app.ja.retrieval import search
+from scripts.common.util import write_text_atomic
 
 EXAMPLES = """\
 examples:
@@ -659,16 +660,15 @@ def ir_suite(args) -> None:
     note = ("Companion to `retrieval_eval.md` (all 360 queries, per-category MRR only)."
             if ja_only else "")
     md = ir_markdown(results, len(gold), args.k, default_config_name(configs), meta, title, note)
-    (RESULTS_DIR / "retrieval_eval.json").write_text(
-        json.dumps({"meta": meta, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    (RESULTS_DIR / "retrieval_eval.md").write_text(md, encoding="utf-8")
+    payload = json.dumps({"meta": meta, "results": results}, indent=2, ensure_ascii=False)
+    write_text_atomic(RESULTS_DIR / "retrieval_eval.json", payload)
+    write_text_atomic(RESULTS_DIR / "retrieval_eval.md", md)
     print(f"\nSaved → {RESULTS_DIR / 'retrieval_eval.md'}")
     if args.publish:
-        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-        (REPORTS_DIR / f"{args.report_name}.json").write_text(
-            json.dumps({"meta": meta, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
-        (REPORTS_DIR / f"{args.report_name}.md").write_text(md, encoding="utf-8")
+        # Atomic: these are the committed reports — an interrupted run must
+        # leave the previous version, not a truncated file.
+        write_text_atomic(REPORTS_DIR / f"{args.report_name}.json", payload)
+        write_text_atomic(REPORTS_DIR / f"{args.report_name}.md", md)
         print(f"Published → {REPORTS_DIR / (args.report_name + '.md')}")
 
 

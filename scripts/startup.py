@@ -72,12 +72,7 @@ def check_state() -> str:
     Qdrant Cloud means ingestion can be skipped entirely. The app only needs
     kanji_table.json at runtime; it is baked into the image from the repo.
     """
-    try:
-        client = qdrant_client()
-        count = client.count(COLLECTION).count if client.collection_exists(COLLECTION) else 0
-    except Exception as exc:
-        log.warning("check-state: Qdrant check failed, treating as needs-ingest (%s)", exc)
-        count = 0
+    count = _collection_count()
     if count:
         # Prefer ingest.meta.json's stamped post-run count — an intentional
         # --common/--limit subset is legitimately smaller than the corpus, so
@@ -94,6 +89,17 @@ def check_state() -> str:
                         "a full --ingest rebuilds it.", f"{count:,}", f"{expected:,}")
         return "ready" if (JA_PROC / "kanji_table.json").exists() else "build"
     return "ingest" if _chunks_current() else "full"
+
+
+def _collection_count(attempts: int = 3, delay_s: float = 5) -> int:
+    """Live point count — 0 only when the collection is missing or genuinely
+    empty. A Qdrant error is retried, then re-raised: reading a transient
+    failure as "empty" would send the pipeline into ingest.run(), which drops
+    and recreates a populated production collection."""
+    def probe() -> int:
+        client = qdrant_client()
+        return client.count(COLLECTION).count if client.collection_exists(COLLECTION) else 0
+    return retry(probe, attempts=attempts, delay_s=delay_s, name="check-state: Qdrant count")
 
 
 def _meta_json(name: str) -> dict | None:
@@ -128,6 +134,25 @@ def _refresh_status(outcome: str, detail: str = "") -> None:
         pass
 
 
+def _scoped_update() -> partial | None:
+    """The refresh's ingest.run(update=True) call, limited to the scope the
+    collection was built with. A full-corpus update on a --common/--limit
+    collection would silently grow it to the whole corpus, so a "subset"
+    stamp re-applies its recorded parameters; a subset stamp from before
+    the parameters were recorded can't be reproduced → None (skip)."""
+    meta = _meta_json("ingest.meta.json") or {}
+    if meta.get("scope") != "subset":
+        return partial(ingest.run, update=True)
+    if "common_only" not in meta and "limit" not in meta:
+        log.info("Refresh update skipped — the collection is a --common/--limit subset whose "
+                 "parameters ingest.meta.json doesn't record; re-run that ingest with --update by hand.")
+        return None
+    log.info("Refresh update limited to the collection's subset scope (common=%s, limit=%s).",
+             meta.get("common_only", False), meta.get("limit"))
+    return partial(ingest.run, update=True, common_only=bool(meta.get("common_only")), limit=meta.get("limit"),
+                   freq_band_max=meta.get("freq_band_max", ingest.FREQ_BAND_MAX))
+
+
 def _refresh_in_place() -> None:
     """Top-up path for a populated collection: rsync refreshes the EDRDG XML
     (delta — near-instant when unchanged), and only an upstream change
@@ -158,7 +183,11 @@ def _refresh_in_place() -> None:
         from scripts.ja import build_chunks  # wordfreq/Sudachi are ingest-group deps
         if not build_chunks.outputs_current():
             build_chunks.main()
-        retry(partial(ingest.run, update=True), attempts=2, delay_s=60, backoff=False, name="ingest-update")
+        update = _scoped_update()
+        if update is None:
+            _refresh_status("skipped", "subset collection without recorded scope parameters")
+            return
+        retry(update, attempts=2, delay_s=60, backoff=False, name="ingest-update")
     except Exception as exc:
         log.warning("Refresh update failed (%s) — serving existing data.", exc)
         _refresh_status("failed", str(exc))
@@ -200,10 +229,17 @@ def ingest_pipeline() -> None:
         # Both downloads retry their own network calls; the build is a
         # deterministic local parse, so retrying it wouldn't help.
         fetch_edrdg.main()
-        fetch_kanjivg.main()
+        try:
+            # Optional here: strokes.json (the runtime artifact) is committed,
+            # so a GitHub API/download failure must not abort the ingest.
+            fetch_kanjivg.main()
+        except Exception as exc:
+            log.warning("KanjiVG fetch failed (%s) — keeping the committed strokes.json.", exc)
         build_chunks.main()
-    # ingest drops and recreates the collection on every run, so it's safe to retry.
-    retry(ingest.run, attempts=2, delay_s=60, backoff=False, name="ingest-qdrant")
+    # ingest drops and recreates the collection on every run, so it's safe to
+    # retry. force=True: check_state() just verified the collection is missing
+    # or empty, which is the only case ingest's non-empty guard protects.
+    retry(partial(ingest.run, force=True), attempts=2, delay_s=60, backoff=False, name="ingest-qdrant")
 
 
 def _env_truthy(value: str | None) -> bool:

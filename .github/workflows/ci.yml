@@ -105,3 +105,16 @@ jobs:
         run: |
           npm run gen:api
           git diff --exit-code src/lib/openapi.d.ts
+
+  # Both images build from a clean checkout (no push) — catches Dockerfile,
+  # .dockerignore and lockfile drift that the source-level jobs can't see.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Shell scripts pass shellcheck
+        run: shellcheck scripts/es/sync_data.sh
+      - name: API image builds
+        run: docker build .
+      - name: Web image builds
+        run: docker build -f web/Dockerfile --build-arg PUBLIC_API_BASE=/api .

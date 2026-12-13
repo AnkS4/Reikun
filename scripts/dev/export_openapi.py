@@ -17,15 +17,14 @@ import json
 from pathlib import Path
 
 from app.api import app
-from scripts.common.util import no_args_cli
+from scripts.common.util import no_args_cli, write_text_atomic
 
 OUT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
 
 
 def main() -> None:
     schema = app.openapi()
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(OUT, json.dumps(schema, ensure_ascii=False, indent=2) + "\n")
     print(f"OpenAPI {schema['info']['version']} → {OUT.relative_to(OUT.parents[2])} "
           f"({len(schema.get('paths', {}))} paths)")
 

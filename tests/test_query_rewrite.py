@@ -123,3 +123,28 @@ def test_is_japanese_detection():
     assert not query_rewrite.is_japanese("how to say 食べる")
     assert not query_rewrite.is_japanese("water")
     assert not query_rewrite.is_japanese("")
+
+
+def test_llm_failure_is_flagged_and_search_is_not_cached(monkeypatch: pytest.MonkeyPatch):
+    """A failed LLM rewrite falls back to the heuristic, but the response must be
+    degraded so `_search_cached` retries instead of pinning the fallback."""
+    from app.ja import retrieval
+
+    calls: list[str] = []
+
+    def failing_chat(system: str, user: str, **kwargs) -> str:
+        calls.append(user)
+        raise TimeoutError("llm down")
+
+    monkeypatch.setattr(grammar_explain, "chat", failing_chat)
+    rw = query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert rw.failed and rw.method == "heuristic" and rw.query == "feeling very tired"
+    assert not query_rewrite.rewrite_query("a word for feeling very tired", "heuristic").failed
+
+    monkeypatch.setattr(retrieval, "embed_query", lambda query, **kwargs: (None, None))
+    monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [])
+    first = retrieval.search("a word for feeling very tired", 5, "auto", rewrite_mode="auto")
+    second = retrieval.search("a word for feeling very tired", 5, "auto", rewrite_mode="auto")
+    assert first.degraded and second.degraded
+    assert "cached" not in second.meta
+    assert len(calls) == 3  # one direct call + one per uncached search

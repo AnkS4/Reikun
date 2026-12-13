@@ -21,10 +21,15 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # scripts/es/ → repo root
 cd "$ROOT"
-RAW="$ROOT/data/raw/es"
-mkdir -p "$RAW"
+usage() { echo "usage: bash scripts/es/sync_data.sh [--upload]" >&2; }
 UPLOAD=false
-[[ "${1:-}" == "--upload" ]] && UPLOAD=true
+for arg in "$@"; do
+  case "$arg" in
+    --upload) UPLOAD=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "unknown argument: $arg" >&2; usage; exit 2 ;;
+  esac
+done
 
 TATOEBA="https://downloads.tatoeba.org/exports"
 FILES=(
@@ -46,10 +51,9 @@ echo "Rebuilding Spanish chunks, families and browse indexes…"
 uv run python -m scripts.es.build_chunks
 
 if $UPLOAD; then
-  set -a
-  # shellcheck disable=SC1091
-  source "$ROOT/.env"
-  set +a
+  # .env is not sourced (it would run as shell code): both Python steps read
+  # it through app.config's dotenv loader — push_snapshot takes the cloud
+  # QDRANT_URL/QDRANT_API_KEY from there, and the local refresh overrides them.
   echo "Refreshing local es_words payloads (vectors reused where inputs match)…"
   QDRANT_URL=http://localhost:6333 QDRANT_COLLECTION=es_words \
     uv run python -m scripts.common.ingest --lang es --update --reuse-vectors

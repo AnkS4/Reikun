@@ -14,7 +14,7 @@ const MAX_PENDING_FRAME = 1024 * 1024;
 export async function readExplanation(
 	body: ReadableStream<Uint8Array>,
 	onText: (chunk: string) => void,
-	idleMs = 30_000,
+	idleMs = 75_000,
 	signal?: AbortSignal
 ): Promise<ExplainDone> {
 	const reader = body.getReader();
@@ -43,7 +43,13 @@ export async function readExplanation(
 			let separator: RegExpExecArray | null;
 			while ((separator = /\r?\n\r?\n/.exec(buffer))) {
 				if (separator.index > MAX_PENDING_FRAME) throw new IncompleteExplanation();
-				const frame = buffer.slice(0, separator.index);
+				// Comment lines (`: ping` heartbeats) only keep the stream alive:
+				// the read above already reset the idle timer, so drop them here.
+				const frame = buffer
+					.slice(0, separator.index)
+					.split(/\r?\n/)
+					.filter((line) => !line.startsWith(':'))
+					.join('\n');
 				buffer = buffer.slice(separator.index + separator[0].length);
 				if (!frame.startsWith('data: ')) continue;
 				let payload: Frame | null;

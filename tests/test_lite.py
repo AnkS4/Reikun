@@ -35,12 +35,12 @@ def test_home_is_html_without_javascript() -> None:
 
 
 def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
-    page = client.get("/es/lite", headers={"x-reikun-language-pack": "es"})
+    page = TestClient(app, base_url="http://localhost:8000").get("/es/lite", headers={"x-reikun-language-pack": "es"})
     assert page.status_code == 200
     assert '<html lang="es"' in page.text
     assert 'action="/es/lite/search"' in page.text
     # Navigation follows the request origin, not a hardcoded production host.
-    assert 'href="http://testserver/es"' in page.text
+    assert 'href="http://localhost:8000/es"' in page.text
     assert "The open Spanish dictionary" in page.text
     assert 'class="alpha-glyph"' in page.text and ">Lite</span>" in page.text
     assert ">hablar<" in page.text and ">meander<" in page.text
@@ -54,14 +54,14 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
 
 
 def test_spanish_lite_carries_all_six_chrome_controls() -> None:
-    page = client.get("/es/lite", headers={"x-reikun-language-pack": "es"})
+    page = TestClient(app, base_url="http://localhost:8000").get("/es/lite", headers={"x-reikun-language-pack": "es"})
     controls = page.text.split('class="controls"')[1].split("<main", 1)[0]
     markers = ("edition-switch", "icon-full", "icon-history", "status-dot", "theme-toggle", "lang-menu")
     assert all(marker in controls for marker in markers)
     order = [controls.index(marker) for marker in markers]
     assert order == sorted(order)
     # Sister switch stays inside this variant and wears the Japanese emblem.
-    assert 'href="http://testserver/lite"' in controls
+    assert 'href="http://localhost:8000/lite"' in controls
     assert 'src="/icons/emblem.svg"' in controls
 
 
@@ -1326,3 +1326,69 @@ def test_spanish_lite_warns_about_an_overlong_query() -> None:
 def test_lite_pages_never_answer_malformed_params_with_json(path: str, params: dict) -> None:
     page = client.get(path, params=params, headers={"x-reikun-language-pack": "es"} if path.startswith("/es") else {})
     assert page.status_code != 422 and page.headers["content-type"].startswith("text/html")
+
+
+@pytest.mark.parametrize("host", ["evil.example", "reikun.app.evil.example", "evil.example/x", "a b"])
+def test_untrusted_host_header_falls_back_to_canonical_links(host: str) -> None:
+    """A forged x-reikun-host must not be reflected into publicly cached HTML."""
+    page = client.get("/lite", headers={"x-reikun-host": host})
+    assert page.status_code == 200
+    assert "evil.example" not in page.text
+    assert 'href="https://www.reikun.app/es/lite"' in page.text
+
+
+def test_lite_pages_vary_on_edge_headers() -> None:
+    page = client.get("/lite/about", headers={"x-reikun-host": "www.reikun.app"})
+    vary = {v.strip().lower() for v in page.headers["vary"].split(",")}
+    assert {"cookie", "x-reikun-host", "x-reikun-language-pack"} <= vary
+    # The Worker only sends the pack header on /es/lite; elsewhere it is
+    # caller-supplied and its markup must not land in a shared cache.
+    forged = client.get("/lite/about", headers={"x-reikun-language-pack": "es"})
+    assert not forged.headers["cache-control"].startswith("public")
+
+
+def test_lite_http_errors_render_html_and_keep_headers() -> None:
+    from app.common import ratelimit
+
+    # 415 / 403 from the preference-form guard.
+    r = client.post("/lite/theme", json={"v": "dark"}, follow_redirects=False)
+    assert r.status_code == 415 and r.headers["content-type"].startswith("text/html")
+    assert "Expected a URL-encoded form" in r.text
+    r = client.post(
+        "/lite/theme", data={"v": "dark"}, headers={"sec-fetch-site": "cross-site"}, follow_redirects=False
+    )
+    assert r.status_code == 403 and r.headers["content-type"].startswith("text/html")
+    # 429 from the shared search limiter keeps Retry-After.
+    limiter = ratelimit._BUCKETS["search"]
+    for _ in range(limiter.limit):
+        limiter.hit("testclient")
+    for path in ("/lite/search?q=x", "/es/lite/search?q=x"):
+        r = client.get(path)
+        assert r.status_code == 429
+        assert r.headers["content-type"].startswith("text/html")
+        assert int(r.headers["retry-after"]) >= 1
+    # API paths keep the JSON body.
+    r = client.get("/search", params={"q": "x"})
+    assert r.status_code == 429 and r.json()["detail"].startswith("Too many requests")
+
+
+@pytest.mark.parametrize(
+    ("path", "attr"),
+    [
+        ("/lite/kanji/家", "kanji_card"),
+        ("/lite/kanji/group?by=strokes&value=3", "kanji_group_cards"),
+        ("/lite/kanji/group?by=strokes", "kanji_group_facets"),
+    ],
+)
+@pytest.mark.parametrize("error", [FileNotFoundError("kanji_table.json"), ValueError("Expecting value")])
+def test_lite_kanji_pages_503_when_kanji_table_unavailable(
+    monkeypatch: pytest.MonkeyPatch, path: str, attr: str, error: Exception
+) -> None:
+    def broken(*a: object, **k: object) -> None:
+        raise error
+
+    monkeypatch.setattr(lite, attr, broken)
+    r = client.get(path)
+    assert r.status_code == 503
+    assert r.headers["content-type"].startswith("text/html")
+    assert r.headers["cache-control"] == "no-store"

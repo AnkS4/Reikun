@@ -34,3 +34,28 @@ test('stalled and truncated explanations retain partial text and fail', async ()
 		assert.equal(text, 'partial');
 	}
 });
+
+test('heartbeat comments keep a quiet stream alive and are ignored', async () => {
+	// Each gap (30 ms) is shorter than the idle limit (50 ms) only because a
+	// `: ping` arrives in between; the whole stream takes longer than the limit.
+	const frames = [
+		': ping\n\n',
+		'data: {"text":"a"}\n\n',
+		': ping\n\n',
+		': ping\ndata: {"text":"b"}\n\n',
+		': ping\n\n',
+		'data: {"done":true,"explanation_id":7}\n\n'
+	];
+	const body = new ReadableStream({
+		async start(controller) {
+			for (const frame of frames) {
+				await new Promise((resolve) => setTimeout(resolve, 30));
+				controller.enqueue(encoder.encode(frame));
+			}
+		}
+	});
+	let text = '';
+	const result = await readExplanation(body, (chunk) => { text += chunk; }, 50);
+	assert.equal(result.explanation_id, 7);
+	assert.equal(text, 'ab');
+});

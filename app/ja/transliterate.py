@@ -162,6 +162,9 @@ _LONG_VOWEL_INS = {
 }
 _MAX_LONG_VOWEL_INS = 2
 _MAX_LONG_VOWEL_POSITIONS = 6
+# Runs longer than this skip the headword-trie search: no headword is that long,
+# and the variant fan-out grows combinatorially with the run length.
+_MAX_RESOLVE_RUN = 24
 
 
 _KATA_TO_HIRA = str.maketrans({chr(c): chr(c - 0x60) for c in (*range(0x30A1, 0x30F7), 0x30FD, 0x30FE)})
@@ -328,18 +331,19 @@ def _long_e_variants(kana: str) -> tuple[str, ...]:
     ``sensee``, ``keeken`` and ``eego`` convert literally to せんせえ,
     けえけん and ええご. The dictionary spells those long vowels えい, so
     replacing the second え of each pair with い recovers the headword.
-    Every combination is produced because a word can have more than one
-    long e (meeree → めいれい).
+    Combinations of up to two marks are produced because a word can have
+    more than one long e (meeree → めいれい); marks are capped like the
+    long-vowel positions so a run of ``e`` cannot fan out combinatorially.
     """
     marks = [
         i
         for i, ch in enumerate(kana)
         if ch == "え" and i > 0 and _VOWEL_BY_KANA.get(kana[i - 1]) == "e"
-    ]
+    ][:_MAX_LONG_VOWEL_POSITIONS]
     if not marks:
         return ()
     variants: list[str] = []
-    for n in range(1, min(len(marks), 4) + 1):
+    for n in range(1, min(len(marks), 2) + 1):
         for combo in combinations(marks, n):
             chars = list(kana)
             for i in combo:
@@ -378,7 +382,7 @@ def _resolve_kana(
     (grandmother), while ``ohayo`` still expands to おはよう because that form
     is genuinely more frequent.
     """
-    if lookup is None:
+    if lookup is None or len(bases[0]) > _MAX_RESOLVE_RUN:
         return bases[0]
     base_set = frozenset(bases)
     best_score: tuple[float, bool, bool, bool, int] | None = None

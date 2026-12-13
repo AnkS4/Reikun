@@ -805,5 +805,5 @@ def _retrieve_rewritten(
     )
     resp = SearchResponse(results=tuple(results), rewrite=rw, mode=mode,
                           latency_ms=latency_ms, meta=MappingProxyType(meta),
-                          degraded=degraded or _request_degraded.get())
+                          degraded=degraded or _request_degraded.get() or rw.failed)
     return resp, time.perf_counter()

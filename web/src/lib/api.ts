@@ -383,7 +383,10 @@ export async function explainStream(
 		return response.body;
 	}, 30_000, caller);
 	try {
-		return await readExplanation(body, onText, 30_000, caller);
+		// Idle limit sits well above the server's 30 s per-attempt LLM timeout so
+		// its fallback provider can still answer; `: ping` heartbeats (~10 s)
+		// keep a healthy but quiet stream from tripping it.
+		return await readExplanation(body, onText, 75_000, caller);
 	} catch (e) {
 		caller?.throwIfAborted();
 		if (e instanceof IncompleteExplanation) throw new ApiError(502, t('errorStreamEnded'));

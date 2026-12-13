@@ -282,3 +282,22 @@ def test_search_keeps_case_for_all_caps_katakana(monkeypatch) -> None:
     finally:
         retrieval._search_cached.cache_clear()
     assert seen == ["カタカナ", "かたかな"]
+
+
+def test_transliterate_query_long_e_run_is_bounded() -> None:
+    """A long run of ``e`` (ええ marks) must not fan out combinatorially (CPU DoS)."""
+    import time
+
+    calls = 0
+
+    def lookup(term: str) -> list[dict]:
+        nonlocal calls
+        calls += 1
+        return []
+
+    start = time.monotonic()
+    assert transliterate_query("e" * 150, lookup=lookup) == "え" * 150
+    # Just under the trie-lookup cutoff still exercises the ええ → えい search.
+    transliterate_query("e" * 24, lookup=lookup)
+    assert time.monotonic() - start < 1.0
+    assert calls < 20_000

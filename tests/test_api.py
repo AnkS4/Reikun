@@ -387,3 +387,47 @@ def test_loanwords_page_does_not_mutate_shared_index(monkeypatch) -> None:
     assert "ruby" not in shared and "related" not in shared
     shaped = r.json()["results"][0]
     assert shaped["ruby"] and shaped["related"] is not None
+
+
+def test_ready_probe_is_cached_between_calls(monkeypatch) -> None:
+    """A flood of /ready or /es/ready must not run one Qdrant probe per request."""
+    calls: list[tuple[str, dict]] = []
+
+    class _Counting(_FakeClient):
+        def count(self, name: str, **k: object):
+            calls.append((name, k))
+            return super().count(name, **k)
+
+    monkeypatch.setattr(api, "qdrant_client", lambda: _Counting())
+    for path in ("/ready", "/ready", "/es/ready", "/es/ready"):
+        r = client.get(path)
+        assert r.status_code == 200
+        assert set(r.json()) == {"status", "collection", "entries", "llm"}
+    assert [name for name, _ in calls] == [api.COLLECTION, api.ES_COLLECTION]
+    assert all(k.get("exact") is False for _, k in calls)
+
+
+def test_ready_caches_failures_too(monkeypatch) -> None:
+    calls = 0
+
+    class _Down:
+        def count(self, *a: object, **k: object):
+            nonlocal calls
+            calls += 1
+            raise ConnectionError("down")
+
+    monkeypatch.setattr(api, "qdrant_client", lambda: _Down())
+    assert [client.get("/ready").status_code for _ in range(3)] == [503, 503, 503]
+    assert calls == 1
+
+
+def test_validation_error_with_lone_surrogate_is_a_422_not_a_500() -> None:
+    body = b'{"kind":"search","rating":1,"query":"\\ud800"}'
+    r = client.post("/feedback", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 422
+    detail = r.json()["detail"]
+    assert detail and detail[0]["loc"] == ["body", "query"]
+    # Ordinary 422s keep FastAPI's standard shape.
+    r = client.get("/search", params={"q": "x", "n": "999"})
+    assert r.status_code == 422
+    assert r.json()["detail"][0]["loc"] == ["query", "n"]

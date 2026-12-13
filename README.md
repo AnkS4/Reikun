@@ -123,7 +123,7 @@ For local development without Docker:
    docker compose up -d qdrant
    ```
 
-4. **Ingest data into Qdrant** (~219k entries; `--common` loads a ~37k quick-test subset; cached in `data/`):
+4. **Ingest data into Qdrant** (~219k entries; `--common` loads a ~37k quick-test subset; cached in `data/`; a rebuild refuses to drop a collection that already holds points unless you add `--force`, while `--update` tops one up in place):
    ```bash
    QDRANT_HOST=localhost uv run python -m scripts.common.ingest
    ```

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import { onNavigate } from '$app/navigation';
+	import { beforeNavigate, onNavigate } from '$app/navigation';
 	import { API_BASE, apiReadyShared } from '#lib/api.ts';
 	import { PUBLIC_CF_ANALYTICS_TOKEN } from '$app/env/public';
 	import WakeBanner from '#lib/components/WakeBanner.svelte';
@@ -55,6 +55,23 @@
 	// Wake the API on load and check the new dictionary when switching editions.
 	$effect(() => {
 		if (browser) apiReadyShared(pack).catch(() => {});
+	});
+
+	// /kanji/[char] pages are prerendered with their data inlined, and
+	// tools/prune-kanji-data.mjs deletes the __data.json sidecars the client
+	// router would fetch, so every navigation into one must load the document.
+	// Links already opt out (data-sveltekit-reload / location.assign); this
+	// covers Back/Forward and anything that slips through. On popstate the
+	// browser has already moved to the target URL and cancel() would undo the
+	// traversal with history.go(), so reload in place instead.
+	beforeNavigate(({ to, type, cancel }) => {
+		if (type === 'leave' || to?.route.id !== '/kanji/[char]') return;
+		if (type === 'popstate') {
+			location.reload();
+			return;
+		}
+		cancel();
+		location.assign(to.url.href);
 	});
 
 	// Cross-fade between routes (/ <-> /about) where the browser supports view

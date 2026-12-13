@@ -142,10 +142,13 @@ export function shapeEs(r: ApiResult): EsResult {
 	// for retrieval. Keep them out of the English display.
 	const nativeOnly = meanings.length === definitionsEs.length
 		&& meanings.every((meaning, i) => meaning === definitionsEs[i]);
+	// Rendered as a link: keep https only (the API and data only emit https
+	// Commons pages), never javascript: or other schemes.
+	const audioSource = r.audio_source_url ?? '';
 	return {
 		reading: r.reading,
 		ipa: r.ipa ?? null,
-		audioSourceUrl: r.audio_source_url ?? null,
+		audioSourceUrl: /^https:\/\//i.test(audioSource) ? audioSource : null,
 		meanings: nativeOnly ? [] : meanings,
 		definitionsEs,
 		pos: [...new Set((r.senses ?? []).flatMap((sense) => sense.pos ?? []))],

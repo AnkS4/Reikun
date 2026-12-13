@@ -257,3 +257,16 @@ def test_es_etymology_facets_are_cached(monkeypatch):
     monkeypatch.setattr(es_pack, "_facets_cache", None)
     assert es_pack.es_etymology_facets() == es_pack.es_etymology_facets()
     assert calls == ["origin_languages"]
+
+
+def test_es_search_case_only_difference_is_not_a_rewrite(monkeypatch):
+    from app.common.query_rewrite import Rewrite
+    from app.es.search import SearchResponse
+
+    def fake_search(q, n):
+        return SearchResponse(results=(), rewrite=Rewrite(q, q.lower(), "none"), mode="auto", latency_ms=1, meta={})
+
+    monkeypatch.setattr(api, "search_es", fake_search)
+    body = client.get("/es/search", params={"q": "Casa", "log": "false"}).json()
+    assert body["rewrite"]["query"] == "casa"
+    assert body["rewrite"]["changed"] is False

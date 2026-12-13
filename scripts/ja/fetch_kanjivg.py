@@ -76,9 +76,15 @@ def latest_release() -> Release:
     ordered newest-first; drafts and prereleases are skipped explicitly rather
     than relying on the /latest shortcut."""
     log.info("Fetching KanjiVG releases from GitHub…")
-    resp = httpx.get(RELEASES_API, headers=github_headers(), params={"per_page": 20}, timeout=30)
-    resp.raise_for_status()
-    for rel in resp.json():
+
+    def fetch() -> list[dict]:
+        resp = httpx.get(RELEASES_API, headers=github_headers(), params={"per_page": 20}, timeout=30)
+        resp.raise_for_status()
+        return resp.json()
+
+    releases = retry(fetch, name="KanjiVG release list", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY,
+                     retry_on=httpx.HTTPError)
+    for rel in releases:
         if rel["draft"] or rel["prerelease"]:
             log.info("  Skipping %s (draft=%s, prerelease=%s)",
                      rel["tag_name"], rel["draft"], rel["prerelease"])

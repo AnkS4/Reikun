@@ -42,15 +42,18 @@ small and dependency-free as the promise it makes.
 
 import hashlib
 import html
+import ipaddress
 import json
 import logging
+import re
 import threading
 import time
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
+from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from typing import Any, cast
-from urllib.parse import parse_qsl, quote, unquote, urlencode
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
@@ -126,6 +129,31 @@ def _with_etag(request: Request, response: Response) -> Response:
     return response
 
 
+_EDGE_VARY = ("X-Reikun-Host", "X-Reikun-Language-Pack")
+
+
+def _vary_on_edge_headers(request: Request, response: Response) -> Response:
+    """Declare the Worker headers that shape lite markup.
+
+    `x-reikun-host` picks the origin of switch links and
+    `x-reikun-language-pack` the Spanish chrome, so caches must key on them.
+    Some shared caches ignore Vary, and the Worker only sets the pack header on
+    /es/lite paths; a pack header on any other path came from the caller, so
+    that copy stays private.
+    """
+    if response.headers.get("content-type", "").startswith("text/html"):
+        vary = [v.strip() for v in response.headers.get("vary", "").split(",") if v.strip()]
+        known = {v.lower() for v in vary}
+        vary += [h for h in _EDGE_VARY if h.lower() not in known]
+        response.headers["Vary"] = ", ".join(vary)
+        path = request.url.path
+        cache = response.headers.get("cache-control", "")
+        es_path = path == "/es/lite" or path.startswith("/es/lite/")
+        if request.headers.get("x-reikun-language-pack") and not es_path and cache.startswith("public,"):
+            response.headers["Cache-Control"] = cache.replace("public,", "private,", 1)
+    return response
+
+
 class _LiteRoute(APIRoute):
     """Route class for the lite router: adds the ETag/304 step to its HTML."""
 
@@ -133,7 +161,7 @@ class _LiteRoute(APIRoute):
         handler = super().get_route_handler()
 
         async def route(request: Request) -> Response:
-            return _with_etag(request, await handler(request))
+            return _with_etag(request, _vary_on_edge_headers(request, await handler(request)))
 
         return route
 
@@ -576,6 +604,33 @@ def _controls_lang(request: Request) -> str:
     return _read_lang(request)
 
 
+_HOST_RE = re.compile(r"^(?:\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?$")
+_WEB_BASE_HOST = (urlsplit(WEB_BASE_URL).hostname or "").lower() if WEB_BASE_URL else ""
+
+
+def _allowed_host(host: str) -> bool:
+    """Whether a client-stated host may appear in generated links.
+
+    Accepts reikun.app and its subdomains, the WEB_BASE_URL host, and
+    loopback/private-network addresses (local and LAN development), each with
+    an optional port. Anything else comes from a header a direct caller can
+    forge, so it must not reach publicly cached HTML.
+    """
+    lowered = host.lower()
+    if not _HOST_RE.match(lowered):
+        return False
+    name = urlsplit(f"//{lowered}").hostname or ""
+    if name in {"reikun.app", "localhost"} or name.endswith(".reikun.app"):
+        return True
+    if _WEB_BASE_HOST and name == _WEB_BASE_HOST:
+        return True
+    try:
+        addr = ipaddress.ip_address(name)
+    except ValueError:
+        return False
+    return addr.is_loopback or addr.is_private or addr.is_unspecified
+
+
 def _public_origin(request: Request) -> str:
     """The origin the visitor is actually using, for navigation links.
 
@@ -583,10 +638,13 @@ def _public_origin(request: Request) -> str:
     Run validates the `Host` header it receives. Local development has no such
     header, so fall back to `Host`. Never derive this from `request.base_url`:
     behind the Worker that is the Cloud Run host, not the public site.
+    Lite pages are publicly cacheable, so a host outside `_allowed_host` is
+    ignored (callers fall back to the canonical base) rather than reflected
+    into shared copies of the markup.
     """
     forwarded = request.headers.get("x-reikun-host", "")
     host = (forwarded or request.headers.get("host", "")).split(",", 1)[0].strip()
-    if not host:
+    if not host or not _allowed_host(host):
         return ""
     lowered = host.lower()
     local = lowered == "localhost" or lowered.startswith(
@@ -999,6 +1057,26 @@ def lite_search(
     return _finish(200, body, _t(lang, "lite_resultsTitle", query=query))
 
 
+def is_lite_path(path: str) -> bool:
+    """Paths served by the lite routers (both editions)."""
+    return any(path == base or path.startswith(base + "/") for base in ("/lite", "/es/lite"))
+
+
+def http_error_page(request: Request, status_code: int, detail: str, headers: Mapping[str, str] | None) -> HTMLResponse:
+    """HTML for an HTTPException raised on a lite path (rate limit, rejected
+    preference form, unknown route): lite visitors never see a JSON body.
+    The exception's headers (Retry-After) are kept."""
+    lang = _controls_lang(request)
+    try:
+        title = HTTPStatus(status_code).phrase
+    except ValueError:
+        title = "Error"
+    response = _error_page(title, detail or title, status_code, _read_theme(request), _controls(request), lang)
+    if headers:
+        response.headers.update(headers)
+    return response
+
+
 async def _preference_fields(request: Request) -> dict[str, str]:
     """Only accept native URL-encoded POST bodies, bounded by the app body limit."""
     if request.headers.get("sec-fetch-site") == "cross-site":
@@ -1297,7 +1375,12 @@ def _results_html(request: Request, query: str, resp: SearchResponse, lang: str)
 
     char = query if is_kanji(query) else ""
     if char:
-        card = kanji_card(char, strokes=True)
+        try:
+            card = kanji_card(char, strokes=True)
+        except _KANJI_TABLE_ERRORS:
+            # The word results still render; only the pinned card is lost.
+            logger.exception("kanji metadata table unavailable")
+            card = None
         if card:
             # The pinned card for a single-kanji query: no action row — the
             # search header above already has Search / Random kanji / Furigana.
@@ -1712,6 +1795,24 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
 
 # ── Kanji ────────────────────────────────────────────────────────────────────
 
+# What a missing or corrupt committed kanji table raises (the API's
+# _kanji_unavailable catches the same set and answers 503).
+_KANJI_TABLE_ERRORS = (FileNotFoundError, ValueError, KeyError, IndexError)
+
+
+def _kanji_unavailable_page(request: Request, exc: Exception) -> HTMLResponse:
+    logger.error("kanji metadata table unavailable", exc_info=exc)
+    lang = _read_lang(request)
+    return _error_page(
+        _t(lang, "lite_lookupUnavailable"),
+        _t(lang, "lite_statusUnavailable"),
+        503,
+        _read_theme(request),
+        _controls(request),
+        lang,
+    )
+
+
 @router.get("/lite/kanji/random")
 def lite_kanji_random(request: Request) -> RedirectResponse:
     """Redirect to a random kanji card. Lite has no JLPT-level picker, so the
@@ -1795,12 +1896,16 @@ def _kg_pick_page(request: Request, by: str, lang: str, theme: str) -> Response:
         canonical = "/lite/kanji/group"
     else:
         name_key = _KG_BROWSE[by][1]
+        try:
+            facets = kanji_group_facets()[by]
+        except _KANJI_TABLE_ERRORS as exc:
+            return _kanji_unavailable_page(request, exc)
         items = "".join(
             f'<li class="kg-card"><a href="{_href("/lite/kanji/group", by=by, value=v["value"])}">'
             f'<span class="kv-value">{esc(_kg_value_label(by, v["value"], lang))}</span>'
             f'<span class="kg-meta">{esc(_fmt_count(int(v["count"]), lang))} '
             f'{esc(_t(lang, "kanjiSuffix"))}</span></a></li>'
-            for v in kanji_group_facets()[by]
+            for v in facets
         )
         disp = _t(lang, name_key)
         suffix = _t(lang, "kanjiSuffix")
@@ -1838,7 +1943,10 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
     size = min(max(_int(n, 60), 1), 100)
     start = max(_int(offset, 0), 0)
     value_label = _kg_value_label(by, _int_value, lang)
-    cards = kanji_group_cards(by, str(_int_value), size, start)
+    try:
+        cards = kanji_group_cards(by, str(_int_value), size, start)
+    except _KANJI_TABLE_ERRORS as exc:
+        return _kanji_unavailable_page(request, exc)
     if cards is None or cards["total"] == 0:
         return _error_page(
             _t(lang, "lite_noKanjiInGroup"),
@@ -1993,7 +2101,10 @@ def lite_kanji(request: Request, char: str,
         return _error_page(
             _t(lang, "lite_notKanji"), _t(lang, "lite_notKanjiMsg"), 400, theme, _controls(request), lang
         )
-    card = kanji_card(char, strokes=True)
+    try:
+        card = kanji_card(char, strokes=True)
+    except _KANJI_TABLE_ERRORS as exc:
+        return _kanji_unavailable_page(request, exc)
     if not card:
         return _error_page(
             _t(lang, "lite_kanjiNotFound"),

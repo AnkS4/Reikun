@@ -23,8 +23,12 @@ htmlcov/
 # Host-specific compose overrides (see docker-compose.override.yml.example)
 docker-compose.override.yml
 
-# Data (downloaded/generated at runtime)
-data/raw/
+# Data (downloaded/generated at runtime). The .gitkeep placeholders make a
+# fresh clone ship data/raw/ and data/monitoring/ user-owned: otherwise
+# docker compose creates the bind-mount sources root-owned and the non-root
+# container can't write them.
+data/raw/*
+!data/raw/.gitkeep
 # processed/<lang>/chunks.json is generated locally by the build_chunks scripts (58 MB, only
 # needed by the ingest step). kanji_table.json is committed — the app needs it
 # at runtime and it is small enough (~4 MB) to ship in the Docker image.
@@ -40,7 +44,8 @@ data/processed/es/*
 !data/processed/es/families.json
 !data/processed/es/verbs.json
 !data/processed/es/idioms.json
-data/monitoring/
+data/monitoring/*
+!data/monitoring/.gitkeep
 data/snapshots/
 
 # Local model weights (cached at runtime)

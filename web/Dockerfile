@@ -15,10 +15,12 @@ COPY web/package*.json ./
 
 # Install dependencies. npm's optional-deps resolution can drop the
 # platform-specific rolldown native binding on musl (npm/cli#4828), so install
-# it explicitly at the version rolldown declares.
+# it explicitly at the version rolldown declares — for the build host's
+# architecture (x64 or arm64), or npm refuses it with EBADPLATFORM.
 RUN npm ci \
+    && binding="@rolldown/binding-linux-$(node -p process.arch)-musl" \
     && npm install --no-save \
-       "@rolldown/binding-linux-x64-musl@$(node -p "require('rolldown/package.json').optionalDependencies['@rolldown/binding-linux-x64-musl'] || require('rolldown/package.json').version")"
+       "${binding}@$(node -p "require('rolldown/package.json').optionalDependencies['${binding}'] || require('rolldown/package.json').version")"
 
 # Copy source, plus the shared data the SPA imports at build time.
 # i18n/ and data/ sit at / so web's relative '../../../i18n/*.json' and

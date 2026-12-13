@@ -193,3 +193,26 @@ def test_wrong_proxy_token_falls_back_to_xff(monkeypatch: pytest.MonkeyPatch) ->
     # Wrong token: unsigned path — identity reads XFF rightmost (8.8.8.8), a separate bucket.
     bad = {**good, "X-Reikun-Proxy": "wrong", "X-Forwarded-For": "8.8.8.8"}
     assert c.get("/x", headers=bad).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("ip", "key"),
+    [
+        ("203.0.113.7", "203.0.113.7"),
+        ("2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"),
+        ("::ffff:203.0.113.7", "203.0.113.7"),
+        ("unknown", "unknown"),
+    ],
+)
+def test_rate_limit_key_groups_ipv6_by_slash_64(ip: str, key: str) -> None:
+    from app.common.ratelimit import rate_limit_key
+
+    assert rate_limit_key(ip) == key
+
+
+def test_ipv6_clients_in_one_slash_64_share_a_bucket() -> None:
+    c = _app(1)
+    assert c.get("/x", headers={"X-Forwarded-For": "2001:db8:1:2::1"}).status_code == 200
+    assert c.get("/x", headers={"X-Forwarded-For": "2001:db8:1:2::beef"}).status_code == 429
+    assert c.get("/x", headers={"X-Forwarded-For": "2001:db8:1:3::1"}).status_code == 200

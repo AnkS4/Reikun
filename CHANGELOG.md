@@ -43,6 +43,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Use the same Japanglish title on the Japanese browse tile and listing in all five interface languages, and clarify in the localized descriptions that these are English-style words coined in Japan.
 - Correct the Japanglish page metadata, describe Frequent Kanji as a newspaper-frequency ranking, and localize the Lite browse pagination labels.
 
+- **Performance:** a long run of `e` in a romaji search (`eeee…`) no longer takes seconds to minutes of server CPU; long-vowel variants are capped.
+- Concurrent Japanese searches no longer share one Sudachi tokenizer, which made some of them fall back to a wrong word split that was then cached.
+- Lite pages only build links from known hosts and vary on the edge headers that change their markup, so a forged host header can't end up in a cached page.
+- `/ready` caches its probe for 10 seconds and uses an approximate count, and a loanwords index rebuild only holds a Qdrant slot while it reads, so neither can block searches.
+- A request body with an unpaired surrogate gets a 422 instead of a 500. Lite rate-limit, preference-form and not-found errors show a Lite page instead of JSON, and a missing kanji table shows a 503 page.
+- Spanish search no longer reports a rewrite when only the case changed. A failed LLM query rewrite marks the search degraded so it isn't cached. Superscript digits no longer break the Japanese sentence split. IPv6 clients are rate-limited per /64.
+- The grammar stream sends a heartbeat while it waits for a model, and the SPA waits 75 s instead of 30 s, so a fallback model's answer reaches the reader. The Cloudflare Worker's 60 s timeout now covers only the connection, not the streamed body.
+- Back or Forward onto a kanji page reloads it instead of showing a 404. A failed "Show next" keeps the results on screen, a failed random kanji on the kanji page shows an error, the legacy `oled` theme cookie no longer flashes, and Spanish audio source links must be `https://`.
+- Startup no longer treats a Qdrant error while counting points as an empty collection (which rebuilt the collection). `ingest` refuses to rebuild a populated collection without `--force`, a subset collection stays a subset on refresh, a GitHub outage no longer stops the full pipeline, and a slow snapshot upload is polled instead of being sent again.
+- A fresh clone starts under `docker compose up` on Linux (the data folders exist, and an unwritable one is logged instead of crashing). The web image builds on arm64, CI builds both images, `sync_data.sh` rejects unknown options and no longer runs `.env` as a script, and generated committed files are written atomically.
 ## [1.5.0] - 2026-12-02
 
 ### Added

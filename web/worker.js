@@ -221,21 +221,29 @@ async function proxy(request, target, env) {
 		headers.set("x-reikun-client", client);
 		if (env.PROXY_TOKEN) headers.set("x-reikun-proxy", env.PROXY_TOKEN);
 	}
+	// The timeout bounds the wait for response headers only: a signal left on
+	// the fetch would also abort the body, cutting off long SSE streams
+	// (/api/explain/stream) mid-answer.
+	const controller = new AbortController();
+	let timer;
 	try {
 		// Buffer only the small JSON payloads the API accepts, including when
 		// the incoming request has no Content-Length.
 		const body = request.body ? await readProxyBody(request) : undefined;
 		if (body === null) return proxyError("Request body too large", 413);
+		timer = setTimeout(() => controller.abort(new Error("upstream timeout")), 60_000);
 		return await fetch(target, {
 			method: request.method,
 			headers,
 			body,
 			redirect: "manual",
-			signal: AbortSignal.timeout(60_000),
+			signal: controller.signal,
 		});
 	} catch (e) {
 		console.error(`proxy: ${new URL(target).pathname} unreachable: ${e?.message ?? e}`);
 		return proxyError("The dictionary API is unreachable right now.", 502);
+	} finally {
+		clearTimeout(timer);
 	}
 }
 

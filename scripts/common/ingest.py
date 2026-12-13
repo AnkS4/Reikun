@@ -14,6 +14,7 @@ Writes:  the Qdrant collection named by QDRANT_COLLECTION (.env) —
 
 Usage:
     python -m scripts.common.ingest                  # all ~219k JMdict entries (~1 hr)
+    python -m scripts.common.ingest --force          # same, dropping a collection that still holds points
     python -m scripts.common.ingest --update         # top-up: upsert new/edited ids, delete vanished
     python -m scripts.common.ingest --update --reuse-vectors   # payload-only refresh — minutes, no re-embed
     python -m scripts.common.ingest --seed-from URL  # fresh build here from another instance's vectors
@@ -58,7 +59,7 @@ from app.config import (
     SPARSE_VECTOR,
     proc_dir,
 )
-from scripts.common.util import write_json_atomic
+from scripts.common.util import read_json, write_json_atomic
 
 log = logging.getLogger(__name__)
 
@@ -392,6 +393,26 @@ def reuse_vectors_upload(client, todo: list[dict], fresh_sigs: dict[int, str], s
     _upsert_pipelined(client, batches(), len(todo))
 
 
+class RefusedRebuild(RuntimeError):
+    """A rebuild would have dropped a populated collection without `force`."""
+
+
+def scope_fields(common_only: bool, limit: int | None, freq_band_max: int, previous: dict | None) -> dict:
+    """The scope half of ingest.meta.json — what the collection now covers.
+
+    A full-corpus run (rebuild or update) leaves the whole corpus in place →
+    "full". A subset run records its parameters, so startup's refresh can
+    re-apply the same --common/--limit instead of growing the collection to
+    the full corpus. A subset *update* on an existing collection doesn't
+    shrink or reshape it, so it keeps the previous scope stamp unchanged.
+    `previous` is the prior meta for an in-place update, None otherwise."""
+    if not (common_only or limit):
+        return {"scope": "full"}
+    if previous is not None and "scope" in previous:
+        return {k: previous[k] for k in ("scope", "common_only", "limit", "freq_band_max") if k in previous}
+    return {"scope": "subset", "common_only": common_only, "limit": limit, "freq_band_max": freq_band_max}
+
+
 def run(
     common_only: bool = False,
     limit: int | None = None,
@@ -401,6 +422,7 @@ def run(
     seed_from: str | None = None,
     lang: str = "ja",
     keep_snapshots: bool = False,
+    force: bool = False,
 ) -> None:
     """Programmatic entry point (used by scripts/startup.py); `main()` is the CLI wrapper.
 
@@ -423,7 +445,12 @@ def run(
     snapshot-push flow: seed a local Docker build this way, snapshot it,
     upload, and recover on the Cloud cluster — the cloud then never runs its
     own (hours-long) index build. Same drift checks apply, so anything
-    unverified is embedded locally before the snapshot is taken."""
+    unverified is embedded locally before the snapshot is taken.
+
+    `force` allows a rebuild (any non-update run) to drop a collection that
+    still holds points — without it such a run refuses before touching
+    anything. scripts/startup.py passes it after verifying the collection is
+    missing or empty."""
     # Guard against the most dangerous operator error: --lang es with the
     # default Japanese collection would delete 219k JMdict points as "stale".
     if lang == "es" and "es" not in COLLECTION.lower():
@@ -453,6 +480,13 @@ def run(
         source_key = os.environ.get("SOURCE_QDRANT_API_KEY") or os.environ.get("QDRANT_SOURCE_API_KEY")
         source_client = QdrantClient(url=seed_from, api_key=source_key or None, timeout=QDRANT_TIMEOUT)
         log.info("  Seed source: %s — vectors transplanted, not recomputed.", seed_from)
+
+    if not update and not force and client.collection_exists(COLLECTION) \
+            and (existing := client.count(COLLECTION).count):
+        raise RefusedRebuild(
+            f"Collection '{COLLECTION}' already holds {existing:,} points, and a run without --update drops it. "
+            "Pass --force to rebuild it, or --update to top it up in place."
+        )
 
     stale: list[int] = []
     fresh_sigs: dict[int, str] = {}
@@ -534,11 +568,13 @@ def run(
     # Stamp what a healthy collection looks like — check_state() compares the
     # live point count against this rather than chunks.meta.json's full-corpus
     # entries, so an intentional --common/--limit subset isn't "partial" forever.
+    meta_path = proc_dir(lang) / "ingest.meta.json"
+    previous = read_json(meta_path) if update and not recreated else None
     try:
-        write_json_atomic(proc_dir(lang) / "ingest.meta.json", {
+        write_json_atomic(meta_path, {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "points": count,
-            "scope": "update" if update else ("subset" if common_only or limit else "full"),
+            **scope_fields(common_only, limit, freq_band_max, previous if isinstance(previous, dict) else None),
         })
     except OSError:
         pass
@@ -606,10 +642,17 @@ def main() -> None:
              "SOURCE_QDRANT_API_KEY. Snapshot-push flow: seed a local Docker build, snapshot, "
              "upload, recover on the Cloud cluster.",
     )
+    parser.add_argument(
+        "--force", action="store_true",
+        help="allow a rebuild (no --update) to drop a collection that still holds points",
+    )
     args = parser.parse_args()
-    run(args.common, args.limit, args.freq_band, update=args.update,
-        reuse_vectors=args.reuse_vectors, seed_from=args.seed_from,
-        lang=args.lang, keep_snapshots=args.keep_snapshots)
+    try:
+        run(args.common, args.limit, args.freq_band, update=args.update,
+            reuse_vectors=args.reuse_vectors, seed_from=args.seed_from,
+            lang=args.lang, keep_snapshots=args.keep_snapshots, force=args.force)
+    except RefusedRebuild as exc:
+        raise SystemExit(str(exc)) from None
 
 
 if __name__ == "__main__":

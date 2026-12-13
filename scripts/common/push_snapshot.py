@@ -21,10 +21,12 @@ import logging
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import httpx
 from qdrant_client import QdrantClient
+from qdrant_client.models import CollectionStatus
 
 from app.config import COLLECTION, QDRANT_API_KEY, QDRANT_URL
 from scripts.common.util import retry
@@ -41,6 +43,13 @@ SOURCE_API_KEY = os.getenv("SOURCE_QDRANT_API_KEY") or None
 # on a connection that stalls without closing; a progressing 1-2 GB transfer
 # never trips a per-op timeout.
 _TIMEOUT = httpx.Timeout(connect=30, read=600, write=600, pool=None)
+# The upload waits for server-side recovery (wait=true), so its read side is
+# unbounded; connect/write keep their stall ceilings.
+_UPLOAD_TIMEOUT = httpx.Timeout(connect=30, read=None, write=600, pool=None)
+# Errors before the snapshot reached the target are safe to re-POST; a
+# ReadTimeout (body sent, recovery running) is not — see upload_snapshot.
+_RETRYABLE_UPLOAD = (httpx.ConnectError, httpx.ConnectTimeout, httpx.WriteError, httpx.WriteTimeout,
+                     httpx.RemoteProtocolError, httpx.HTTPStatusError, RuntimeError)
 MAX_ATTEMPTS = 3
 RETRY_DELAY = 5  # seconds, multiplied by attempt number
 
@@ -98,11 +107,17 @@ def download_snapshot(url: str, api_key: str | None, collection: str, name: str,
 def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) -> None:
     """POST the snapshot to the target's snapshots/upload endpoint — replaces
     the collection's data wholesale (and creates it if missing), so a retry
-    after a partial upload is the recovery path, not a hazard."""
+    after a failed upload is the recovery path, not a hazard.
+
+    With wait=true the response only arrives once the target has recovered
+    the collection, which can outlast any read timeout — so the read side is
+    unbounded for this one request. A ReadTimeout anyway (a proxy cutting the
+    idle connection) means the upload landed and recovery is still running
+    server-side: re-POSTing then would restart it, so it is not retried, and
+    main()'s point-count check decides the outcome instead."""
     size = path.stat().st_size
     log.info("  Uploading %.0f MB snapshot → %s (this replaces the collection) …",
              size / 2**20, url)
-
     def attempt() -> None:
         with path.open("rb") as f:
             resp = httpx.post(
@@ -110,15 +125,37 @@ def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) 
                 params={"wait": "true"},
                 headers=_auth(api_key),
                 files={"snapshot": (path.name, f)},
-                timeout=_TIMEOUT,
+                timeout=_UPLOAD_TIMEOUT,
             )
         resp.raise_for_status()
         if resp.json().get("status") != "ok":
             raise RuntimeError(f"snapshot upload rejected: {resp.text[:300]}")
-
-    retry(attempt, name="  snapshot upload", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY)
-
-
+    try:
+        retry(attempt, name="  snapshot upload", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY,
+              retry_on=_RETRYABLE_UPLOAD)
+    except httpx.ReadTimeout:
+        log.warning("  Upload response timed out — recovery may still be running on the target; "
+                    "waiting for the collection instead of re-uploading.")
+def wait_for_target(client: QdrantClient, collection: str, expected: int,
+                    *, timeout_s: float = 1800, poll_s: float = 15) -> int:
+    """Poll the target until it reports `expected` points with a green status
+    (or the timeout passes); returns the last point count seen. Used after
+    every upload, so a response lost to a timeout still gets verified."""
+    deadline = time.monotonic() + timeout_s
+    count = -1
+    while True:
+        try:
+            if client.collection_exists(collection):
+                count = client.count(collection).count
+                status = client.get_collection(collection).status
+                if count == expected and status == CollectionStatus.GREEN:
+                    return count
+                log.info("  Target: %s / %s points, status=%s", f"{count:,}", f"{expected:,}", status)
+        except Exception as exc:  # the target may be busy recovering
+            log.info("  Target not answering yet (%s)", exc)
+        if time.monotonic() >= deadline:
+            return count
+        time.sleep(poll_s)
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -164,7 +201,7 @@ def main() -> None:
         if not args.keep_snapshot:
             source.delete_snapshot(args.collection, snap.name, wait=True)
 
-    dst_count = target.count(args.collection).count
+    dst_count = wait_for_target(target, args.collection, src_count)
     status = target.get_collection(args.collection).status
     log.info("Done — target now holds %s points (source: %s), status=%s",
              f"{dst_count:,}", f"{src_count:,}", status)

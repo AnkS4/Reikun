@@ -14,7 +14,7 @@ generated=<YYYY-MM-DD HH:MM UTC> · version=<app version> · commit=<git sha>[+d
 | **Retrieval grid** | `retrieval_eval.md` · `retrieval_eval.json` | Hit@k / MRR / NDCG / MAP per retrieval mode (vector, BM25, hybrid, auto) over all 360 queries | `uv run python eval/eval.py --ir --subsets all --publish` (add `--no-llm` to skip the LLM config) |
 | **JA subsets** | `retrieval_eval_ja.md` · `retrieval_eval_ja.json` | the same grid over the 180 Japanese exact-lookup queries | `uv run python eval/eval.py --ir --subsets ja-only --publish --report-name retrieval_eval_ja` |
 | **LLM judge** | `llm_eval.md` · `llm_eval.json` | level-aware vs generic grammar prompts, judged by the configured LLM provider | `uv run python eval/eval.py --llm` |
-| **Embedding models** | `embed_model_bench.json` | dense-model throughput and vector-only retrieval accuracy | `uv run python eval/embed_model_bench.py` (JSON only — no markdown twin) |
+| **Embedding models** | `embed_model_bench.json` | dense-model throughput and vector-only retrieval accuracy | `uv run python eval/embed_model_bench.py --out eval/reports/embed_model_bench.json` (JSON only — no markdown twin; the default `--out` is the uncommitted `eval/results/`) |
 | **Descriptive model sweep** | `descriptive_models.md` · `descriptive_models.json` | Hit@1/2/5 across the 60 descriptive queries for every shipped provider/model pair (current Japanese pivot) | per provider/model: `uv run python eval/eval.py --subsets en_descriptive` |
 
 One script drives the two retrieval reports: the JA view is the same IR suite over a slice of the same gold set, so `--subsets ja-only` + `--publish` produces it from the same code path. `uv run python eval/eval.py --subsets list` prints the category catalog.

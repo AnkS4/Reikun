@@ -21,6 +21,7 @@
 	let qInput = $state('');
 	let searchInput = $state<HTMLInputElement>();
 	let randomBusy = $state(false);
+	let error = $state('');
 	let level = $state<Level>('N5');
 
 	function setLevel(l: Level) {
@@ -39,10 +40,11 @@
 	async function randomKanji() {
 		if (randomBusy) return;
 		randomBusy = true;
+		error = '';
 		try {
 			await openRandomKanji(level, () => !destroyed);
-		} catch {
-			// ignore
+		} catch (e) {
+			error = e instanceof Error ? e.message : t('randomFailed');
 		} finally {
 			randomBusy = false;
 		}
@@ -121,6 +123,9 @@
 		<Segmented options={LEVELS} value={level} onchange={setLevel} label={t('jlptLevel')} />
 	</Popover>
 </form>
+{#if error}
+	<div class="error-banner" role="alert"><Icon name="warning" size={20} /> {error}</div>
+{/if}
 <div class="kanji-detail-wrap">
 	{#if !char || !isKanji(char)}
 		<p class="notice"><Icon name="info" size={20} /> {char ? t('notAKanji', { char }) : t('noKanjiGiven')}</p>

@@ -23,6 +23,8 @@ docker compose build web app && docker compose up -d web app
 
 SPA at http://127.0.0.1:5173, API/lite at http://127.0.0.1:8000.
 
+Only source checkouts with an editable install (`uv sync`, which the Docker image also uses) are supported: a built wheel can't import `app`, because the data it loads at runtime (`data/processed/`, `i18n/`, the self-hosted fonts) lives outside the package.
+
 ## Checks (CI runs exactly these — keep them green)
 
 ```bash

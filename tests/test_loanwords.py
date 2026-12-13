@@ -88,3 +88,79 @@ def test_loanwords_page_slices(monkeypatch) -> None:
     assert page["total"] == 3
     assert [d["id"] for d in page["results"]] == [1, 2]
     assert lw.loanwords_page("zzz") is None
+
+
+def test_failed_build_is_negative_cached(monkeypatch) -> None:
+    """Waiters must not each redo a failed scroll: the error is remembered."""
+    calls = 0
+
+    def boom() -> dict:
+        nonlocal calls
+        calls += 1
+        raise ConnectionError("qdrant down")
+
+    monkeypatch.setattr(lw, "_index", None)
+    monkeypatch.setattr(lw, "_failure", None)
+    monkeypatch.setattr(lw, "_build", boom)
+    for _ in range(3):
+        try:
+            lw.loanword_facets()
+        except ConnectionError:
+            pass
+        else:
+            raise AssertionError("expected the build failure to surface")
+    assert calls == 1
+    # After the negative-cache window the build is retried.
+    monkeypatch.setattr(lw, "_failure", (lw.time.monotonic() - lw._FAILURE_TTL - 1, ConnectionError("old")))
+    monkeypatch.setattr(lw, "_build", lambda: {"por": [{"id": 1, "reading": "パン"}]})
+    assert lw.loanword_facets() == [{"lang": "por", "name": lw.lang_name("por"), "count": 1}]
+
+
+def test_stale_index_is_served_during_and_after_a_failed_rebuild(monkeypatch) -> None:
+    import threading
+
+    stale = {"por": [{"id": 1, "reading": "パン"}]}
+    monkeypatch.setattr(lw, "_index", stale)
+    monkeypatch.setattr(lw, "_loaded_at", lw.time.monotonic() - lw._TTL - 1)
+    monkeypatch.setattr(lw, "_failure", None)
+    started, release = threading.Event(), threading.Event()
+    calls = 0
+
+    def slow_failing_build() -> dict:
+        nonlocal calls
+        calls += 1
+        started.set()
+        release.wait(5)
+        raise ConnectionError("qdrant down")
+
+    monkeypatch.setattr(lw, "_build", slow_failing_build)
+    rebuild = threading.Thread(target=lw._loanwords)
+    rebuild.start()
+    assert started.wait(5)
+    # A rebuild is running: other requests get the stale index immediately.
+    assert lw._loanwords() is stale
+    release.set()
+    rebuild.join(5)
+    # The failed rebuild keeps the stale index and is not retried right away.
+    assert lw._loanwords() is stale
+    assert calls == 1
+
+
+def test_build_takes_a_qdrant_slot_only_for_the_scroll(monkeypatch) -> None:
+    """Public entry points no longer hold a slot while waiting on the lock."""
+    entered: list[str] = []
+
+    class _Slot:
+        def __enter__(self) -> None:
+            entered.append("slot")
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+    monkeypatch.setattr(lw, "qdrant_slot", lambda: _Slot())
+    monkeypatch.setattr(lw, "qdrant_client", lambda: _FakeClient([[]]))
+    monkeypatch.setattr(lw, "_index", None)
+    monkeypatch.setattr(lw, "_failure", None)
+    lw.loanword_facets()
+    lw.loanwords_page("por")
+    assert entered == ["slot"]

@@ -5,6 +5,7 @@ All values can be overridden through environment variables (or a `.env` file
 at the project root). Defaults match docker-compose.yml.
 """
 
+import logging
 import os
 import threading
 import tomllib
@@ -85,10 +86,16 @@ def _read_version() -> str:
 
 APP_VERSION = _read_version()
 
-# Ensure directories we write to actually exist (first-run safety).
+# Ensure directories we write to actually exist (first-run safety). Best
+# effort: serving reads none of them at import, and a bind mount Docker
+# created root-owned (./data/raw on a fresh Linux clone) must not crash-loop
+# the non-root container — the writer that needs a directory fails there.
 for _dir in (RAW_DIR, PROC_DIR, raw_dir("ja"), proc_dir("ja"), KANJIVG_DIR,
              MODELS_DIR, MONITORING_DB.parent):
-    _dir.mkdir(parents=True, exist_ok=True)
+    try:
+        _dir.mkdir(parents=True, exist_ok=True)
+    except OSError as _exc:
+        logging.getLogger(__name__).warning("Can't create %s (%s) — continuing without it", _dir, _exc)
 
 # Schema stamp for data/processed/<lang>/chunks.json — build_chunks writes it into
 # chunks.meta.json and startup's check_state() refuses to ingest files that
@@ -112,7 +119,8 @@ QDRANT_CLOUD_INFERENCE = _env("QDRANT_CLOUD_INFERENCE", "false").lower() == "tru
 
 # ── Models ───────────────────────────────────────────────────────────────────
 # all-MiniLM-L6-v2 beat bge-small-en-v1.5 and snowflake-arctic-embed-xs on the
-# gold set (eval/embed_model_bench.py → eval/reports/embed_model_bench.json):
+# gold set (eval/embed_model_bench.py writes eval/results/; the recorded run is
+# the curated copy eval/reports/embed_model_bench.json):
 # both alternatives are English-only tuned and score ~0 on Japanese-typed
 # queries, while this corpus mixes English glosses with Japanese kanji/kana.
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")

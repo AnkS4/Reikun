@@ -215,3 +215,36 @@ def test_counter_alias(query: str, alias: str | None) -> None:
     from app.ja.segment import _counter_alias
 
     assert _counter_alias(query) == alias
+
+
+@pytest.mark.parametrize("query", ["²日", "⑤人"])
+def test_non_decimal_digit_counter_does_not_fall_back(query: str) -> None:
+    """``"²".isdigit()`` is true but ``int("²")`` raises; the counter chip must
+    still come from the Sudachi parse, not the approximate greedy fallback."""
+    segments = segment_japanese(query)
+    assert segments
+    assert not any(s.get("approx") for s in segments)
+
+
+def test_counter_reading_accepts_fullwidth_digits() -> None:
+    from app.ja.segment import _counter_reading
+
+    assert _counter_reading("\uff12", "日") == _counter_reading("2", "日") == "ふつか"
+    assert _counter_reading("²", "日") == ""
+
+
+def test_tokenizer_is_safe_under_concurrency() -> None:
+    """One shared Sudachi tokenizer raises 'Tokenizer is already in use' under
+    concurrent calls, silently degrading parses; results must match serial."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app.ja.segment import morph_hint
+
+    sentences = ["事情があって休んだ", "日本語を勉強しています", "昨日は雨が降りました", "美味しいです"]
+    expected = {s: (segment_japanese(s), morph_hint(s)) for s in sentences}
+    assert all(hint for _, hint in expected.values())
+    work = sentences * 25
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda s: (s, segment_japanese(s), morph_hint(s)), work))
+    for s, segs, hint in results:
+        assert (segs, hint) == expected[s]

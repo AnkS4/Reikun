@@ -15,15 +15,20 @@ A JavaScript-free, server-rendered UI is mounted at /lite (see app/lite/).
 Docs: /docs (Swagger) · /redoc · /openapi.json.
 """
 
+import contextvars
 import json
 import logging
+import queue
+import threading
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import asynccontextmanager, closing, contextmanager
-from typing import Annotated, Literal, cast, get_args
+from typing import Annotated, Any, Literal, cast, get_args
 
 from anyio import CancelScope
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -32,6 +37,7 @@ from pydantic import BaseModel, Field
 from qdrant_client.http.exceptions import UnexpectedResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.common.ratelimit import rate_limited
@@ -76,6 +82,8 @@ from app.ja.render import (
 )
 from app.ja.retrieval import MAX_QUERY_CHARS, MODES, search
 from app.ja.segment import is_headword, morph_hint, warm_headword_index
+from app.lite import http_error_page as lite_http_error_page
+from app.lite import is_lite_path
 from app.lite import router as lite_router
 from app.lite.es import router as es_lite_router
 
@@ -286,6 +294,24 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(request: Request, exc: RequestValidationError) -> Response:
+    """FastAPI's 422 body, serialised ASCII-safe: the errors echo the input, and
+    a lone surrogate (JSON "\\ud800") cannot be encoded as UTF-8, which turned
+    the 422 into a 500. Escaping keeps the standard `detail` shape."""
+    body = json.dumps({"detail": jsonable_encoder(exc.errors())}, ensure_ascii=True, separators=(",", ":"))
+    return Response(body, status_code=422, media_type="application/json")
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(request: Request, exc: StarletteHTTPException) -> Response:
+    """Lite pages answer errors (429 rate limit, 403/415 preference forms, 404)
+    with the lite HTML error page; every other path keeps FastAPI's JSON."""
+    if is_lite_path(request.url.path):
+        return lite_http_error_page(request, exc.status_code, str(exc.detail), exc.headers)
+    return await http_exception_handler(request, exc)
+
 
 # JavaScript-free, server-rendered UI (/lite, /lite/search, /lite/kanji…).
 app.include_router(lite_router)
@@ -727,6 +753,54 @@ def health(response: Response) -> dict:
     return {"status": "ok", "version": APP_VERSION}
 
 
+_READY_TTL_S = 10.0
+_ready_locks = {"ja": threading.Lock(), "es": threading.Lock()}
+_ready_cache: dict[str, tuple[float, int | Exception]] = {}
+
+
+def _cached_readiness(pack: str, probe: Callable[[], int]) -> int:
+    """Run a readiness probe at most once per `_READY_TTL_S` per pack.
+
+    /ready and /es/ready are unauthenticated and each probe holds a Qdrant
+    slot, so a flood of them would starve searches. The entry count or the
+    failure is shared for a few seconds (callers queue on one probe instead of
+    each taking a slot). A full Qdrant queue is not cached: it says nothing
+    about readiness and clears on its own.
+    """
+    with _ready_locks[pack]:
+        hit = _ready_cache.get(pack)
+        if hit is None or hit[0] <= time.monotonic():
+            try:
+                result: int | Exception = probe()
+            except QdrantBusy:
+                raise
+            except Exception as exc:
+                result = exc
+            hit = (time.monotonic() + _READY_TTL_S, result)
+            _ready_cache[pack] = hit
+    result = hit[1]
+    if isinstance(result, Exception):
+        raise result.with_traceback(None)
+    return result
+
+
+def _probe_ja_collection() -> int:
+    """Entry count of the Japanese collection (approximate), after one read."""
+    with qdrant_slot():  # readiness counts against the same budget as searches
+        client = qdrant_client()
+        count = client.count(COLLECTION, exact=False).count
+        if count:
+            # Exercise the read path, not just the counter — a collection
+            # can exist but be too unhealthy to serve points.
+            client.scroll(COLLECTION, limit=1, with_payload=False, with_vectors=False)
+    return count
+
+
+def _probe_es_collection() -> int:
+    with qdrant_slot():
+        return qdrant_client().count(ES_COLLECTION, exact=False).count
+
+
 @app.get(
     "/ready",
     tags=["meta"],
@@ -751,13 +825,7 @@ def ready(response: Response) -> dict:
     except (FileNotFoundError, ValueError, KeyError, IndexError) as exc:
         raise _kanji_unavailable(exc) from exc
     try:  # one round-trip: a missing collection is a 404 from count, not a second request
-        with qdrant_slot():  # readiness counts against the same budget as searches
-            client = qdrant_client()
-            count = client.count(COLLECTION).count
-            if count:
-                # Exercise the read path, not just the counter — a collection
-                # can exist but be too unhealthy to serve points.
-                client.scroll(COLLECTION, limit=1, with_payload=False, with_vectors=False)
+        count = _cached_readiness("ja", _probe_ja_collection)
     except UnexpectedResponse as exc:
         if exc.status_code != 404:
             raise HTTPException(503, f"Qdrant error: {exc.status_code}") from exc
@@ -898,7 +966,9 @@ def es_search_endpoint(
             "original": resp.rewrite.original,
             "query": resp.rewrite.query,
             "method": resp.rewrite.method,
-            "changed": resp.rewrite.query != resp.rewrite.original,
+            # method, not string equality: case/spacing normalisation (Casa →
+            # casa) is not a rewrite, the same rule as the Japanese route.
+            "changed": resp.rewrite.changed,
         },
         "mode": resp.mode,
         "latency_ms": resp.latency_ms,
@@ -913,8 +983,7 @@ def es_ready(response: Response) -> dict:
     503 when the collection is missing/empty (or the cluster is down)."""
     response.headers["Cache-Control"] = "no-store"
     with _backend_errors("es_words unavailable", "Spanish dictionary unavailable", status=503):
-        with qdrant_slot():
-            count = qdrant_client().count(ES_COLLECTION).count
+        count = _cached_readiness("es", _probe_es_collection)
     if not count:
         raise HTTPException(503, "Spanish dictionary unavailable")
     return {"status": "ready", "collection": ES_COLLECTION, "entries": count, "llm": LLM_MODEL}
@@ -1223,6 +1292,53 @@ def explain_endpoint(req: ExplainRequest) -> dict:
     }
 
 
+# An SSE comment frame (ignored by EventSource and by the SPA's `data: `
+# parser) sent while no text arrives: waiting for the first token, a retry
+# backoff or the switch to the fallback model would otherwise leave the
+# connection silent long enough for client and proxy idle timers to fire.
+_SSE_PING = ": ping\n\n"
+_SSE_HEARTBEAT_S = 10.0
+
+
+def _with_heartbeat(make_chunks: Callable[[], Generator[str]], interval: float) -> Generator[str | None]:
+    """Yield `make_chunks()`'s items, produced on a worker thread, and None
+    whenever `interval` seconds pass without one. The worker's exception is
+    re-raised here. Closing this generator (client gone) tells the worker to
+    stop and close the upstream generator after its current chunk."""
+    items: queue.SimpleQueue[tuple[str, Any]] = queue.SimpleQueue()
+    stop = threading.Event()
+
+    def produce() -> None:
+        try:
+            with closing(make_chunks()) as chunks:
+                for chunk in chunks:
+                    if stop.is_set():
+                        return
+                    items.put(("chunk", chunk))
+        except Exception as exc:
+            items.put(("error", exc))
+        finally:
+            items.put(("end", None))
+
+    worker = threading.Thread(target=contextvars.copy_context().run, args=(produce,), daemon=True)
+    worker.start()
+    try:
+        while True:
+            try:
+                kind, value = items.get(timeout=interval)
+            except queue.Empty:
+                yield None
+                continue
+            if kind == "chunk":
+                yield value
+            elif kind == "error":
+                raise value
+            else:
+                return
+    finally:
+        stop.set()
+
+
 class _ExplanationResponse(StreamingResponse):
     def __init__(self, events: Generator[str]) -> None:
         self._events = events
@@ -1258,8 +1374,14 @@ def explain_stream_endpoint(req: ExplainRequest) -> StreamingResponse:
     def events():
         ok = False
         try:
-            with closing(explain_grammar_stream(sentence, english, req.level, hint=hint, run=run)) as chunks:
+            stream = _with_heartbeat(
+                lambda: explain_grammar_stream(sentence, english, req.level, hint=hint, run=run), _SSE_HEARTBEAT_S
+            )
+            with closing(stream) as chunks:
                 for chunk in chunks:
+                    if chunk is None:
+                        yield _SSE_PING
+                        continue
                     yield f"data: {json.dumps({'text': chunk}, ensure_ascii=False)}\n\n"
             ok = True
         except Exception:
