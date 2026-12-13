@@ -109,6 +109,7 @@ def _reset_infl_probe(monkeypatch) -> None:
     on teardown so tests can't latch state for each other."""
     monkeypatch.setattr(retrieval, "_infl_indexed_cache", None)
     monkeypatch.setattr(retrieval, "_infl_probed_at", 0.0)
+    monkeypatch.setattr(retrieval, "_infl_probe_failed", False)
 
 
 def test_infl_indexed_checked_once_per_process(monkeypatch):
@@ -287,6 +288,7 @@ def test_failed_inflection_probe_marks_the_response_degraded(monkeypatch: pytest
     monkeypatch.setattr(retrieval, "qdrant_client", lambda: Down())
     monkeypatch.setattr(retrieval, "_infl_indexed_cache", None)
     monkeypatch.setattr(retrieval, "_infl_probed_at", 0.0)
+    monkeypatch.setattr(retrieval, "_infl_probe_failed", False)
     monkeypatch.setattr(retrieval, "embed_query", lambda *a, **k: (None, None))
     monkeypatch.setattr(retrieval, "_auto_search", auto)
     monkeypatch.setattr(retrieval, "rewrite_query", lambda q, mode: Rewrite(q, q, "none"))

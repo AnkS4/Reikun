@@ -111,6 +111,8 @@ def client_ip(request: Request, trusted_hops: int = 0) -> str:
 
 
 _BUCKETS: dict[str, SlidingWindowLimiter] = {}
+# Every limiter a dependency created, so a test run can reset them all.
+LIMITERS: list[SlidingWindowLimiter] = []
 
 
 def rate_limited(per_minute: int, trusted_hops: int = 0, *, bucket: str | None = None) -> Callable[..., object]:
@@ -127,6 +129,7 @@ def rate_limited(per_minute: int, trusted_hops: int = 0, *, bucket: str | None =
 
     limiter = SlidingWindowLimiter(per_minute) if bucket is None else _BUCKETS.setdefault(
         bucket, SlidingWindowLimiter(per_minute))
+    LIMITERS.append(limiter)
 
     async def _check(request: Request) -> None:
         wait = limiter.hit(client_ip(request, trusted_hops))

@@ -1,4 +1,5 @@
-"""--reuse-vectors reads exactly the changed ids and re-embeds only what drifted."""
+"""scripts.common.ingest: the language guard, --reuse-vectors (reads exactly
+the changed ids, re-embeds only what drifted) and partial-build cleanup."""
 
 from types import SimpleNamespace
 
@@ -74,3 +75,29 @@ def test_failed_seed_build_drops_the_partial_collection(monkeypatch):
     with pytest.raises(ConnectionError):
         ingest.run(seed_from="http://source.invalid")
     assert not local.collection_exists(COLLECTION)
+
+
+# ── Language guard: a pack must never ingest into the other pack's collection ──
+
+def _no_side_effects(monkeypatch: pytest.MonkeyPatch) -> None:
+    """If the guard ever regressed, fail loudly instead of loading chunks or
+    connecting to a real collection."""
+    def refuse(*_a, **_k):
+        raise AssertionError("ingest ran past the language guard")
+
+    monkeypatch.setattr(ingest, "load_chunks", refuse)
+    monkeypatch.setattr(ingest, "QdrantClient", refuse)
+
+
+def test_es_chunks_refuse_the_japanese_collection(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_side_effects(monkeypatch)
+    monkeypatch.setattr(ingest, "COLLECTION", "jmdict_chunks")
+    with pytest.raises(ValueError, match="QDRANT_COLLECTION=es_words"):
+        ingest.run(lang="es")
+
+
+def test_ja_chunks_refuse_the_spanish_collection(monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_side_effects(monkeypatch)
+    monkeypatch.setattr(ingest, "COLLECTION", "es_words")
+    with pytest.raises(ValueError, match="QDRANT_COLLECTION=jmdict_chunks"):
+        ingest.run(lang="ja")
