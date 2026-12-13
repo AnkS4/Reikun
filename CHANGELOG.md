@@ -16,8 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With romaji enabled, the search hint reads “Search for Japanese text using Romaji or Japanese characters, or tap an example below.” in all five interface languages, and Japanese SPA searches show a short reminder that romaji input is on.
 - Japanese search in the SPA and Lite can find katakana headwords from hiragana input, such as `こんぴゅーたー` → コンピューター and `こおひい` → コーヒー. Exact hiragana matches still take precedence.
 - Update the Python dependencies for FastAPI, OpenAI, httpx2, and ty.
+- **Data and tooling scripts are organized by area**: `scripts/` now holds the `startup.py` entrypoint plus `common/` (ingest, snapshot push, shared helpers), `ja/`, `es/` and `dev/`, and every script runs as a module, for example `python -m scripts.ja.build_chunks`. Scripts without options accept `--help` instead of starting a download or build. The SQLite telemetry sink moved to `app/feedback_log.py`.
+- The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- `--ingest` startups looked for their state files in the wrong folder, so every run rebuilt the Japanese chunks and the in-place JMdict refresh never ran. The KANJIDIC2 generation date is now read, so an unchanged upstream skips the rebuild.
+- Spanish word families were built before the chunks and from an older extract; they now come from the same extract and run.
+- The brand asset build failed on the social-preview images after the monospace font was removed; the images now use Plex Sans.
+- Chunk files and sidecars are written atomically, so an interrupted build can no longer leave a truncated `chunks.json`.
 - **Iteration-mark words keep their sentence breakdown and furigana**: `々` (and the other ideographic iteration marks) now belongs to the Japanese run, so a sentence such as 我々は祖父の名前を息子に名付けた reaches Sudachi as one sentence instead of being split into `我` + `々は…` as a bogus Japanese/Latin mix. Every chip (我々, 祖父, 名前, 息子, 名付けた) gets its reading and gloss again.
 - Keep the romaji toggle visible on kanji detail pages reached from the Japanese SPA’s random button.
 - Use the same Japanglish title on the Japanese browse tile and listing in all five interface languages, and clarify in the localized descriptions that these are English-style words coined in Japan.
