@@ -16,6 +16,7 @@ es counterpart.
 
 import os
 import re
+import threading
 import time
 from functools import lru_cache
 from types import MappingProxyType
@@ -91,7 +92,7 @@ def _looks_spanish(query: str) -> bool:
     return es > 0 and es > en
 
 
-def _es_query(query: str, num_results: int, vectors=None) -> list[dict]:
+def _es_query(query: str, num_results: int) -> list[dict]:
     """Route by input language, then fuse with weighted RRF:
 
     - **Spanish input**: the dense model is English-tuned and pure noise on
@@ -108,7 +109,7 @@ def _es_query(query: str, num_results: int, vectors=None) -> list[dict]:
       homographs.
     """
     spanish = _looks_spanish(query)
-    vectors = vectors or embed_query(query, dense=not spanish)
+    vectors = embed_query(query, dense=not spanish)
     pool = _pool(num_results)
     client = qdrant_client()
     dense, sparse = vectors
@@ -181,8 +182,29 @@ def _es_hit_to_dict(hit, score: float | None = None) -> dict:
     return result
 
 
-@qdrant_limited
+# Facet counts only change when es_words is re-ingested; one exact facet
+# over the whole collection per Lite page view is wasted work. The API route
+# additionally caches for 300 s at the edge (Cache-Control).
+_FACETS_TTL_S = 600.0
+_facets_cache: tuple[float, list[dict]] | None = None
+_facets_lock = threading.Lock()
+
+
 def es_etymology_facets() -> list[dict]:
+    """Source-language chips, cached in-process for _FACETS_TTL_S (a cache
+    hit takes no Qdrant slot). Callers only read the list."""
+    global _facets_cache
+    with _facets_lock:
+        if _facets_cache is not None and time.monotonic() - _facets_cache[0] < _FACETS_TTL_S:
+            return _facets_cache[1]
+    facets = _query_etymology_facets()
+    with _facets_lock:
+        _facets_cache = (time.monotonic(), facets)
+    return facets
+
+
+@qdrant_limited
+def _query_etymology_facets() -> list[dict]:
     """Use the indexed keyword array to count tagged entries in Qdrant."""
     hits = qdrant_client().facet(ES_COLLECTION, _ORIGIN_FIELD, limit=512, exact=True).hits
     facets = [

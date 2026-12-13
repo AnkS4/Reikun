@@ -130,6 +130,7 @@ def test_es_etymology_filters_and_counts_use_es_collection(monkeypatch):
             return SimpleNamespace(points=[_hit("aceite")])
 
     monkeypatch.setattr(es_pack, "qdrant_client", _Client)
+    monkeypatch.setattr(es_pack, "_facets_cache", None)
     facets = client.get("/es/etymology")
     assert facets.status_code == 200
     assert facets.json()["sources"] == [{"lang": "árabe", "name": "Árabe", "count": 21}]
@@ -242,3 +243,17 @@ def test_es_ready_200_when_populated(monkeypatch):
     r = client.get("/es/ready")
     assert r.status_code == 200
     assert r.json() == {"status": "ready", "collection": "es_words", "entries": 147762, "llm": api.LLM_MODEL}
+
+
+def test_es_etymology_facets_are_cached(monkeypatch):
+    calls = []
+
+    class _Client:
+        def facet(self, collection, field, *, limit, exact):
+            calls.append(field)
+            return SimpleNamespace(hits=[SimpleNamespace(value="latín", count=3)])
+
+    monkeypatch.setattr(es_pack, "qdrant_client", _Client)
+    monkeypatch.setattr(es_pack, "_facets_cache", None)
+    assert es_pack.es_etymology_facets() == es_pack.es_etymology_facets()
+    assert calls == ["origin_languages"]
