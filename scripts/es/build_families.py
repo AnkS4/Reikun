@@ -6,9 +6,9 @@ by the ancestor they link to yields real word families — e.g. `matador`,
 `matarropa` and `matabuey` under *matar* — which is a different relationship
 from the existing Etymology section's flat source-language facets.
 
-This reads the existing self-run extract (the same one build_chunks_es.py
+This reads the existing self-run extract (the same one scripts/es/build_chunks.py
 reads, so families and chunks always come from one source); it never re-runs
-the Wiktionary extraction. build_chunks_es.py calls this module in-process
+the Wiktionary extraction. scripts/es/build_chunks.py calls this module in-process
 after building the chunks, so a normal refresh needs no separate run.
 Both the ancestor and each member must be an entry we actually ship in
 `es_words`, so every family link has a dictionary page behind it. Grammatical
@@ -16,8 +16,8 @@ labels ("átono", "pronombre reflexivo"), affixes ("-mente"), function words
 and language names make huge, meaningless buckets — they are filtered out.
 
 Usage:
-    uv run python scripts/build_es_families.py
-    uv run python scripts/build_es_families.py --limit 200 --out /tmp/families.json
+    uv run python -m scripts.es.build_families
+    uv run python -m scripts.es.build_families --limit 200 --out /tmp/families.json
 """
 
 from __future__ import annotations
@@ -27,22 +27,19 @@ import json
 import logging
 import mmap
 import re
-import sys
 from collections import defaultdict
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
 from app.config import DATA_DIR, proc_dir
-from scripts._util import iter_jsonl, write_json_atomic
+from scripts.common.util import iter_jsonl, write_json_atomic
 
-log = logging.getLogger("build_es_families")
-SOURCE = DATA_DIR / "work" / "es" / "es-selfrun.jsonl"  # = build_chunks_es.SELF_RUN_PATH
+log = logging.getLogger(__name__)
+SOURCE = DATA_DIR / "work" / "es" / "es-selfrun.jsonl"  # = scripts.es.build_chunks.SELF_RUN_PATH
 CHUNKS = proc_dir("es") / "chunks.json"
 OUTPUT = proc_dir("es") / "families.json"
-# Default index shape (also used by build_chunks_es.py's in-process build).
+# Default index shape (also used by scripts/es/build_chunks.py's in-process build).
 LIMIT, MIN_MEMBERS, MAX_MEMBERS = 120, 4, 40
 
 # Words that are grammatical categories, affixes, function words or origin

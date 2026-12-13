@@ -1,5 +1,5 @@
 """Offline tests for the conjugation table (app/conjugation.py) and the
-gloss head-word keys (scripts/build_chunks.py). Generation-only — no Qdrant."""
+gloss head-word keys (scripts/ja/build_chunks.py). Generation-only — no Qdrant."""
 
 from app.conjugation import conjugate, family
 
@@ -258,7 +258,7 @@ def test_rows_never_lie_about_kana() -> None:
 
 
 def test_gloss_head_words() -> None:
-    from scripts.build_chunks import _gloss_head_words
+    from scripts.ja.build_chunks import _gloss_head_words
 
     heads = _gloss_head_words(["apartment building", "apartment block", "to eat", "car"])
     assert heads == {"apartment"}  # phrase head only; verb glosses exempt

@@ -78,7 +78,7 @@
 	--space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
 	--space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem; --space-8: 4rem;
 
-	/* Shared vertical rhythm — synced into Lite by scripts/sync_lite_tokens.py,
+	/* Shared vertical rhythm — synced into Lite by scripts/dev/sync_lite_tokens.py,
 	   so all four variants use the same spacing between major sections and
 	   equally above/below a horizontal rule. */
 	--section-gap: var(--space-4);

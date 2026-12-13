@@ -1,6 +1,6 @@
 """Spanish language pack — hybrid search over the `es_words` collection.
 
-The es_words corpus (scripts/build_chunks_es.py) holds Spanish lemma entries
+The es_words corpus (scripts/es/build_chunks.py) holds Spanish lemma entries
 whose `meanings` are the English glosses (what the dense model embeds — the
 JMdict model: Spanish words explained in English) and whose `definitions_es`
 carry the native definitions. `infl_forms` lists every conjugated surface

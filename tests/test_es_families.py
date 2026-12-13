@@ -8,7 +8,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app.api import app
-from scripts.build_es_families import build
+from scripts.es.build_families import build
 
 
 def _entry(word: str, *ancestors: str) -> dict:
@@ -60,7 +60,7 @@ def test_es_families_endpoint_serves_the_built_index() -> None:
 
 
 def test_frequency_bands_are_five_fixed_cutoffs_then_six() -> None:
-    from scripts.build_chunks_es import assign_freq_bands
+    from scripts.es.build_chunks import assign_freq_bands
 
     chunks = [{"freq_band": 0} for _ in range(11_002)]
     assign_freq_bands(chunks)

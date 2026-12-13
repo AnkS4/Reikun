@@ -2,7 +2,7 @@
 
 import bz2
 
-from scripts.build_tatoeba_es import attach_tatoeba_examples
+from scripts.es.tatoeba import attach_tatoeba_examples
 
 
 def _write(path, rows: list[str]) -> None:

@@ -14,7 +14,7 @@ Regenerate after changing an icon, with the versions CI pins (other versions
 may not rebuild byte-identically, and CI diffs the font):
 
     uv run --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with brotli==1.2.1 \
-        python scripts/build_lite_icons.py
+        python -m scripts.dev.build_lite_icons
 
 Every glyph's comment names its Lucide source as `(lucide:<name>, ISC)`;
 tests/test_lite_icons_sync.py uses that tag to check the paths still match
@@ -32,12 +32,14 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.svgLib.path import parse_path
 
+from scripts.common.util import no_args_cli
+
 UPM = 1000
 SCALE = UPM / 24.0
 # SVG is y-down, font units are y-up: glyph drawing flips vertically around
 # the em square (per-glyph x/y offsets are added on top in glyph_from_svg).
 
-OUT = Path(__file__).resolve().parent.parent / "app" / "static" / "lite-icons.woff2"
+OUT = Path(__file__).resolve().parents[2] / "app" / "static" / "lite-icons.woff2"
 
 # Lucide icon sources (24x24 viewBox, stroke-width 2, round caps/joins).
 # Each tuple element is one original SVG path's `d`, verbatim — relative
@@ -225,4 +227,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()

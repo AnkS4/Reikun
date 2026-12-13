@@ -2,7 +2,7 @@ from fastapi.testclient import TestClient
 
 from app import es_explore
 from app.api import app
-from scripts.build_es_explore import build_idioms, build_verbs
+from scripts.es.build_explore import build_idioms, build_verbs
 
 client = TestClient(app)
 

@@ -18,7 +18,7 @@ Use the [Signal social preview](images/og-image.png) for link sharing.
 From the repository root:
 
 ```sh
-uv run --with fonttools --with brotli python scripts/build_brand_assets.py
+uv run --with fonttools --with brotli python -m scripts.dev.build_brand_assets
 node web/tools/sync-assets.mjs
 ```
 

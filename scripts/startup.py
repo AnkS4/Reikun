@@ -7,21 +7,21 @@ separate job/command (the flags below), not part of every boot.
 Pipeline: wait for Qdrant → decide what work is needed → (download → build →)
 ingest → launch the API. Each data stage wraps an existing script's entry
 point, so every step stays independently runnable for debugging:
-    uv run python scripts/download_edrdg.py      # JMdict NG + KANJIDIC2 XML
-    uv run python scripts/download_kanjivg.py    # KanjiVG stroke-order SVGs
-    uv run python scripts/build_chunks.py
-    uv run python scripts/ingest.py
+    uv run python -m scripts.ja.fetch_edrdg      # JMdict NG + KANJIDIC2 XML
+    uv run python -m scripts.ja.fetch_kanjivg    # KanjiVG stroke-order SVGs
+    uv run python -m scripts.ja.build_chunks
+    uv run python -m scripts.common.ingest
 
 Plain Python, no orchestrator: a four-step linear pipeline doesn't need one,
-and on memory-tight hosts (Render's free tier) a workflow engine's ~150-350
+and on memory-tight hosts a workflow engine's ~150-350
 MB overhead plus a cloud dependency is the difference between fitting and
 timing out.
 
 Usage:
     reikun                                 # console script (container CMD): serve the API
-    python scripts/startup.py              # boot the API (ingestion is opt-in)
-    python scripts/startup.py --ingest     # run the pipeline, then serve (env: INGEST_VIA_DOCKER=1)
-    python scripts/startup.py --ingest-only  # run the pipeline, don't launch the API
+    python -m scripts.startup              # boot the API (ingestion is opt-in)
+    python -m scripts.startup --ingest     # run the pipeline, then serve (env: INGEST_VIA_DOCKER=1)
+    python -m scripts.startup --ingest-only  # run the pipeline, don't launch the API
 """
 
 import argparse
@@ -31,15 +31,13 @@ import sys
 import time
 from datetime import UTC, datetime
 from functools import partial
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qdrant_client import QdrantClient
 
 from app.config import CHUNKS_SCHEMA, COLLECTION, QDRANT_API_KEY, QDRANT_URL, proc_dir, qdrant_client
-from scripts import download_edrdg, download_kanjivg, ingest
-from scripts._util import read_json, retry, write_json_atomic
+from scripts.common import ingest
+from scripts.common.util import read_json, retry, write_json_atomic
+from scripts.ja import fetch_edrdg, fetch_kanjivg
 
 log = logging.getLogger(__name__)
 
@@ -137,13 +135,13 @@ def _refresh_in_place() -> None:
     a host without rsync (or without the ingest dependency group) just logs
     and keeps serving what it already has."""
     try:
-        download_edrdg.check_rsync_available()
+        fetch_edrdg.check_rsync_available()
     except RuntimeError as exc:
         log.info("Refresh skipped — %s", exc)
         _refresh_status("skipped", str(exc))
         return
     try:
-        changed = download_edrdg.main()  # rsync retries each file itself
+        changed = fetch_edrdg.main()  # rsync retries each file itself
     except Exception as exc:
         log.warning("EDRDG refresh failed (%s) — serving existing data.", exc)
         _refresh_status("failed", str(exc))
@@ -153,7 +151,7 @@ def _refresh_in_place() -> None:
         _refresh_status("unchanged")
         return
     try:
-        from scripts import build_chunks  # wordfreq/Sudachi are ingest-group deps
+        from scripts.ja import build_chunks  # wordfreq/Sudachi are ingest-group deps
         if not build_chunks.outputs_current():
             build_chunks.main()
         retry(partial(ingest.run, update=True), attempts=2, delay_s=60, backoff=False, name="ingest-update")
@@ -177,13 +175,13 @@ def ingest_pipeline() -> None:
         # data/raw/ too — re-fetch it first so this path self-heals instead
         # of degrading until the next full ingest.
         try:
-            from scripts import build_chunks
+            from scripts.ja import build_chunks
             missing = [x for x in (build_chunks.JMDICT_XML, build_chunks.KANJIDIC_XML)
                        if not (build_chunks.RAW_DIR / x).exists()]
             if missing:
                 log.info("Raw XML missing (%s) — re-fetching from EDRDG …", ", ".join(missing))
                 try:
-                    download_edrdg.main()
+                    fetch_edrdg.main()
                 except Exception as exc:
                     log.warning("EDRDG re-fetch failed (%s)", exc)
             build_chunks.main()
@@ -193,12 +191,12 @@ def ingest_pipeline() -> None:
     if state == "full":
         # build_chunks needs wordfreq/Sudachi from the ingest dependency
         # group (the Docker image installs it; a bare `uv sync` does not).
-        from scripts import build_chunks
+        from scripts.ja import build_chunks
 
         # Both downloads retry their own network calls; the build is a
         # deterministic local parse, so retrying it wouldn't help.
-        download_edrdg.main()
-        download_kanjivg.main()
+        fetch_edrdg.main()
+        fetch_kanjivg.main()
         build_chunks.main()
     # ingest drops and recreates the collection on every run, so it's safe to retry.
     retry(ingest.run, attempts=2, delay_s=60, backoff=False, name="ingest-qdrant")

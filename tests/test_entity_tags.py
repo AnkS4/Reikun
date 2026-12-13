@@ -1,5 +1,5 @@
 """Unit tests for the JMdict entity-code classification maps in
-scripts/build_chunks.py — POS_TAG_MAP / MISC_TAG_MAP coverage, tag ordering,
+scripts/ja/build_chunks.py — POS_TAG_MAP / MISC_TAG_MAP coverage, tag ordering,
 and the resolved-text → code lookup. The map-shape tests are fully offline;
 the entity-lookup and _entry_to_chunk tests parse the DOCTYPE head of the
 gitignored raw download, so they skip cleanly where it isn't present (CI)."""
@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-from scripts.build_chunks import (
+from scripts.ja.build_chunks import (
     _MISC_ORDER,
     _MISC_TAG_MAP,
     _POS_ORDER,

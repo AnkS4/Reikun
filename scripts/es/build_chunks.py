@@ -2,10 +2,10 @@
 """Build the Spanish language pack's chunks from the wiktextract extraction.
 
 Reads the verified self-run extract (data/work/es/es-selfrun.jsonl — official
-es-Wiktionary Content File Export → scripts/filter_namespaces.py →
+es-Wiktionary Content File Export → scripts/es/filter_dumps.py →
 `wiktwords --edition es`) and writes data/processed/es/chunks.json in the same
-schema as the Japanese chunks (scripts/build_chunks.py), so scripts/ingest.py
-consumes it unchanged:  `QDRANT_COLLECTION=es_words python scripts/ingest.py --lang es`.
+schema as the Japanese chunks (scripts/ja/build_chunks.py), so scripts/common/ingest.py
+consumes it unchanged:  `QDRANT_COLLECTION=es_words python -m scripts.common.ingest --lang es`.
 
 Lemma selection: wiktextract emits one entry per wiki page — including every
 inflected surface (hablo/hablas/habló …) as its own form-of entry. Lemmas are
@@ -16,37 +16,35 @@ form-of points.
 
 The same run also rebuilds the files derived from the extract, from what it
 already holds in memory (no second pass over the 1.2 GB extract):
-families.json (scripts/build_es_families.py), verbs.json and idioms.json
-(scripts/build_es_explore.py).
+families.json (scripts/es/build_families.py), verbs.json and idioms.json
+(scripts/es/build_explore.py).
 
 Usage:
-    uv run python scripts/build_chunks_es.py            # full run
-    uv run python scripts/build_chunks_es.py --limit 5000
+    uv run python -m scripts.es.build_chunks            # full run
+    uv run python -m scripts.es.build_chunks --limit 5000
 """
 
 import argparse
 import hashlib
 import logging
 import re
-import sys
 import time
 from collections import defaultdict
 from pathlib import Path
 
 from wordfreq import zipf_frequency
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import CHUNKS_SCHEMA, DATA_DIR, RAW_DIR, proc_dir, raw_dir
 from app.query_rewrite import gloss_keys
-from scripts import build_es_families
-from scripts._util import iter_jsonl, write_json_atomic
-from scripts.build_tatoeba_es import attach_tatoeba_examples
+from scripts.common.util import iter_jsonl, write_json_atomic
+from scripts.es import build_families
+from scripts.es.tatoeba import attach_tatoeba_examples
 
 log = logging.getLogger(__name__)
 
 SELF_RUN_PATH = DATA_DIR / "work" / "es" / "es-selfrun.jsonl"
 OUT_DIR = proc_dir("es")
-# The English-Wiktionary slice (scripts/filter_lang.py output): the same
+# The English-Wiktionary slice (scripts/es/filter_dumps.py output): the same
 # Spanish words with ENGLISH glosses — the layer English→Spanish search needs
 # (JMdict's whole point: Japanese words explained in English; the es edition
 # only explains them in Spanish).
@@ -212,7 +210,7 @@ def _load_en_glosses(idiom_candidates: list[dict] | None = None) -> dict[tuple[s
     one with the most senses), from the raw en-edition Spanish slice.
     Records the idiom index can use are appended to `idiom_candidates`
     during the same pass."""
-    from scripts.build_es_explore import is_english_candidate  # imports this module
+    from scripts.es.build_explore import is_english_candidate  # imports this module
 
     index: dict[tuple[str, str], tuple[int, dict]] = {}
     if not EN_RAW_PATH.exists():
@@ -305,14 +303,14 @@ def main() -> None:
             f"Missing: {src}\nRe-run the wiktextract extraction before building Spanish chunks."
         )
 
-    from scripts.build_es_explore import is_spanish_candidate, write_indexes  # imports this module
+    from scripts.es.build_explore import is_spanish_candidate, write_indexes  # imports this module
 
     t0 = time.time()
     seen: dict[tuple[str, str], tuple[int, dict]] = {}
     scanned = form_of = 0
     # One pass feeds all three outputs: the families index needs every es
     # record (affixes included), the idiom index only a few hundred.
-    families = build_es_families.Collector()
+    families = build_families.Collector()
     es_idioms: list[dict] = []
     for entry in iter_jsonl(src, lang_code="es"):
         families.add(entry)
@@ -377,10 +375,10 @@ def main() -> None:
         log.info("--limit set: families.json, verbs.json and idioms.json left unchanged.")
         return
     # Derived indexes, from the chunks just written and the records collected above.
-    build_es_families.write(
-        families.families(build_es_families.readings_of(chunks), limit=build_es_families.LIMIT,
-                          min_members=build_es_families.MIN_MEMBERS,
-                          max_members=build_es_families.MAX_MEMBERS),
+    build_families.write(
+        families.families(build_families.readings_of(chunks), limit=build_families.LIMIT,
+                          min_members=build_families.MIN_MEMBERS,
+                          max_members=build_families.MAX_MEMBERS),
         out_dir / "families.json", src)
     write_indexes(out_dir, chunks, es_idioms, en_idioms)
 

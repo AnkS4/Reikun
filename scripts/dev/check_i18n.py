@@ -15,7 +15,7 @@ parity is enforced. en.json is the reference table; every other
 For human review or a translation pass, export a TSV (en + one column per
 locale, in filename order):
 
-    uv run python scripts/check_i18n.py --tsv /tmp/i18n_review.tsv
+    uv run python -m scripts.dev.check_i18n --tsv /tmp/i18n_review.tsv
 """
 
 import argparse
@@ -24,7 +24,7 @@ import re
 import sys
 from pathlib import Path
 
-I18N_DIR = Path(__file__).resolve().parents[1] / "i18n"
+I18N_DIR = Path(__file__).resolve().parents[2] / "i18n"
 REFERENCE = "en"
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 MARKUP = re.compile(r"<[a-zA-Z/!]")

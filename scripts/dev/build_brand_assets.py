@@ -11,7 +11,9 @@ from xml.sax.saxutils import escape
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.ttLib import TTFont
 
-ROOT = Path(__file__).resolve().parents[1]
+from scripts.common.util import no_args_cli
+
+ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 FONTS = ROOT / "web/static/fonts/files"
 
@@ -215,4 +217,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()

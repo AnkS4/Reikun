@@ -113,9 +113,9 @@ For local development without Docker:
 
 2. **Download and process data**:
    ```bash
-   uv run python scripts/download_edrdg.py    # JMdict NG + KANJIDIC2 XML from EDRDG (needs rsync)
-   uv run python scripts/download_kanjivg.py  # KanjiVG stroke-order SVGs
-   uv run python scripts/build_chunks.py      # parse + chunk → data/processed/ja/
+   uv run python -m scripts.ja.fetch_edrdg    # JMdict NG + KANJIDIC2 XML from EDRDG (needs rsync)
+   uv run python -m scripts.ja.fetch_kanjivg  # KanjiVG stroke-order SVGs
+   uv run python -m scripts.ja.build_chunks   # parse + chunk → data/processed/ja/
    ```
 
 3. **Start Qdrant**:
@@ -125,9 +125,9 @@ For local development without Docker:
 
 4. **Ingest data into Qdrant** (~219k entries; `--common` loads a ~37k quick-test subset; cached in `data/`):
    ```bash
-   QDRANT_HOST=localhost uv run python scripts/ingest.py
+   QDRANT_HOST=localhost uv run python -m scripts.common.ingest
    ```
-   The Spanish edition is a separate pack: `bash scripts/sync_es_data.sh` downloads the weekly Tatoeba exports and rebuilds `data/processed/es/` (chunks plus the families, verb and idiom indexes) from the Wiktionary extracts; `--upload` also refreshes the `es_words` collection. The Wiktionary extraction itself stays a manual step, described at the top of that script.
+   The Spanish edition is a separate pack: `bash scripts/es/sync_data.sh` downloads the weekly Tatoeba exports and rebuilds `data/processed/es/` (chunks plus the families, verb and idiom indexes) from the Wiktionary extracts; `--upload` also refreshes the `es_words` collection. The Wiktionary extraction itself stays a manual step, described at the top of that script.
 
 5. **Run the HTTP API** — the same app the Docker image serves (`app/api.py`, routes at the root):
    ```bash
@@ -148,8 +148,8 @@ For local development without Docker:
    uv run ruff check .
    uv run ty check app
    uv run pytest -q                        # API + telemetry tests; no Qdrant needed
-   uv run python scripts/check_i18n.py    # shared i18n key/placeholder parity
-   uv run python scripts/export_openapi.py && git diff --exit-code docs/api/openapi.json
+   uv run python -m scripts.dev.check_i18n # shared i18n key/placeholder parity
+   uv run python -m scripts.dev.export_openapi && git diff --exit-code docs/api/openapi.json
    ```
 
 ### URL parameters
@@ -172,7 +172,12 @@ Reikun/
 ├── assets/      # Brand assets (favicons, icons, OG images)
 ├── docs/        # API spec, screenshots, demo videos
 ├── eval/        # Gold set, benchmarks, reports
-├── scripts/     # Data download/build/ingest utilities
+├── scripts/     # Container entrypoint and data/dev tooling (run as python -m scripts.<dir>.<name>)
+│   ├── startup.py   # `reikun` entrypoint: optional ingest pipeline, then the API
+│   ├── common/      # shared: ingest (Qdrant), push_snapshot, util helpers
+│   ├── ja/          # Japanese pack: fetch_edrdg, fetch_kanjivg, build_chunks
+│   ├── es/          # Spanish pack: filter_dumps, build_chunks (+ families, explore), sync_data.sh
+│   └── dev/         # repo tooling: check_i18n, export_openapi, lite icons/tokens, brand assets
 ├── data/        # Raw/processed dictionary data, stroke SVGs
 ├── models/      # Cached embedding models
 ├── Dockerfile

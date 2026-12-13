@@ -28,7 +28,7 @@ from report_meta import report_meta
 
 from app.embedder import CACHE_DIR
 from eval import GOLD, load_gold_qrels
-from scripts.ingest import load_chunks
+from scripts.common.ingest import load_chunks
 
 ROOT = Path(__file__).resolve().parent.parent
 

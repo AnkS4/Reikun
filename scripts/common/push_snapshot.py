@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Copy a populated Qdrant collection to a remote cluster via snapshot upload.
 
-Much faster than scripts/ingest.py for a remote target: the source Qdrant
+Much faster than scripts/common/ingest.py for a remote target: the source Qdrant
 already holds the fully-embedded collection, so this is snapshot → download →
 upload — a file transfer (~1-2 GB), not an hour of re-embedding. The upload
 endpoint overwrites the target collection in place (or creates it).
@@ -10,9 +10,9 @@ Defaults: source = local docker Qdrant (http://localhost:6333), target =
 QDRANT_URL/QDRANT_API_KEY from .env (e.g. Qdrant Cloud).
 
 Usage:
-    uv run python scripts/cloud_ingest.py               # local → QDRANT_URL
-    uv run python scripts/cloud_ingest.py --force       # overwrite non-empty target
-    uv run python scripts/cloud_ingest.py --keep-snapshot   # keep server-side + temp file
+    uv run python -m scripts.common.push_snapshot               # local → QDRANT_URL
+    uv run python -m scripts.common.push_snapshot --force       # overwrite non-empty target
+    uv run python -m scripts.common.push_snapshot --keep-snapshot   # keep server-side + temp file
 """
 
 import argparse
@@ -26,9 +26,8 @@ from pathlib import Path
 import httpx
 from qdrant_client import QdrantClient
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import COLLECTION, QDRANT_API_KEY, QDRANT_URL
-from scripts._util import retry
+from scripts.common.util import retry
 
 log = logging.getLogger(__name__)
 

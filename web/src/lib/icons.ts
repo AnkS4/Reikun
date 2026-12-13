@@ -14,7 +14,7 @@
  * status marks are CSS-drawn. (The stroke-order diagram is StrokeSvg.svelte
  * — KanjiVG data, not an icon.)
  * Lite draws the same Lucide glyphs from a subset icon font instead
- * (scripts/build_lite_icons.py, .icon-* classes in lite.css), because
+ * (scripts/dev/build_lite_icons.py, .icon-* classes in lite.css), because
  * hardened browsers with svg.disabled (Tor/LibreWolf "Safest") blank inline
  * SVG; see the note above _icon() in app/lite/__init__.py.
  */

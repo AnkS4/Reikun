@@ -1,26 +1,23 @@
 #!/usr/bin/env python3
 """Build the Spanish verb and idiom browse indexes (verbs.json, idioms.json).
 
-build_chunks_es.py calls `write_indexes` in-process with the chunks it just
+scripts/es/build_chunks.py calls `write_indexes` in-process with the chunks it just
 built and the idiom candidates it collected during its own scans, so a normal
 refresh never re-reads the extracts. Run this script directly only to rebuild
 the two indexes from the files on disk:
-    uv run python scripts/build_es_explore.py
+    uv run python -m scripts.es.build_explore
 """
 
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Iterable
 from pathlib import Path
 from unicodedata import normalize
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from app.es_explore import _ACCENTS as _UNACCENT  # the API's search folding; sort keys must match it
-from scripts._util import iter_jsonl, write_text_atomic
-from scripts.build_chunks_es import EN_RAW_PATH, OUT_DIR, SELF_RUN_PATH, _clean_glosses, _is_form_of
+from scripts.common.util import iter_jsonl, no_args_cli, write_text_atomic
+from scripts.es.build_chunks import EN_RAW_PATH, OUT_DIR, SELF_RUN_PATH, _clean_glosses, _is_form_of
 
 _PRESENT_YO = {"first-person", "singular", "indicative", "present"}
 _PATTERNS = {"e-ie": ("e", "ie"), "o-ue": ("o", "ue"), "e-i": ("e", "i")}
@@ -185,4 +182,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()

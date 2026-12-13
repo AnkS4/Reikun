@@ -8,7 +8,7 @@ from qdrant_client import QdrantClient
 
 from app.config import COLLECTION, DENSE_VECTOR
 from app.embedder import VECTOR_DIM
-from scripts import ingest
+from scripts.common import ingest
 
 
 def _chunk(cid: int, meaning: str, **extra) -> dict:

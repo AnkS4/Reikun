@@ -455,7 +455,7 @@ def _refresh_status(pack: str = "ja") -> None:
 # but drawn from a subset icon font (.icon-* classes in lite.css), NOT
 # inline SVG: hardened browsers (Tor/LibreWolf "Safest") set
 # svg.disabled=true, which blanks inline SVG exactly for the no-JS visitors
-# lite serves. scripts/build_lite_icons.py generates the font from the same
+# lite serves. scripts/dev/build_lite_icons.py generates the font from the same
 # Lucide stroke paths the SPA inlines, so the glyphs match.
 
 
@@ -1346,7 +1346,7 @@ def _results_html(request: Request, query: str, resp: SearchResponse, lang: str)
     return "".join(parts)
 
 
-# Coarse POS/misc tags → i18n keys (built by scripts/build_chunks.py). Misc
+# Coarse POS/misc tags → i18n keys (built by scripts/ja/build_chunks.py). Misc
 # renders tier-1 union-safe labels only; tier-2 register/name tags are
 # capture-only until the sense-aware restructure.
 _POS_LABEL_KEYS = {
@@ -1357,7 +1357,7 @@ _POS_LABEL_KEYS = {
 _MISC_LABEL_KEYS = {
     "on-mim": "miscOnom", "kana": "kana", "abbr": "miscAbbr", "idiom": "miscIdiom",
 }
-# ke_inf per-form labels → i18n keys (codes from scripts/build_chunks.py).
+# ke_inf per-form labels → i18n keys (codes from scripts/ja/build_chunks.py).
 _KE_INF_KEYS = {
     "sK": "variantSearchOnly", "rK": "variantRare", "oK": "variantOldForm",
     "ateji": "variantAteji", "io": "variantIrregularOkurigana",

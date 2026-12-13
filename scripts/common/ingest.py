@@ -13,13 +13,13 @@ Writes:  the Qdrant collection named by QDRANT_COLLECTION (.env) —
          jmdict_chunks for ja, es_words for es
 
 Usage:
-    python scripts/ingest.py                  # all ~219k JMdict entries (~1 hr)
-    python scripts/ingest.py --update         # top-up: upsert new/edited ids, delete vanished
-    python scripts/ingest.py --update --reuse-vectors   # payload-only refresh — minutes, no re-embed
-    python scripts/ingest.py --seed-from URL  # fresh build here from another instance's vectors
-    python scripts/ingest.py --common         # ~37k common/with-examples subset (quick test)
-    python scripts/ingest.py --limit 1000     # first 1000 for quick testing
-    python scripts/ingest.py --common --freq-band 48  # widen the subset's nf-band cutoff
+    python -m scripts.common.ingest                  # all ~219k JMdict entries (~1 hr)
+    python -m scripts.common.ingest --update         # top-up: upsert new/edited ids, delete vanished
+    python -m scripts.common.ingest --update --reuse-vectors   # payload-only refresh — minutes, no re-embed
+    python -m scripts.common.ingest --seed-from URL  # fresh build here from another instance's vectors
+    python -m scripts.common.ingest --common         # ~37k common/with-examples subset (quick test)
+    python -m scripts.common.ingest --limit 1000     # first 1000 for quick testing
+    python -m scripts.common.ingest --common --freq-band 48  # widen the subset's nf-band cutoff
 """
 
 import argparse
@@ -27,13 +27,11 @@ import hashlib
 import json
 import logging
 import os
-import sys
 from collections import Counter
 from collections.abc import Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime
 from itertools import batched
-from pathlib import Path
 
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -49,8 +47,6 @@ from qdrant_client.models import (
     VectorParams,
 )
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
 from app.config import (
     COLLECTION,
     DENSE_VECTOR,
@@ -62,7 +58,7 @@ from app.config import (
     proc_dir,
 )
 from app.embedder import VECTOR_DIM, embed_documents
-from scripts._util import write_json_atomic
+from scripts.common.util import write_json_atomic
 
 log = logging.getLogger(__name__)
 
@@ -453,7 +449,7 @@ def run(
     if seed_from:
         if update:
             raise ValueError("--seed-from builds a FRESH collection; drop --update")
-        # Same variable name as cloud_ingest.py; the older QDRANT_SOURCE_API_KEY still works.
+        # Same variable name as scripts/common/push_snapshot.py; the older QDRANT_SOURCE_API_KEY still works.
         source_key = os.environ.get("SOURCE_QDRANT_API_KEY") or os.environ.get("QDRANT_SOURCE_API_KEY")
         source_client = QdrantClient(url=seed_from, api_key=source_key or None, timeout=QDRANT_TIMEOUT)
         log.info("  Seed source: %s — vectors transplanted, not recomputed.", seed_from)
@@ -546,7 +542,7 @@ def run(
     except OSError:
         pass
 
-    # Snapshot hygiene (mirrors cloud_ingest's delete-after-transfer): snapshots
+    # Snapshot hygiene (mirrors push_snapshot's delete-after-transfer): snapshots
     # live on the same disk as the collection, so stale ones creep toward the
     # cluster's ceiling (4 GB on the free tier — a Japanese snapshot alone is
     # ~680 MB). Default: delete every snapshot now that the ingest is done —
@@ -577,7 +573,7 @@ def main() -> None:
     parser.add_argument(
         "--keep-snapshots", action="store_true",
         help="skip the post-ingest snapshot prune (snapshots are deleted by default, "
-             "mirroring cloud_ingest's delete-after-transfer so the cluster disk "
+             "mirroring push_snapshot's delete-after-transfer so the cluster disk "
              "doesn't creep toward its ceiling)",
     )
     parser.add_argument(

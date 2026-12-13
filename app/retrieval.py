@@ -26,7 +26,7 @@ Modes (all evaluated in eval/eval.py --ir):
 
 `gloss_keys` is a keyword-indexed payload field of normalised meanings
 (lowercased, parentheticals stripped, "to"-less verb variant included) built
-by scripts/build_chunks.py — it fixes exact-match for English queries whose
+by scripts/ja/build_chunks.py — it fixes exact-match for English queries whose
 raw glosses carry parentheticals, e.g. 犬 is "dog (Canis (lupus) familiaris)".
 
 Query rewriting runs before retrieval (app.query_rewrite). A re-ranking

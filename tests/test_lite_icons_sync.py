@@ -2,7 +2,7 @@
 
 The SPA regenerates web/src/lib/icons.ts from lucide-static
 (web/tools/sync-icons.mjs); Lite keeps its own copy of the paths in
-scripts/build_lite_icons.py because that build runs without Node. This test
+scripts/dev/build_lite_icons.py because that build runs without Node. This test
 fails when a Lucide bump changes an icon one side uses and the other does
 not follow. It reads both files as text: the font builder's dependencies
 (skia-pathops, fontTools) are not installed in the test environment.
@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LITE = ROOT / "scripts" / "build_lite_icons.py"
+LITE = ROOT / "scripts" / "dev" / "build_lite_icons.py"
 SPA = ROOT / "web" / "src" / "lib" / "icons.ts"
 SYNC = ROOT / "web" / "tools" / "sync-icons.mjs"
 
@@ -53,7 +53,7 @@ def _path(d: str) -> list[tuple[str, tuple[float, ...]]]:
 
 
 def _ellipse(cx: float, cy: float, rx: float, ry: float) -> list[tuple[str, tuple[float, ...]]]:
-    """The path form build_lite_icons.py uses for circle/ellipse primitives."""
+    """The path form scripts/dev/build_lite_icons.py uses for circle/ellipse primitives."""
     return _path(f"M{cx - rx},{cy}a{rx},{ry} 0 1 0 {2 * rx},0a{rx},{ry} 0 1 0 {-2 * rx},0z")
 
 
@@ -65,7 +65,7 @@ def _spa_element(tag: str, attrs: str) -> list[tuple[str, tuple[float, ...]]]:
         return _ellipse(float(a["cx"]), float(a["cy"]), float(a["r"]), float(a["r"]))
     if tag == "ellipse":
         return _ellipse(float(a["cx"]), float(a["cy"]), float(a["rx"]), float(a["ry"]))
-    raise AssertionError(f"<{tag}> has no Lite path equivalent yet; extend this test and build_lite_icons.py")
+    raise AssertionError(f"<{tag}> has no Lite path equivalent yet; extend this test and the Lite font builder")
 
 
 def _lite_icons() -> dict[str, tuple[str, tuple[str, ...]]]:

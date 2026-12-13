@@ -1,6 +1,7 @@
 """Small helpers shared by the data scripts (stdlib only, so every script can
 import it without pulling in the ingest dependency group)."""
 
+import argparse
 import gzip
 import json
 import logging
@@ -99,3 +100,9 @@ def iter_jsonl(path: Path, *, lang_code: str | None = None, contains: bytes | No
             record = json.loads(line)
             if lang_code is None or record.get("lang_code") == lang_code:
                 yield record
+
+
+def no_args_cli(doc: str | None) -> None:
+    """Command line for a script that takes no options: `--help` prints the
+    module docstring instead of starting a long download or build."""
+    argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()

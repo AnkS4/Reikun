@@ -1,6 +1,6 @@
 """Static etymology-link families for the Spanish pack.
 
-Built offline by `scripts/build_es_families.py` from the existing Wiktionary
+Built offline by `scripts/es/build_families.py` from the existing Wiktionary
 extract; the API only reads the small JSON artifact, so no extraction or
 vector work happens at request time. Missing artifact (local dev before the
 build step) simply yields an empty list.

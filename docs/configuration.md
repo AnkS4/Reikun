@@ -27,12 +27,12 @@ monthly and verify that the serving index, kanji table and any prerendered
 kanji pages are updated. The Worker's `/ready` cron checks availability;
 it does not refresh data.
 
-For a populated self-hosted collection, `scripts/startup.py --ingest-only`
+For a populated self-hosted collection, `python -m scripts.startup --ingest-only`
 uses the existing rsync refresh and incremental ingestion path. A deployment
 that builds the collection offline should publish the refreshed snapshot and
 rebuild the images and static pages that embed Japanese data. To pick up
 source metadata added by the chunk builder even when the upstream XML has
-not changed, run `scripts/build_chunks.py` explicitly before ingesting the
+not changed, run `scripts/ja/build_chunks.py` explicitly before ingesting the
 new chunks.
 
 When redistributing dictionary files or Qdrant snapshots, include the

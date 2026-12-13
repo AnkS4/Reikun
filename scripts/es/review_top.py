@@ -6,19 +6,16 @@ builds the worksheet (rank, word, POS, missing-data flags, Wiktionary link).
 Review itself stays a human step — do not auto-edit senses from this file.
 
 Usage:
-    uv run python scripts/review_es_top.py
-    uv run python scripts/review_es_top.py --count 100 --out /tmp/top.tsv
+    uv run python -m scripts.es.review_top
+    uv run python -m scripts.es.review_top --count 100 --out /tmp/top.tsv
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from urllib.parse import quote
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import DATA_DIR, proc_dir
 
@@ -33,7 +30,7 @@ def main() -> None:
     args = parser.parse_args()
 
     with CHUNKS.open(encoding="utf-8") as stream:
-        # Every chunk is already a lemma (build_chunks_es.py drops form-of
+        # Every chunk is already a lemma (scripts/es/build_chunks.py drops form-of
         # entries) and sorted by descending wf_score; keep that order.
         lemmas = json.load(stream)
     rows = ["rank\tword\tpos\twf_score\tfreq_band\tflags\twiktionary"]

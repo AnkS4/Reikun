@@ -8,7 +8,7 @@
 
 	type Sense = SearchResult['senses'][number];
 
-	/** Coarse POS tag → i18n key (tags are built by scripts/build_chunks.py). */
+	/** Coarse POS tag → i18n key (tags are built by scripts/ja/build_chunks.py). */
 	const POS_LABEL: Record<string, MessageKey> = {
 		verb: 'posVerb',
 		'adj-i': 'posAdjI',
@@ -26,7 +26,7 @@
 		abbr: 'miscAbbr',
 		idiom: 'miscIdiom'
 	};
-	/** ke_inf per-form labels → i18n keys (codes from scripts/build_chunks.py). */
+	/** ke_inf per-form labels → i18n keys (codes from scripts/ja/build_chunks.py). */
 	const KE_INF_LABEL: Record<string, MessageKey> = {
 		sK: 'variantSearchOnly',
 		rK: 'variantRare',
@@ -158,7 +158,7 @@
 	{#if senses.length}
 		<!-- Per-sense blocks: each meaning keeps its own glosses, badges,
 		     usage notes, cross-references and examples (JMdict scopes all of
-		     these to the sense — see scripts/build_chunks.py). -->
+		     these to the sense — see scripts/ja/build_chunks.py). -->
 		{#each senses as sense, si (si)}
 			{@const antonyms = xrefAntonyms(sense)}
 			{@const seeAlso = xrefSeeAlso(sense)}

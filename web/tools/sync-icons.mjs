@@ -8,10 +8,10 @@
  *   npm install lucide-static@latest --save-dev && npm run sync:icons
  *
  * then review the diff and rebuild lite's subset font
- * (uv run python scripts/build_lite_icons.py) — F-codes are stable.
+ * (uv run python -m scripts.dev.build_lite_icons) — F-codes are stable.
  *
  * MAP is our key → upstream icon name. Lite's icon font
- * (scripts/build_lite_icons.py) copies the same Lucide paths for the icons
+ * (scripts/dev/build_lite_icons.py) copies the same Lucide paths for the icons
  * both UIs share; tests/test_lite_icons_sync.py fails when the two drift.
  * Bodies carry no stroke attributes of their own — Icon.svelte supplies
  * stroke-width/currentColor.
@@ -71,7 +71,7 @@ const HEADER = `/**
  * status marks are CSS-drawn. (The stroke-order diagram is StrokeSvg.svelte
  * — KanjiVG data, not an icon.)
  * Lite draws the same Lucide glyphs from a subset icon font instead
- * (scripts/build_lite_icons.py, .icon-* classes in lite.css), because
+ * (scripts/dev/build_lite_icons.py, .icon-* classes in lite.css), because
  * hardened browsers with svg.disabled (Tor/LibreWolf "Safest") blank inline
  * SVG; see the note above _icon() in app/lite/__init__.py.
  */

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from app import api
 from app.lang import es as es_pack
-from scripts import build_chunks_es
+from scripts.es import build_chunks as es_build
 
 client = TestClient(api.app)
 
@@ -85,7 +85,7 @@ def test_es_commons_audio_resolves_original_file_for_each_url_format():
 
 
 def test_es_builder_preserves_compound_forms_and_late_supplements():
-    chunk = build_chunks_es._chunk({
+    chunk = es_build._chunk({
         "word": "hablar",
         "pos": "verb",
         "forms": [
@@ -95,7 +95,7 @@ def test_es_builder_preserves_compound_forms_and_late_supplements():
         "etymology_texts": ["Del castellano antiguo fablar."],
         "categories": ["ES:Palabras provenientes del castellano antiguo", "ES:Verbos"],
     })
-    build_chunks_es._merge_en(chunk, {
+    es_build._merge_en(chunk, {
         "forms": [
             {"form": "es-conj", "tags": ["inflection-template"]},
             *[{"form": "-", "tags": ["combined-form", "imperative"]}] * 200,

@@ -749,7 +749,7 @@ def ready(response: Response) -> dict:
     except Exception as exc:  # connection refused, DNS, …
         raise HTTPException(503, f"Qdrant unreachable: {type(exc).__name__}") from exc
     if not count:
-        raise HTTPException(503, f"Collection {COLLECTION!r} missing or empty — run scripts/ingest.py")
+        raise HTTPException(503, f"Collection {COLLECTION!r} missing or empty — run python -m scripts.common.ingest")
     return {"status": "ready", "collection": COLLECTION, "entries": count, "llm": LLM_MODEL}
 
 

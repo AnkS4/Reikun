@@ -8,18 +8,19 @@ tokens are: type sizes, radii, spacing, the z-index ladder, motion durations
 and the font stacks, which lite mirrors verbatim.
 
 Usage:
-    python scripts/sync_lite_tokens.py          # rewrite the block in place
-    python scripts/sync_lite_tokens.py --check  # exit 1 if out of sync
+    python -m scripts.dev.sync_lite_tokens          # rewrite the block in place
+    python -m scripts.dev.sync_lite_tokens --check  # exit 1 if out of sync
 
 The generated block is delimited by marker comments; everything else in
 lite.css is hand-maintained. ``tests/test_lite_tokens.py`` runs --check.
 """
 
+import argparse
 import re
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[2]
 APP_CSS = REPO / "web" / "src" / "app.css"
 LITE_CSS = REPO / "app" / "static" / "lite.css"
 
@@ -75,7 +76,7 @@ TOKENS = [
     "--dur-slow",
 ]
 
-START = "/* >>> generated from web/src/app.css (scripts/sync_lite_tokens.py) — do not edit */"
+START = "/* >>> generated from web/src/app.css (scripts/dev/sync_lite_tokens.py) — do not edit */"
 END = "/* <<< generated from web/src/app.css */"
 
 _DECLARATION = re.compile(r"(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);")
@@ -113,7 +114,9 @@ def _current_region(css: str) -> tuple[int, int]:
 
 
 def main() -> int:
-    check = "--check" in sys.argv
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--check", action="store_true", help="exit 1 if lite.css is stale instead of rewriting it")
+    check = parser.parse_args().check
     decls = _declarations(APP_CSS.read_text(encoding="utf-8"))
     missing = [t for t in TOKENS if t not in decls]
     if missing:
@@ -132,7 +135,7 @@ def main() -> int:
         if new_css == css:
             print("lite.css token block is in sync with app.css")
             return 0
-        print("lite.css token block is STALE — run scripts/sync_lite_tokens.py", file=sys.stderr)
+        print("lite.css token block is STALE — run scripts/dev/sync_lite_tokens.py", file=sys.stderr)
         return 1
     LITE_CSS.write_text(new_css, encoding="utf-8")
     print("lite.css token block regenerated from app.css")

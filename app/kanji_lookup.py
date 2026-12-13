@@ -41,7 +41,7 @@ def kanji_in(text: str) -> list[str]:
 def _load_kanji_table() -> dict[str, dict]:
     path = PROC_DIR / "ja" / "kanji_table.json"
     if not path.exists():
-        raise FileNotFoundError(f"kanji_table.json not found at {path}.\nRun  python scripts/build_chunks.py  first.")
+        raise FileNotFoundError(f"kanji_table.json not found at {path}.\nRun: python -m scripts.ja.build_chunks")
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -179,7 +179,7 @@ def kanji_group_facets() -> dict[str, list[dict]]:
 # ── Stroke order ─────────────────────────────────────────────────────────────
 # KanjiVG ships one SVG per kanji (~27 MB for the 6.4k KANJIDIC2 overlap), of
 # which the frontend only draws the stroke paths and number labels. Those are
-# extracted once by scripts/download_kanjivg.py into strokes.json (~9 MB,
+# extracted once by scripts/ja/fetch_kanjivg.py into strokes.json (~9 MB,
 # committed) — the radical/element metadata that makes up most of each SVG is
 # never served, and ~half the kanji in kanji_table have no diagram at all, so
 # a per-request fetch would mostly be paying for 404s.
@@ -209,7 +209,7 @@ def parse_stroke_svg(svg: str) -> dict:
 @cache
 def _load_strokes() -> dict[str, dict]:
     if not STROKES_PATH.exists():
-        log.warning("%s missing — stroke order disabled; run scripts/download_kanjivg.py", STROKES_PATH.name)
+        log.warning("%s missing — stroke order disabled; run scripts/ja/fetch_kanjivg.py", STROKES_PATH.name)
         return {}
     return json.loads(STROKES_PATH.read_text(encoding="utf-8"))
 

@@ -3,18 +3,18 @@
 #
 # What this automates:
 #   - weekly Tatoeba exports (sentences, links) into data/raw/es/
-#   - rebuild of Spanish chunks with Tatoeba examples (build_chunks_es.py),
+#   - rebuild of Spanish chunks with Tatoeba examples (scripts/es/build_chunks.py),
 #     which in the same pass rebuilds the etymology-link families index and
 #     the verb and idiom browse indexes (families/verbs/idioms.json)
 #   - optional local Qdrant payload refresh + cloud snapshot upload
 #
-# NOT automated: the es-Wiktionary self-extract (scripts/filter_namespaces.py →
+# NOT automated: the es-Wiktionary self-extract (scripts/es/filter_dumps.py →
 # wiktextract --edition es, ~2 h). That stays a deliberate manual step; this
 # script deliberately does not re-run it.
 #
 # Usage:
-#   bash scripts/sync_es_data.sh                 # download + rebuild files only
-#   bash scripts/sync_es_data.sh --upload        # also refresh local + cloud Qdrant
+#   bash scripts/es/sync_data.sh                 # download + rebuild files only
+#   bash scripts/es/sync_data.sh --upload        # also refresh local + cloud Qdrant
 #
 # --upload expects a local Qdrant at localhost:6333 with es_words already
 # populated, and cloud credentials in .env (QDRANT_URL/QDRANT_API_KEY).
@@ -43,7 +43,7 @@ for url in "${FILES[@]}"; do
 done
 
 echo "Rebuilding Spanish chunks, families and browse indexes…"
-uv run python scripts/build_chunks_es.py
+uv run python -m scripts.es.build_chunks
 
 if $UPLOAD; then
   set -a
@@ -52,11 +52,11 @@ if $UPLOAD; then
   set +a
   echo "Refreshing local es_words payloads (vectors reused where inputs match)…"
   QDRANT_URL=http://localhost:6333 QDRANT_COLLECTION=es_words \
-    uv run python scripts/ingest.py --lang es --update --reuse-vectors
+    uv run python -m scripts.common.ingest --lang es --update --reuse-vectors
   echo "Uploading snapshot to the cloud cluster…"
-  # cloud_ingest.py compares the target's point count with the source's and
+  # scripts/common/push_snapshot.py compares the target's point count with the source's and
   # exits non-zero on a mismatch, so no separate check is needed.
-  uv run python scripts/cloud_ingest.py --collection es_words --force
+  uv run python -m scripts.common.push_snapshot --collection es_words --force
 else
   echo "Files rebuilt. To refresh Qdrant, rerun with --upload."
 fi

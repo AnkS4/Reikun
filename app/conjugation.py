@@ -2,7 +2,7 @@
 Inflection generation for JMdict verb/adjective entries.
 
 Hand-authored suffix rules (~50 rows) applied at ingest build time — no
-dependency beyond stdlib. Feeds two payload fields in scripts/build_chunks.py:
+dependency beyond stdlib. Feeds two payload fields in scripts/ja/build_chunks.py:
 
     inflected_forms — render rows ({form, surface, kana}) for the conjugation
                       table on word cards (ResultCard)

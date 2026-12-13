@@ -3,7 +3,7 @@
 Parse the EDRDG originals (JMdict_e_NG + KANJIDIC2 XML) into embeddable
 chunks and a kanji lookup table.
 
-Inputs  (data/raw/ja/, synced by scripts/download_edrdg.py):
+Inputs  (data/raw/ja/, synced by scripts/ja/fetch_edrdg.py):
     JMdict_e_NG_examp.xml  - JMdict "Next Generation" XML, Tatoeba examples
                             embedded
     kanjidic2.xml          - KANJIDIC2 XML
@@ -21,7 +21,7 @@ Stripping the DOCTYPE would break parsing, so the files are parsed as-is
 with iterparse (streaming — 74 MB / ~219k entries never fully in memory).
 
 Usage:
-    python scripts/build_chunks.py
+    python -m scripts.ja.build_chunks
 """
 
 import logging
@@ -34,7 +34,6 @@ from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from wordfreq import zipf_frequency
 
 from app.config import CHUNKS_SCHEMA, proc_dir, raw_dir
@@ -42,10 +41,10 @@ from app.conjugation import conjugate
 from app.headword_index import add_entry, build_trie
 from app.kanji_lookup import is_kanji
 from app.query_rewrite import gloss_key, gloss_keys
-from scripts._util import read_json, write_json_atomic
+from scripts.common.util import no_args_cli, read_json, write_json_atomic
 
 # Japanese sources and outputs (per-language scoping: the es pack lives in
-# scripts/build_chunks_es.py writing data/processed/es/).
+# scripts/es/build_chunks.py writing data/processed/es/).
 RAW_DIR = raw_dir("ja")
 PROC_DIR = proc_dir("ja")
 
@@ -191,7 +190,7 @@ def iter_elements(path: Path, tag: str):
     yield drops them — the root's own attributes aren't needed."""
     if not path.exists():
         raise FileNotFoundError(
-            f"Missing: {path}\nRun  python scripts/download_edrdg.py  first."
+            f"Missing: {path}\nRun  python -m scripts.ja.fetch_edrdg  first."
         )
     size_mb = path.stat().st_size / (1024 * 1024)
     log.info("Streaming %s  (%.0f MB) …", path.name, size_mb)
@@ -688,7 +687,7 @@ CHUNKS_META = PROC_DIR / "chunks.meta.json"
 
 
 def _raw_generation(xml_name: str) -> str | None:
-    """Upstream generation date recorded by download_edrdg's .meta.json sidecar."""
+    """Upstream generation date recorded by fetch_edrdg's .meta.json sidecar."""
     meta = read_json(RAW_DIR / f"{xml_name}.meta.json")
     return meta.get("generation_date_from_header") if isinstance(meta, dict) else None
 
@@ -770,4 +769,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()

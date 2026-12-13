@@ -16,7 +16,7 @@ marker, since sync time can lag it if the file hasn't changed), sync
 timestamp, and sha256.
 
 Usage:
-    python scripts/download_edrdg.py
+    python -m scripts.ja.fetch_edrdg
 """
 
 import gzip
@@ -25,15 +25,13 @@ import logging
 import re
 import shutil
 import subprocess
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import raw_dir
-from scripts._util import read_json, retry, write_json_atomic
+from scripts.common.util import no_args_cli, read_json, retry, write_json_atomic
 
 # Japanese sources: JMdict_e_NG_examp.gz / kanjidic2.xml.gz land in data/raw/ja/.
 RAW_DIR = raw_dir("ja")
@@ -193,4 +191,5 @@ def main() -> bool:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()

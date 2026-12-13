@@ -2,7 +2,7 @@
 
 import pytest
 
-from scripts import ingest
+from scripts.common import ingest
 
 
 def test_es_chunks_refuse_the_japanese_collection(monkeypatch: pytest.MonkeyPatch) -> None:

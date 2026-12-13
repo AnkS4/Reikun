@@ -30,10 +30,10 @@ uv sync --locked
 uv run ruff check .
 uv run ty check app                      # types (app/ only)
 uv run pytest -q                         # no Qdrant/LLM required
-uv run python scripts/check_i18n.py      # i18n key/placeholder parity
-uv run python scripts/export_openapi.py && git diff --exit-code docs/api/openapi.json
+uv run python -m scripts.dev.check_i18n      # i18n key/placeholder parity
+uv run python -m scripts.dev.export_openapi && git diff --exit-code docs/api/openapi.json
 uv run --with skia-pathops==0.9.2 --with fonttools==4.69.1 --with brotli==1.2.1 \
-  python scripts/build_lite_icons.py && git diff --exit-code app/static/lite-icons.woff2
+  python -m scripts.dev.build_lite_icons && git diff --exit-code app/static/lite-icons.woff2
 
 cd web
 npm ci
@@ -50,9 +50,9 @@ WOFF2 files that match `fonts.css` (an inline step in `.github/workflows/ci.yml`
 
 1. **One shared source for every duplicated thing.** UI strings: `i18n/`.
    Kana tables: `kana.json`. Icons: generated from `lucide-static` via
-   `npm run sync:icons` (SPA) and `scripts/build_lite_icons.py` (lite subset
+   `npm run sync:icons` (SPA) and `scripts/dev/build_lite_icons.py` (lite subset
    font, byte-reproducible). lite's design tokens: generated from
-   `web/src/app.css` by `scripts/sync_lite_tokens.py` (CI gates it).
+   `web/src/app.css` by `scripts/dev/sync_lite_tokens.py` (CI gates it).
 2. **Both variants or neither.** Any user-visible feature lands in the SPA and
    lite, or it doesn't land. lite stays free of client-side JavaScript.
 3. **Numbers go through the formatters** (`formatNumber` / `_fmt_count`) —

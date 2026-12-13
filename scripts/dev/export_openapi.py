@@ -4,7 +4,7 @@
 Committed so the frontend's TypeScript types can be regenerated without
 booting the app:
 
-    uv run python scripts/export_openapi.py
+    uv run python -m scripts.dev.export_openapi
     cd web && npm run gen:api
 
 Both outputs are committed, and CI fails if either drifts from the live app
@@ -14,14 +14,12 @@ openapi-typescript@7 peer-depends on typescript@^5 and this project is on TS 6.
 """
 
 import json
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from app.api import app
+from scripts.common.util import no_args_cli
 
-OUT = Path(__file__).resolve().parents[1] / "docs" / "api" / "openapi.json"
+OUT = Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.json"
 
 
 def main() -> None:
@@ -33,4 +31,5 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    no_args_cli(__doc__)
     main()
