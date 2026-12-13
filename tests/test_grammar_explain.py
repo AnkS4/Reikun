@@ -43,9 +43,10 @@ def _patch_client(monkeypatch, client):
 def test_chat_primary_success(monkeypatch):
     client = _client(lambda **kw: _resp("answer"))
     _patch_client(monkeypatch, client)
-    assert ge.chat("sys", "user") == "answer"
+    run = ge.ExplanationRun(model="")
+    assert ge.chat("sys", "user", run=run) == "answer"
     assert client.chat.completions.create.call_args.kwargs["model"] == LLM_MODEL
-    assert ge.last_model() == LLM_MODEL
+    assert run.model == LLM_MODEL
 
 
 def test_chat_fails_over_to_fallback(monkeypatch):
@@ -56,8 +57,9 @@ def test_chat_fails_over_to_fallback(monkeypatch):
 
     _patch_client(monkeypatch, _client(create))
     _no_sleep(monkeypatch)
-    assert ge.chat("sys", "user", retries=0) == "fallback answer"
-    assert ge.last_model() == LLM_MODEL_FALLBACK
+    run = ge.ExplanationRun(model="")
+    assert ge.chat("sys", "user", retries=0, run=run) == "fallback answer"
+    assert run.model == LLM_MODEL_FALLBACK
 
 
 def test_chat_all_models_down(monkeypatch):
@@ -135,8 +137,9 @@ def test_stream_failover(monkeypatch):
 
     _patch_client(monkeypatch, _client(create))
     _no_sleep(monkeypatch)
-    assert "".join(ge.explain_grammar_stream("文です。", "It is a sentence.")) == "hello"
-    assert ge.last_model() == LLM_MODEL_FALLBACK
+    run = ge.ExplanationRun(model="")
+    assert "".join(ge.explain_grammar_stream("文です。", "It is a sentence.", run=run)) == "hello"
+    assert run.model == LLM_MODEL_FALLBACK
 
 
 def test_stream_blocking_fallback_keeps_pinned_model(monkeypatch):
@@ -384,8 +387,6 @@ def test_prompt_rules_present():
     assert "<analysis>" in ge.level_aware_prompt("文", "en", "N5", hint="verb/past")
 
 
-def test_last_model_starts_at_primary():
-    assert ge.last_model() == LLM_MODEL or ge.last_model() in (LLM_MODEL, LLM_MODEL_FALLBACK)
 
 
 def test_providers_registered():

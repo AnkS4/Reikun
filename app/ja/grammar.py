@@ -371,12 +371,6 @@ def validate_input(sentence: str, english: str = "", hint: str = "") -> tuple[st
     return sentence, english, hint[:MAX_HINT_CHARS]
 
 
-_last_model = LLM_MODEL
-
-
-def last_model() -> str:
-    """Model that most recently produced output in this process."""
-    return _last_model
 
 
 @dataclass
@@ -470,12 +464,9 @@ def chat(
     Raises RuntimeError("Grammar explanation service is down …") once every
     candidate is exhausted — /explain surfaces that as a 502.
     """
-    global _last_model
     candidates = models or _models_to_try(None)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     kwargs.setdefault("temperature", TEMPERATURE)
-    # Legacy kwarg some callers still pass — providers reject unknown create() kwargs.
-    kwargs.pop("thinking_budget", None)
     errors: list[str] = []
     for m in candidates:
         budget = max_tokens
@@ -485,7 +476,6 @@ def chat(
                 choice = resp.choices[0]
                 text = (choice.message.content or "").strip()
                 if text and not _LEAKED_SPECIAL_TOKEN.search(text) and choice.finish_reason != "length":
-                    _last_model = m
                     if run is not None:
                         run.model = m
                     return text
@@ -562,14 +552,13 @@ def _explain_grammar_stream(
     errors propagate — partial output can't be safely retried. Total failure
     raises the same "service is down" RuntimeError as `chat`.
     """
-    global _last_model
     cfg = _cfg(jlpt_level)
     messages = [{"role": "system", "content": level_aware_system(jlpt_level)},
                 {"role": "user", "content": level_aware_prompt(sentence, english, jlpt_level, hint)}]
     emitted = False
     for m in _models_to_try(model):
         budget = cfg.token_budget
-        for _attempt in range(2):
+        for attempt in range(2):
             finish = None
             try:
                 with _complete(m, messages, budget, "low", stream=True, temperature=TEMPERATURE) as stream:
@@ -579,7 +568,6 @@ def _explain_grammar_stream(
                             continue
                         if choice.delta.content:
                             emitted = True
-                            _last_model = m
                             if run is not None:
                                 run.model = m
                             yield choice.delta.content
@@ -589,8 +577,8 @@ def _explain_grammar_stream(
                 if emitted:
                     raise
                 wait = _retry_after(exc)
-                if not _retryable(exc) or wait > MAX_BACKOFF_S:
-                    break  # next model
+                if not _retryable(exc) or wait > MAX_BACKOFF_S or attempt == 1:
+                    break  # next model; no point waiting after the last attempt
                 time.sleep(wait)
                 continue
             if emitted:
@@ -618,7 +606,7 @@ def explain_grammar_stream(
     run: ExplanationRun | None = None,
 ) -> Generator[str]:
     """
-    Generator variant of `explain_grammar` for SSE / st.write_stream: the
+    Generator variant of `explain_grammar` for the SSE route: the
     transport in `_explain_grammar_stream` plus `_tidy_stream`, so the live
     output obeys the same bullet rules as the blocking `explain_grammar` —
     no redundant parentheticals (`**は** (は)`, `**が** (が)`), no
