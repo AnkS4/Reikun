@@ -2233,7 +2233,11 @@ def lite_kana(request: Request, variant: str = "") -> Response:
 # text from i18n.svelte.ts), adapted to what Lite itself does.
 
 @router.get("/lite/about", response_class=HTMLResponse)
-def lite_about(
+def lite_about(request: Request) -> HTMLResponse:
+    return _about_page(request)
+
+
+def _about_page(
     request: Request,
     *,
     header_markup: str | None = None,

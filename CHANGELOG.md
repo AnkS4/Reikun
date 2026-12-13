@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- **Security:** the Lite About page accepted its internal header, footer and canonical arguments from the query string and inserted them unescaped, so a crafted `/lite/about` link could run script on the site. The route now takes no parameters, and a test checks that no Lite route exposes an HTML fragment as a query parameter.
 - `--ingest` startups looked for their state files in the wrong folder, so every run rebuilt the Japanese chunks and the in-place JMdict refresh never ran. The KANJIDIC2 generation date is now read, so an unchanged upstream skips the rebuild.
 - Spanish word families were built before the chunks and from an older extract; they now come from the same extract and run.
 - The brand asset build failed on the social-preview images after the monospace font was removed; the images now use Plex Sans.

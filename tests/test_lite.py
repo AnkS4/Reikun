@@ -1212,6 +1212,29 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     assert 'class="alpha-glyph"' in page.text  # Spanish chrome, not the generic Japanese header
 
 
+@pytest.mark.parametrize("path", ["/lite/about", "/es/lite/about"])
+def test_about_page_ignores_markup_in_the_query_string(path: str) -> None:
+    """The page renderer's markup/canonical arguments are internal: a query
+    string must never reach the HTML (reflected XSS)."""
+    probe = "<b>injected-probe</b>"
+    params = {"header_markup": probe, "brand_markup": probe, "footer_markup": probe, "canonical": probe}
+    page = client.get(path, params=params)
+    assert page.status_code == 200
+    assert probe not in page.text  # the escaped current URL may echo it, the raw tag never
+    canonical = re.search(r'<link rel="canonical" href="([^"]*)"', page.text)
+    assert canonical and canonical.group(1).endswith(path)
+
+
+def test_lite_routes_take_no_markup_parameters() -> None:
+    """No Lite route may expose an HTML-fragment argument as a query parameter."""
+    from fastapi.routing import APIRoute
+
+    for route in [*lite.router.routes, *es_lite.router.routes]:
+        if isinstance(route, APIRoute):
+            names = {p.name for p in route.dependant.query_params}
+            assert not {n for n in names if n.endswith("markup")}, route.path
+
+
 def test_transliterate_toggle_flips_cookie_and_drives_lite_search(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.query_rewrite import Rewrite
     from app.retrieval import SearchResponse

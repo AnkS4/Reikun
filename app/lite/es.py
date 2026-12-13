@@ -28,6 +28,7 @@ from app.lang.es import es_conjugations, es_etymology_facets, es_etymology_page,
 from app.lite import (
     _COOKIE_MAX_AGE,
     _RECENT_COOKIE,
+    _about_page,
     _clear_history_form,
     _controls,
     _controls_lang,
@@ -41,7 +42,6 @@ from app.lite import (
     _recent_cookie_value,
     _secure_cookie,
     esc,
-    lite_about,
 )
 from app.lite import (
     _header as _shared_header,
@@ -412,7 +412,7 @@ def _conjugation_tables(rows: list[dict], lang: str) -> str:
 def es_lite_about(request: Request) -> HTMLResponse:
     """Same About document as Japanese Lite, with Spanish pack chrome/credits."""
     lang = _controls_lang(request)
-    return lite_about(
+    return _about_page(
         request,
         brand_markup=_header(hero=False, lang=lang),
         footer_markup=_FOOTER,
