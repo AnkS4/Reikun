@@ -259,3 +259,26 @@ def test_api_search_transliterate_param(monkeypatch: pytest.MonkeyPatch) -> None
         assert r.json()["rewrite"]["query"] == "べんとう"
     finally:
         retrieval._search_cached.cache_clear()
+
+
+def test_search_keeps_case_for_all_caps_katakana(monkeypatch) -> None:
+    """search() must not lowercase before transliterating, or the ALL-CAPS
+    katakana preference (KATAKANA → カタカナ) never fires from the search box."""
+    import time
+
+    from app.ja import retrieval
+
+    seen: list[str] = []
+
+    def fake(rw, num_results, mode, t0, t1):
+        seen.append(rw.query)
+        return retrieval.SearchResponse(results=(), rewrite=rw, mode=mode, latency_ms=0), time.perf_counter()
+
+    monkeypatch.setattr(retrieval, "_retrieve_rewritten", fake)
+    retrieval._search_cached.cache_clear()
+    try:
+        retrieval.search("KATAKANA", 5, "auto", rewrite_mode="heuristic", transliterate=True)
+        retrieval.search("katakana", 5, "auto", rewrite_mode="heuristic", transliterate=True)
+    finally:
+        retrieval._search_cached.cache_clear()
+    assert seen == ["カタカナ", "かたかな"]

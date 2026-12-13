@@ -1,6 +1,7 @@
 """Retrieval routing for the Japanese rewrite pivot (no Qdrant/LLM)."""
 
 import threading
+import time
 from contextlib import contextmanager
 
 import pytest
@@ -237,3 +238,61 @@ def test_infl_indexed_concurrent_probes_serialise(monkeypatch):
     assert probes == ["first-probe"]  # the second caller never reached the client
     assert results == {"first": True, "second": True}  # no failure overwrote the latch
     assert retrieval._infl_indexed_cache is True  # the positive stayed latched
+
+
+def test_degraded_responses_are_not_cached(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A result built while a dependency was failing is served once, then
+    recomputed: it must not stick in the per-process search cache."""
+    calls: list[bool] = []
+
+    def fake(rw, num_results, mode, t0, t1):
+        degraded = not calls  # the first computation is degraded
+        calls.append(degraded)
+        resp = retrieval.SearchResponse(results=(), rewrite=rw, mode=mode, latency_ms=0, degraded=degraded)
+        return resp, time.perf_counter()
+
+    monkeypatch.setattr(retrieval, "_retrieve_rewritten", fake)
+    monkeypatch.setattr(retrieval, "rewrite_query", lambda q, mode: Rewrite(q, q, "none"))
+    retrieval._search_cached.cache_clear()
+    try:
+        for _ in range(3):
+            retrieval.search("degraded probe", 5, "auto", rewrite_mode="heuristic")
+    finally:
+        retrieval._search_cached.cache_clear()
+    assert calls == [True, False]  # recomputed after the degraded one, then cached
+
+
+def test_pick_matches_a_compound_reading_with_a_katakana_part() -> None:
+    """A compound's joined reading can be part katakana (テレビ + だい);
+    it must still select the entry whose reading matches."""
+    cands = [{"reading": "てれびばん"}, {"reading": "てれびだい"}]
+    assert retrieval._pick(cands, "テレビだい") is cands[1]
+
+
+def test_failed_inflection_probe_marks_the_response_degraded(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A search that had to drop the inflected-forms arm because the probe
+    failed is served but not cached; the next search retries."""
+    class Down:
+        def get_collection(self, *_):
+            raise ConnectionError("qdrant down")
+
+    computed: list[str] = []
+
+    def auto(query, num_results, *, vectors, route):
+        computed.append(query)
+        retrieval._exact_filter(query)  # consults the inflection probe
+        return []
+
+    monkeypatch.setattr(retrieval, "qdrant_client", lambda: Down())
+    monkeypatch.setattr(retrieval, "_infl_indexed_cache", None)
+    monkeypatch.setattr(retrieval, "_infl_probed_at", 0.0)
+    monkeypatch.setattr(retrieval, "embed_query", lambda *a, **k: (None, None))
+    monkeypatch.setattr(retrieval, "_auto_search", auto)
+    monkeypatch.setattr(retrieval, "rewrite_query", lambda q, mode: Rewrite(q, q, "none"))
+    retrieval._search_cached.cache_clear()
+    try:
+        first = retrieval.search("走った", 5, "auto", rewrite_mode="heuristic")
+        retrieval.search("走った", 5, "auto", rewrite_mode="heuristic")
+    finally:
+        retrieval._search_cached.cache_clear()
+    assert first.degraded and len(computed) == 2

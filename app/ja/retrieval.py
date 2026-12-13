@@ -7,7 +7,7 @@ Modes (all evaluated in eval/eval.py --ir):
                 ja          Japanese input → BM25 arm + exact-match arm
                               (kanji_form / reading), RRF with the exact arm
                               weighted higher so exact entries pin to the top
-                en_word     1-2 word English query → dense + BM25 +
+                en_word     English query of up to 3 words → dense + BM25 +
                               exact-match (gloss_keys) arms fused with RRF
                               (the fused list is 2x the per-arm cutoff), then
                               a formula query adds the exact-match,
@@ -38,8 +38,10 @@ import logging
 import re
 import threading
 import time
+from collections import OrderedDict
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
-from functools import cache, lru_cache
+from functools import cache, wraps
 from types import MappingProxyType
 from typing import Any
 
@@ -183,6 +185,35 @@ class SearchResponse:
     mode: str
     latency_ms: int
     meta: MappingProxyType[str, object] = _EMPTY_META
+    # Built while a dependency was failing (inflection-index probe or
+    # segmentation): served, but never cached, so the next request retries.
+    degraded: bool = False
+
+
+def _cache_unless_degraded(maxsize: int):
+    """lru_cache for functions returning (SearchResponse, …) that does not
+    store degraded responses. Keeps lru_cache's `cache_clear()`."""
+    def decorate(fn):
+        cache: OrderedDict = OrderedDict()
+        lock = threading.Lock()
+
+        @wraps(fn)
+        def wrapper(*args):
+            with lock:
+                if args in cache:
+                    cache.move_to_end(args)
+                    return cache[args]
+            result = fn(*args)
+            if not result[0].degraded:
+                with lock:
+                    cache[args] = result
+                    if len(cache) > maxsize:
+                        cache.popitem(last=False)
+            return result
+
+        wrapper.cache_clear = cache.clear  # ty: ignore[missing-attribute]
+        return wrapper
+    return decorate
 
 
 def _variant_forms(p: dict) -> dict | None:
@@ -275,6 +306,11 @@ def entry_forms(r: dict) -> tuple[str | None, ...]:
 # one-probe-per-TTL budget.
 _infl_indexed_cache: bool | None = None
 _infl_probed_at = 0.0
+_infl_probe_failed = False  # the last probe raised (not just "no index")
+# Set when this request's filters ran without the inflection arm because the
+# probe failed: the response is then served but not cached. Per request
+# (contextvars follow the request's thread), unlike the module-level probe state.
+_request_degraded: ContextVar[bool] = ContextVar("_request_degraded", default=False)
 _infl_probe_lock = threading.Lock()
 # Non-positive answers re-probe on this cadence instead of latching until
 # restart — one get_collection round-trip per TTL per process, never per search.
@@ -298,7 +334,7 @@ def _infl_indexed() -> bool:
     _INFL_PROBE_RETRY_S. Degradation, not a latched outage: the old all-latching
     version turned one dropped packet on the first probe into a conjugation arm
     gone until process restart."""
-    global _infl_indexed_cache, _infl_probed_at
+    global _infl_indexed_cache, _infl_probed_at, _infl_probe_failed
     if _infl_latched():
         return True
     with _infl_probe_lock:  # release guaranteed by the with-block, even on a probe error
@@ -308,12 +344,17 @@ def _infl_indexed() -> bool:
         if _infl_latched():
             return True
         if _infl_indexed_cache is not None and time.monotonic() - _infl_probed_at < _INFL_PROBE_RETRY_S:
+            if _infl_probe_failed:
+                _request_degraded.set(True)
             return False
         try:
             schema = qdrant_client().get_collection(COLLECTION).payload_schema or {}
             _infl_indexed_cache = "infl_forms" in schema
+            _infl_probe_failed = False
         except Exception:
             _infl_indexed_cache = False  # degrade now, retry after the TTL
+            _infl_probe_failed = True
+            _request_degraded.set(True)
         _infl_probed_at = time.monotonic()
         return bool(_infl_indexed_cache)
 
@@ -519,8 +560,8 @@ def _auto_search(query: str, num_results: int, *, vectors, route: str) -> list[d
         # the entry's *first* gloss — the headline translation, which is what
         # separates 出る ("to leave" is gloss 1) from 行く (gloss 4) and 問う
         # ("to ask" is gloss 1) from 頼む (gloss 3).
-        # The exact-match arm is weighted 2x so
-        # its matches always reach the fused pool: a diluted headword like 犬
+        # Both exact-match arms (sparse and dense, filtered on gloss_keys)
+        # make sure exact matches reach the fused pool: a diluted headword like 犬
         # (14 glosses spread its dense vector, cos("dog", doc) ≈ 0.39) sits at
         # deep single-arm ranks that an unweighted RRF truncates out of the
         # pool before the formula's canonical factor can ever lift it — the
@@ -889,8 +930,10 @@ def _pick(cands: list[dict], reading: str = "") -> dict | None:
     (_ambiguous) than a silently wrong first pick."""
     if reading:
         # Morpheme readings are hiragana but katakana entries store katakana
-        # readings (烏→カラス) — compare script-normalised or a katakana
-        # surface can never be disambiguated.
+        # readings (烏→カラス), and a compound's joined reading can mix both
+        # (its parts carry their entries' readings) — compare both sides
+        # script-normalised or a katakana part can never be disambiguated.
+        reading = _hira(reading)
         matches = [e for e in cands if _hira(e["reading"]) == reading]
         if len(matches) == 1:
             return matches[0]
@@ -1479,7 +1522,7 @@ def search(
 
     Results are cached per-process: the same (query, settings) pair — whether
     repeated by one user or first asked by another — is served without
-    re-embedding or re-querying. Queries are normalised (whitespace + case)
+    re-embedding or re-querying. Queries are normalised (whitespace, plus case unless romaji transliteration is on)
     before keying so superficial variants share an entry. The cache is safe
     because the collection is static between ingest runs (which restart the
     process).
@@ -1498,7 +1541,11 @@ def search(
         raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
     t0 = time.perf_counter()
     original = query.strip()
-    normalized = " ".join(query.split()).lower()
+    normalized = " ".join(query.split())
+    # Romaji transliteration reads case (HOTERU → katakana ホテル), so only the
+    # plain path folds case into the cache key.
+    if not transliterate:
+        normalized = normalized.lower()
     too_long = None
     if len(normalized) > MAX_QUERY_CHARS:
         too_long = MAX_QUERY_CHARS
@@ -1531,7 +1578,7 @@ def _ms_since(t: float) -> int:
     return int((time.perf_counter() - t) * 1000)
 
 
-@lru_cache(maxsize=512)
+@_cache_unless_degraded(maxsize=512)
 def _search_cached(
     query: str,
     num_results: int,
@@ -1546,7 +1593,7 @@ def _search_cached(
     if transliterate and (kana := transliterate_query(query)) != query:
         rw = Rewrite(query, normalise(kana), "transliterate")
     else:
-        rw = rewrite_query(query, rewrite_mode)
+        rw = rewrite_query(query.lower(), rewrite_mode)
     # Digit-typed counter ('25日') never text-matches its kanji-spelled
     # headword ('二十五日') — swap in the spelling so the real entry answers.
     if alias := _counter_alias(rw.query):
@@ -1560,6 +1607,7 @@ def _search_cached(
 def _retrieve_rewritten(
     rw: Rewrite, num_results: int, mode: str, t0: float, t1: float,
 ) -> tuple[SearchResponse, float]:
+    _request_degraded.set(False)  # filters below set it when they degrade
     # The LLM pivot puts Japanese headwords first. Try them in rank order,
     # falling back to the English gloss only when every pivot search is empty
     # (e.g. the model invented a word outside the dictionary). Explicit
@@ -1614,6 +1662,7 @@ def _retrieve_rewritten(
     t2 = t1 + embed_s
     t3 = t2 + retrieve_s
 
+    degraded = False
     meta: dict[str, object] = {
         "rewrite_ms": int((t1 - t0) * 1000),
         "embed_ms": int((t2 - t1) * 1000),
@@ -1670,6 +1719,7 @@ def _retrieve_rewritten(
                         ]
             except Exception as exc:
                 log.warning("segmentation failed for %r: %s", retrieval_query, exc)
+                degraded = True
             # Segmentation runs after t3 — without its own timer its whole cost
             # (Sudachi dict load on the cold path) hides inside latency_ms.
             meta["segment_ms"] = int((time.perf_counter() - t4) * 1000)
@@ -1683,5 +1733,6 @@ def _retrieve_rewritten(
         latency_ms,
     )
     resp = SearchResponse(results=tuple(results), rewrite=rw, mode=mode,
-                          latency_ms=latency_ms, meta=MappingProxyType(meta))
+                          latency_ms=latency_ms, meta=MappingProxyType(meta),
+                          degraded=degraded or _request_degraded.get())
     return resp, time.perf_counter()
