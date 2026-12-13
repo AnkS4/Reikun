@@ -22,7 +22,7 @@ Default suite (no suite flag): the headword benchmark against *current
 settings* — no mode/rewrite overrides, so it uses whatever the env configures
 (auto route, QUERY_REWRITE). The ranking knobs can be swept in-process;
 each is patched per variant and the search cache cleared between them (query
-rewrites stay cached, so Groq calls only happen on the first variant).
+rewrites stay cached, so LLM calls only happen on the first variant).
 Omitting a flag keeps the value committed in app/ja/retrieval.py:
 
     --canon   CANONICAL_BOOST — weight of wf_score x first-sense-gloss match
@@ -33,7 +33,7 @@ Omitting a flag keeps the value committed in app/ja/retrieval.py:
 
 Other suites (combine freely):
 
-    --modes   fixed text / hybrid / auto comparison, rewrite off (no Groq)
+    --modes   fixed text / hybrid / auto comparison, rewrite off (no LLM)
     --ir      retrieval-config suite — Hit@k / MRR / NDCG / MAP / recall over
               relevant entry IDs, overall and per gold subset
     --llm     level-aware vs generic grammar-explanation eval (active-provider judge)
@@ -63,7 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from report_meta import report_meta, stamp_line
 
 import app.ja.retrieval as retrieval
-from app.config import COLLECTION, LLM_MODEL, LLM_PROVIDER, PROC_DIR, QDRANT_URL, QUERY_REWRITE, qdrant_client
+from app.config import COLLECTION, LLM_MODEL, LLM_PROVIDER, QDRANT_URL, QUERY_REWRITE, proc_dir, qdrant_client
 from app.ja.retrieval import search
 
 EXAMPLES = """\
@@ -88,7 +88,7 @@ examples:
   # ranking-knob sweep (CANONICAL_BOOST x PREFETCH_MIN)
   uv run python eval/eval.py --canon 2 3 --pool 200
 
-  # retrieval-config grid (--no-llm skips the Groq configuration)
+  # retrieval-config grid (--no-llm skips the LLM configuration)
   uv run python eval/eval.py --ir --no-llm
   uv run python eval/eval.py --ir --subsets all --publish      # → eval/reports/
   uv run python eval/eval.py --ir --subsets ja-only --publish \\
@@ -97,7 +97,7 @@ examples:
   # mode comparison (text / hybrid / auto)
   uv run python eval/eval.py --modes
 
-  # grammar-prompt eval (Groq quota)
+  # grammar-prompt eval (LLM quota)
   uv run python eval/eval.py --llm --sentences 2
 """
 
@@ -207,7 +207,7 @@ def load_gold_qrels(subsets=DEFAULT_SUBSETS) -> list[dict]:
     from chunks.json (= Qdrant point IDs), so no live collection is needed
     at load time.
     """
-    chunks = json.loads((PROC_DIR / "chunks.json").read_text(encoding="utf-8"))
+    chunks = json.loads((proc_dir("ja") / "chunks.json").read_text(encoding="utf-8"))
     by_form: dict[str, list[int]] = {}
     for c in chunks:
         forms = [c.get("kanji_form"), c.get("reading")]
@@ -454,7 +454,7 @@ def headword_suite(args) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Mode comparison — text / hybrid / auto, rewrite off (no Groq calls).
+# Mode comparison — text / hybrid / auto, rewrite off (no LLM calls).
 # ---------------------------------------------------------------------------
 
 def modes_suite(args) -> None:
@@ -700,7 +700,7 @@ FALLBACK_SENTENCES = [
 def load_sentences(n: int) -> list[dict]:
     """First example sentence of each gold query's first relevant entry (deduped)."""
     gold = load_gold_qrels()
-    chunks = {c["id"]: c for c in json.loads((PROC_DIR / "chunks.json").read_text(encoding="utf-8"))}
+    chunks = {c["id"]: c for c in json.loads((proc_dir("ja") / "chunks.json").read_text(encoding="utf-8"))}
     out, seen = [], set()
     for q in gold:
         for rid in q["relevant_ids"]:
@@ -807,7 +807,7 @@ def llm_markdown(rows: list[dict], summary: list[dict], meta: dict | None = None
         "# LLM evaluation — level-aware vs generic grammar prompt",
         "",
         f"{len(rows) // (len(LEVELS) * len(PROMPTS))} sentences x levels {', '.join(LEVELS)} x 2 prompts. "
-        "Judge = Groq (blind to prompt variant), scores 1-5.",
+        f"Judge = {LLM_PROVIDER} {LLM_MODEL} (blind to prompt variant), scores 1-5.",
         "",
     ]
     if meta:
@@ -896,7 +896,7 @@ def main() -> None:
                         help="--ir configurations to run (default: all)")
     parser.add_argument("--k", type=int, default=5, help="--ir top-k (default: %(default)s)")
     parser.add_argument("--no-llm", action="store_true",
-                        help="--ir: skip configurations that call the Groq API")
+                        help="--ir: skip configurations that call the LLM API")
     parser.add_argument("--llm", action="store_true",
                         help="run the grammar-explanation LLM-judge eval")
     parser.add_argument("--sentences", type=int, default=5,

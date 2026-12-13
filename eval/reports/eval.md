@@ -4,8 +4,8 @@ Reproducible evaluation scripts live in `eval/`; runs write to `eval/results/` (
 
 | Script | What it measures | Required setup | Outputs | API calls | Typical runtime |
 |---|---|---|---|---|---|
-| `eval/eval.py` | Headword Hit@1/2/5 vs gold, **per gold category** (default); `--canon/--pool/--common/--head` sweep; `--report` curated category report; `--modes` text/hybrid/auto; `--ir` Hit@k/MRR/NDCG/MAP grid (optionally per subset, e.g. the Japanese view); `--llm` judge eval | Qdrant running with `jmdict_chunks` indexed (`GROQ_API_KEY` for `--llm` and LLM `--ir` configs) | `eval_headword_*`, `eval_grid_*.csv`, `eval_modes_*`, `retrieval_eval.*`, `llm_eval.*` in `eval/results/`; `--report`/`--publish` write the curated copies here | None for headword/modes/`--ir --no-llm`; Groq otherwise | headword ~30s (360 queries); `--ir` full grid ~2min (6 configs) + ~1min for the LLM config; `--llm` ~4–5min (30 calls/min cap) |
-| `eval/embed_model_bench.py` | Dense embedding model throughput and retrieval accuracy (vector-only, in-memory) | `data/processed/chunks.json` and `eval/gold_set.tsv` | `eval/results/embed_model_bench.json` | None | ~20min (first run may download models) |
+| `eval/eval.py` | Headword Hit@1/2/5 vs gold, **per gold category** (default); `--canon/--pool/--common/--head` sweep; `--report` curated category report; `--modes` text/hybrid/auto; `--ir` Hit@k/MRR/NDCG/MAP grid (optionally per subset, e.g. the Japanese view); `--llm` judge eval | Qdrant running with `jmdict_chunks` indexed (the active LLM provider's key for `--llm` and LLM `--ir` configs) | `eval_headword_*`, `eval_grid_*.csv`, `eval_modes_*`, `retrieval_eval.*`, `llm_eval.*` in `eval/results/`; `--report`/`--publish` write the curated copies here | None for headword/modes/`--ir --no-llm`; LLM provider otherwise | headword ~30s (360 queries); `--ir` full grid ~2min (6 configs) + ~1min for the LLM config; `--llm` ~4–5min (30 calls/min cap) |
+| `eval/embed_model_bench.py` | Dense embedding model throughput and retrieval accuracy (vector-only, in-memory) | `data/processed/ja/chunks.json` and `eval/gold_set.tsv` | `eval/results/embed_model_bench.json` | None | ~20min (first run may download models) |
 
 Runtimes are approximate on a modest CPU with local Qdrant; embedding-model and LLM cold starts can add time on the first run.
 
@@ -77,7 +77,7 @@ Run the retrieval benchmark without any paid API calls:
 uv run python eval/eval.py --ir --no-llm
 ```
 
-Run the full grid, including `auto` LLM rewriting (uses Groq quota):
+Run the full grid, including `auto` LLM rewriting (uses LLM quota):
 
 ```bash
 uv run python eval/eval.py --ir

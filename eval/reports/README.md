@@ -11,9 +11,9 @@ generated=<YYYY-MM-DD HH:MM UTC> · version=<app version> · commit=<git sha>[+d
 | report | files | what it measures | regenerate with |
 |---|---|---|---|
 | **Headword (category report)** | `headword_eval.md` · `headword_eval.json` | Hit@1/2/5 per gold category on the 360-query set — the headline ranking number | `uv run python eval/eval.py --subsets all --report` |
-| **Retrieval grid** | `retrieval_eval.md` · `retrieval_eval.json` | Hit@k / MRR / NDCG / MAP per retrieval mode (vector, BM25, hybrid, auto) over all 360 queries | `uv run python eval/eval.py --ir --subsets all --publish` (add `--no-llm` to skip the Groq config) |
+| **Retrieval grid** | `retrieval_eval.md` · `retrieval_eval.json` | Hit@k / MRR / NDCG / MAP per retrieval mode (vector, BM25, hybrid, auto) over all 360 queries | `uv run python eval/eval.py --ir --subsets all --publish` (add `--no-llm` to skip the LLM config) |
 | **JA subsets** | `retrieval_eval_ja.md` · `retrieval_eval_ja.json` | the same grid over the 180 Japanese exact-lookup queries | `uv run python eval/eval.py --ir --subsets ja-only --publish --report-name retrieval_eval_ja` |
-| **LLM judge** | `llm_eval.md` · `llm_eval.json` | level-aware vs generic grammar prompts, judged by Groq | `uv run python eval/eval.py --llm` |
+| **LLM judge** | `llm_eval.md` · `llm_eval.json` | level-aware vs generic grammar prompts, judged by the configured LLM provider | `uv run python eval/eval.py --llm` |
 | **Embedding models** | `embed_model_bench.json` | dense-model throughput and vector-only retrieval accuracy | `uv run python eval/embed_model_bench.py` (JSON only — no markdown twin) |
 | **Descriptive model sweep** | `descriptive_models.md` · `descriptive_models.json` | Hit@1/2/5 across the 60 descriptive queries for every shipped provider/model pair (current Japanese pivot) | per provider/model: `uv run python eval/eval.py --subsets en_descriptive` |
 
