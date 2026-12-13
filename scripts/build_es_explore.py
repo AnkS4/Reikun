@@ -1,21 +1,29 @@
 #!/usr/bin/env python3
-"""Build compact browse indexes from the existing Spanish data refresh."""
+"""Build the Spanish verb and idiom browse indexes (verbs.json, idioms.json).
+
+build_chunks_es.py calls `write_indexes` in-process with the chunks it just
+built and the idiom candidates it collected during its own scans, so a normal
+refresh never re-reads the extracts. Run this script directly only to rebuild
+the two indexes from the files on disk:
+    uv run python scripts/build_es_explore.py
+"""
 
 from __future__ import annotations
 
-import gzip
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from unicodedata import normalize
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.es_explore import _ACCENTS as _UNACCENT  # the API's search folding; sort keys must match it
+from scripts._util import iter_jsonl, write_text_atomic
 from scripts.build_chunks_es import EN_RAW_PATH, OUT_DIR, SELF_RUN_PATH, _clean_glosses, _is_form_of
 
 _PRESENT_YO = {"first-person", "singular", "indicative", "present"}
 _PATTERNS = {"e-ie": ("e", "ie"), "o-ue": ("o", "ue"), "e-i": ("e", "i")}
-_UNACCENT = str.maketrans("áéíóúü", "aeiouu")
 
 # Reviewed starter senses and original usage examples. Match the beginning
 # of the reviewed gloss so a Wiktionary sense reorder cannot swap its meaning.
@@ -97,19 +105,24 @@ def build_verbs(chunks: list[dict]) -> list[dict]:
     return [row for _, row in result]
 
 
-def _entries(path: Path):
-    opener = gzip.open if path.suffix == ".gz" else open
-    with opener(path, "rt", encoding="utf-8") as stream:
-        for line in stream:
-            entry = json.loads(line)
-            if entry.get("lang_code") == "es":
-                yield entry
+def _key(entry: dict) -> str:
+    return normalize("NFC", entry["word"].strip()).casefold()
+
+
+def is_spanish_candidate(entry: dict) -> bool:
+    """Native-extract records build_idioms can use: proverbs and the reviewed starters."""
+    return entry.get("pos") == "proverb" or _key(entry) in _STARTER
+
+
+def is_english_candidate(entry: dict) -> bool:
+    """English-Wiktionary records build_idioms can use: multi-word entries."""
+    return len(_key(entry).split()) >= 2
 
 
 def build_idioms(spanish, english) -> list[dict]:
     records: dict[tuple[str, str], dict] = {}
     for entry in spanish:
-        word = normalize("NFC", entry["word"].strip()).casefold()
+        word = _key(entry)
         starter = _STARTER.get(word)
         if not starter and entry.get("pos") != "proverb":
             continue
@@ -128,7 +141,7 @@ def build_idioms(spanish, english) -> list[dict]:
             records.setdefault((word, kind), row)
             break
     for entry in english:
-        word = normalize("NFC", entry["word"].strip()).casefold()
+        word = _key(entry)
         if len(word.split()) < 2:
             continue
         for sense in entry.get("senses") or []:
@@ -150,25 +163,25 @@ def build_idioms(spanish, english) -> list[dict]:
     )
 
 
-def main() -> None:
-    output = Path(OUT_DIR)
-    with (output / "chunks.json").open(encoding="utf-8") as stream:
-        verbs = build_verbs(json.load(stream))
-    idioms = build_idioms(_entries(Path(SELF_RUN_PATH)), _entries(EN_RAW_PATH))
+def write_indexes(out_dir: Path, chunks: list[dict], spanish: Iterable[dict], english: Iterable[dict]) -> None:
+    """Write verbs.json and idioms.json, one entry per line (reviewable diffs)."""
+    verbs = build_verbs(chunks)
+    idioms = build_idioms(spanish, english)
     for name, entries in (("verbs", verbs), ("idioms", idioms)):
         if not entries:
             raise RuntimeError(f"No {name} generated; check the input extracts")
-        tmp = output / f"{name}.json.tmp"
-        # One entry per line keeps generated diffs reviewable.
-        with tmp.open("w", encoding="utf-8") as stream:
-            stream.write("[\n")
-            for i, row in enumerate(entries):
-                if i:
-                    stream.write(",\n")
-                stream.write(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
-            stream.write("\n]\n")
-        tmp.replace(output / f"{name}.json")
+        body = ",\n".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) for row in entries)
+        write_text_atomic(out_dir / f"{name}.json", f"[\n{body}\n]\n")
         print(f"{name}: {len(entries):,} entries")
+
+
+def main() -> None:
+    output = Path(OUT_DIR)
+    with (output / "chunks.json").open(encoding="utf-8") as stream:
+        chunks = json.load(stream)
+    spanish = (e for e in iter_jsonl(Path(SELF_RUN_PATH), lang_code="es") if is_spanish_candidate(e))
+    english = (e for e in iter_jsonl(EN_RAW_PATH, lang_code="es") if is_english_candidate(e))
+    write_indexes(output, chunks, spanish, english)
 
 
 if __name__ == "__main__":

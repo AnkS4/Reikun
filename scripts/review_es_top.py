@@ -14,12 +14,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from urllib.parse import quote
 
-ROOT = Path(__file__).resolve().parents[1]
-CHUNKS = ROOT / "data/processed/es/chunks.json"
-OUTPUT = ROOT / "data/work/es/top1000-review.tsv"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app.config import DATA_DIR, proc_dir
+
+CHUNKS = proc_dir("es") / "chunks.json"
+OUTPUT = DATA_DIR / "work" / "es" / "top1000-review.tsv"
 
 
 def main() -> None:
@@ -28,9 +32,10 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUTPUT)
     args = parser.parse_args()
 
-    chunks = json.loads(CHUNKS.read_text(encoding="utf-8"))
-    lemmas = [c for c in chunks if c.get("infl_forms") or c.get("pos") != "form-of"]
-    # build_chunks_es.py sorts by descending wf_score already; keep its order.
+    with CHUNKS.open(encoding="utf-8") as stream:
+        # Every chunk is already a lemma (build_chunks_es.py drops form-of
+        # entries) and sorted by descending wf_score; keep that order.
+        lemmas = json.load(stream)
     rows = ["rank\tword\tpos\twf_score\tfreq_band\tflags\twiktionary"]
     for rank, chunk in enumerate(lemmas[: args.count], start=1):
         missing = [

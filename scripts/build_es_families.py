@@ -6,7 +6,10 @@ by the ancestor they link to yields real word families — e.g. `matador`,
 `matarropa` and `matabuey` under *matar* — which is a different relationship
 from the existing Etymology section's flat source-language facets.
 
-This reads the **existing** extract; it never re-runs the Wiktionary extraction.
+This reads the existing self-run extract (the same one build_chunks_es.py
+reads, so families and chunks always come from one source); it never re-runs
+the Wiktionary extraction. build_chunks_es.py calls this module in-process
+after building the chunks, so a normal refresh needs no separate run.
 Both the ancestor and each member must be an entry we actually ship in
 `es_words`, so every family link has a dictionary page behind it. Grammatical
 labels ("átono", "pronombre reflexivo"), affixes ("-mente"), function words
@@ -20,20 +23,27 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import gzip
 import json
 import logging
 import mmap
 import re
+import sys
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from app.config import DATA_DIR, proc_dir
+from scripts._util import iter_jsonl, write_json_atomic
+
 log = logging.getLogger("build_es_families")
-ROOT = Path(__file__).resolve().parent.parent
-SOURCE = ROOT / "data/raw/es/es-extract.jsonl.gz"
-CHUNKS = ROOT / "data/processed/es/chunks.json"
-OUTPUT = ROOT / "data/processed/es/families.json"
+SOURCE = DATA_DIR / "work" / "es" / "es-selfrun.jsonl"  # = build_chunks_es.SELF_RUN_PATH
+CHUNKS = proc_dir("es") / "chunks.json"
+OUTPUT = proc_dir("es") / "families.json"
+# Default index shape (also used by build_chunks_es.py's in-process build).
+LIMIT, MIN_MEMBERS, MAX_MEMBERS = 120, 4, 40
 
 # Words that are grammatical categories, affixes, function words or origin
 # languages rather than real family ancestors. Without this the top "families"
@@ -92,43 +102,80 @@ def _ancestor(value: object, readings: dict[str, str]) -> str | None:
     return canonical
 
 
-def build(source: Path, chunks: Path, *, limit: int, min_members: int, max_members: int) -> list[dict]:
-    readings = load_readings(chunks)
-    links: dict[str, set[str]] = defaultdict(set)
-    glosses: dict[str, str] = {}
-    with gzip.open(source, "rt", encoding="utf-8") as handle:
-        for line in handle:
-            entry = json.loads(line)
-            if entry.get("lang_code") != "es":
-                continue
-            word = (entry.get("word") or "").strip()
-            if not word:
-                continue
-            glosses.setdefault(word.lower(), _first_gloss(entry))
-            for link in entry.get("etymology_links") or []:
-                if not isinstance(link, list) or not link:
-                    continue
-                ancestor = _ancestor(link[0], readings)
-                if ancestor and ancestor.lower() != word.lower():
-                    links[ancestor.lower()].add(word)
+class Collector:
+    """Accumulates what the family index needs from one pass over the
+    extract: each word's first gloss and the raw ancestor links. Ancestors
+    are resolved later against the shipped readings (`families`), so the
+    caller can feed records before the chunks exist."""
 
-    families = []
-    for key, descendants in links.items():
-        ancestor = readings[key]
-        members = []
-        for word in sorted(descendants):
-            low = word.lower()
-            gloss = glosses.get(low, "")
-            if low == key or low not in readings or not _WORD_RE.fullmatch(word) or len(word) < 3:
-                continue
-            if _NOISE_GLOSS_RE.match(gloss):
-                continue
-            members.append({"word": readings[low], "gloss": gloss})
-        if min_members <= len(members) <= max_members:
-            families.append({"word": ancestor, "members": members})
-    families.sort(key=lambda family: (-len(family["members"]), family["word"].lower()))
-    log.info("%d raw ancestors → %d usable families", len(links), len(families))
-    return families[:limit]
+    def __init__(self) -> None:
+        self.glosses: dict[str, str] = {}
+        self.links: list[tuple[str, str]] = []  # (descendant word, raw ancestor link)
+
+    def add(self, entry: dict) -> None:
+        if entry.get("lang_code") != "es":
+            return
+        word = (entry.get("word") or "").strip()
+        if not word:
+            return
+        self.glosses.setdefault(word.lower(), _first_gloss(entry))
+        for link in entry.get("etymology_links") or []:
+            if isinstance(link, list) and link:
+                self.links.append((word, link[0]))
+
+    def families(self, readings: dict[str, str], *, limit: int, min_members: int,
+                 max_members: int) -> list[dict]:
+        links: dict[str, set[str]] = defaultdict(set)
+        for word, raw in self.links:
+            ancestor = _ancestor(raw, readings)
+            if ancestor and ancestor.lower() != word.lower():
+                links[ancestor.lower()].add(word)
+        families = []
+        for key, descendants in links.items():
+            ancestor = readings[key]
+            members = []
+            for word in sorted(descendants):
+                low = word.lower()
+                gloss = self.glosses.get(low, "")
+                if low == key or low not in readings or not _WORD_RE.fullmatch(word) or len(word) < 3:
+                    continue
+                if _NOISE_GLOSS_RE.match(gloss):
+                    continue
+                members.append({"word": readings[low], "gloss": gloss})
+            if min_members <= len(members) <= max_members:
+                families.append({"word": ancestor, "members": members})
+        families.sort(key=lambda family: (-len(family["members"]), family["word"].lower()))
+        log.info("%d raw ancestors → %d usable families", len(links), len(families))
+        return families[:limit]
+
+
+def readings_of(chunks: Iterable[dict]) -> dict[str, str]:
+    """lowercased surface → canonical surface, from in-memory chunks (same
+    result as load_readings on the written file)."""
+    readings: dict[str, str] = {}
+    for chunk in chunks:
+        if word := chunk.get("reading"):
+            readings.setdefault(word.lower(), word)
+    return readings
+
+
+def build(source: Path, chunks: Path, *, limit: int, min_members: int, max_members: int) -> list[dict]:
+    """Standalone build: one pass over `source` (plain or .gz JSONL)."""
+    collector = Collector()
+    for entry in iter_jsonl(source, lang_code="es"):
+        collector.add(entry)
+    return collector.families(load_readings(chunks), limit=limit,
+                              min_members=min_members, max_members=max_members)
+
+
+def write(families: list[dict], out: Path, source: Path) -> None:
+    write_json_atomic(out, {
+        "schema": 1,
+        "source": f"Spanish Wiktionary etymology_links ({source.name}) ∩ es_words",
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "families": families,
+    }, compact=True)
+    log.info("wrote %d families to %s", len(families), out)
 
 
 def main() -> None:
@@ -136,9 +183,9 @@ def main() -> None:
     parser.add_argument("--source", type=Path, default=SOURCE)
     parser.add_argument("--chunks", type=Path, default=CHUNKS)
     parser.add_argument("--out", type=Path, default=OUTPUT)
-    parser.add_argument("--limit", type=int, default=120)
-    parser.add_argument("--min-members", type=int, default=4)
-    parser.add_argument("--max-members", type=int, default=40)
+    parser.add_argument("--limit", type=int, default=LIMIT)
+    parser.add_argument("--min-members", type=int, default=MIN_MEMBERS)
+    parser.add_argument("--max-members", type=int, default=MAX_MEMBERS)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -146,15 +193,7 @@ def main() -> None:
         args.source, args.chunks,
         limit=args.limit, min_members=args.min_members, max_members=args.max_members,
     )
-    payload = {
-        "schema": 1,
-        "source": "Spanish Wiktionary etymology_links (es-extract.jsonl.gz) ∩ es_words",
-        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "families": families,
-    }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    log.info("wrote %d families to %s", len(families), args.out)
+    write(families, args.out, args.source)
 
 
 if __name__ == "__main__":

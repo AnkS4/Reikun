@@ -14,15 +14,18 @@ inflected surfaces in `infl_forms` (the exact-match arm) so a typed
 conjugation ("hablas") resolves to the lemma without ingesting 580k
 form-of points.
 
+The same run also rebuilds the files derived from the extract, from what it
+already holds in memory (no second pass over the 1.2 GB extract):
+families.json (scripts/build_es_families.py), verbs.json and idioms.json
+(scripts/build_es_explore.py).
+
 Usage:
     uv run python scripts/build_chunks_es.py            # full run
     uv run python scripts/build_chunks_es.py --limit 5000
 """
 
 import argparse
-import gzip
 import hashlib
-import json
 import logging
 import re
 import sys
@@ -33,19 +36,21 @@ from pathlib import Path
 from wordfreq import zipf_frequency
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from app.config import CHUNKS_SCHEMA, proc_dir, raw_dir
+from app.config import CHUNKS_SCHEMA, DATA_DIR, RAW_DIR, proc_dir, raw_dir
 from app.query_rewrite import gloss_keys
+from scripts import build_es_families
+from scripts._util import iter_jsonl, write_json_atomic
 from scripts.build_tatoeba_es import attach_tatoeba_examples
 
 log = logging.getLogger(__name__)
 
-SELF_RUN_PATH = raw_dir("ja").parent.parent / "work" / "es" / "es-selfrun.jsonl"
+SELF_RUN_PATH = DATA_DIR / "work" / "es" / "es-selfrun.jsonl"
 OUT_DIR = proc_dir("es")
 # The English-Wiktionary slice (scripts/filter_lang.py output): the same
 # Spanish words with ENGLISH glosses — the layer English→Spanish search needs
 # (JMdict's whole point: Japanese words explained in English; the es edition
 # only explains them in Spanish).
-EN_RAW_PATH = raw_dir("ja").parent.parent / "raw" / "en" / "raw-wiktextract-es.jsonl.gz"
+EN_RAW_PATH = RAW_DIR / "en" / "raw-wiktextract-es.jsonl.gz"
 
 # A sense whose glosses read like a form-of definition ("plural of casa") is
 # the fallback signal when wiktextract's form-of tag is absent.
@@ -76,6 +81,19 @@ def _stable_id(word: str, pos: str) -> int:
     pack uses ent_seq ints, so this mirrors that with a hash."""
     digest = hashlib.md5(f"{word}#{pos}".encode()).digest()
     return int.from_bytes(digest[:8], "big") >> 1
+
+
+def _add_unique(out: list[str], glosses, *, cap: int | None = None) -> None:
+    """Append stripped, case-insensitively new glosses to `out` (in place),
+    stopping once it holds `cap` items."""
+    seen = {g.lower() for g in out}
+    for g in glosses:
+        if cap is not None and len(out) >= cap:
+            return
+        g = g.strip()
+        if g and g.lower() not in seen:
+            seen.add(g.lower())
+            out.append(g)
 
 
 def _clean_glosses(sense: dict, cap: int = 3) -> list[str]:
@@ -131,9 +149,7 @@ def _chunk(entry: dict) -> dict:
         if not glosses:
             continue
         sense_rows.append({"glosses": glosses, "pos": [pos] if pos else []})
-        for g in glosses:
-            if g.lower() not in {a.lower() for a in all_glosses}:
-                all_glosses.append(g)
+        _add_unique(all_glosses, glosses)
     meanings = all_glosses[:6]
     text = f"{word}: {'; '.join(meanings)}"
     sounds = entry.get("sounds") or []
@@ -191,23 +207,25 @@ def _chunk(entry: dict) -> dict:
     return chunk
 
 
-def _load_en_glosses() -> dict[tuple[str, str], dict]:
+def _load_en_glosses(idiom_candidates: list[dict] | None = None) -> dict[tuple[str, str], dict]:
     """(word.lower(), pos) → best English-Wiktionary entry (the lemma-shaped
-    one with the most senses), from the raw en-edition Spanish slice."""
+    one with the most senses), from the raw en-edition Spanish slice.
+    Records the idiom index can use are appended to `idiom_candidates`
+    during the same pass."""
+    from scripts.build_es_explore import is_english_candidate  # imports this module
+
     index: dict[tuple[str, str], tuple[int, dict]] = {}
     if not EN_RAW_PATH.exists():
         log.warning("No en-gloss slice at %s — chunks stay native-Spanish only.", EN_RAW_PATH)
         return {}
-    with gzip.open(EN_RAW_PATH, "rt", encoding="utf-8") as f:
-        for line in f:
-            entry = json.loads(line)
-            if entry.get("lang_code") != "es":
-                continue
-            senses = entry.get("senses") or []
-            key = (entry["word"].lower(), entry.get("pos") or "")
-            rank = (len(senses), 0 if (senses and _is_form_of(senses[0])) else 1)
-            if key not in index or rank > index[key][0]:
-                index[key] = (rank, entry)
+    for entry in iter_jsonl(EN_RAW_PATH, lang_code="es"):
+        if idiom_candidates is not None and is_english_candidate(entry):
+            idiom_candidates.append(entry)
+        senses = entry.get("senses") or []
+        key = (entry["word"].lower(), entry.get("pos") or "")
+        rank = (len(senses), 0 if (senses and _is_form_of(senses[0])) else 1)
+        if key not in index or rank > index[key][0]:
+            index[key] = (rank, entry)
     log.info("en-gloss index: %s (word, pos) keys", f"{len(index):,}")
     return index
 
@@ -225,14 +243,7 @@ def _merge_en(chunk: dict, en_entry: dict | None) -> None:
     en_senses = en_entry.get("senses") or []
     en_glosses: list[str] = []
     for s in en_senses:
-        for g in (s.get("glosses") or s.get("raw_glosses") or []):
-            g = g.strip()
-            if g and g.lower() not in {x.lower() for x in en_glosses}:
-                en_glosses.append(g)
-            if len(en_glosses) >= 6:
-                break
-        if len(en_glosses) >= 6:
-            break
+        _add_unique(en_glosses, s.get("glosses") or s.get("raw_glosses") or [], cap=6)
     chunk["definitions_es"] = chunk["meanings"]
     if en_glosses:
         chunk["meanings"] = en_glosses
@@ -283,7 +294,9 @@ def assign_freq_bands(chunks: list[dict]) -> None:
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Build Spanish chunks from the wiktextract self-run.")
-    parser.add_argument("--limit", type=int, default=None, help="cap entries (testing)")
+    parser.add_argument("--limit", type=int, default=None,
+                        help="keep only the N most frequent lemmas in the output (testing; "
+                             "the whole extract is still scanned)")
     args = parser.parse_args()
 
     src = Path(SELF_RUN_PATH)
@@ -292,26 +305,34 @@ def main() -> None:
             f"Missing: {src}\nRe-run the wiktextract extraction before building Spanish chunks."
         )
 
+    from scripts.build_es_explore import is_spanish_candidate, write_indexes  # imports this module
+
     t0 = time.time()
     seen: dict[tuple[str, str], tuple[int, dict]] = {}
     scanned = form_of = 0
-    with src.open(encoding="utf-8") as f:
-        for line in f:
-            entry = json.loads(line)
-            if entry.get("lang_code") != "es" or entry.get("pos") in (None, "suffix", "prefix", "infix"):
-                continue
-            scanned += 1
-            senses = entry.get("senses") or []
-            if not senses or all(_is_form_of(s) for s in senses):
-                form_of += 1
-                continue
-            key = (entry["word"], entry.get("pos") or "")
-            rank = (len(senses), bool(entry.get("sounds")))
-            if key not in seen or rank > seen[key][0]:
-                seen[key] = (rank, entry)
+    # One pass feeds all three outputs: the families index needs every es
+    # record (affixes included), the idiom index only a few hundred.
+    families = build_es_families.Collector()
+    es_idioms: list[dict] = []
+    for entry in iter_jsonl(src, lang_code="es"):
+        families.add(entry)
+        if is_spanish_candidate(entry):
+            es_idioms.append(entry)
+        if entry.get("pos") in (None, "suffix", "prefix", "infix"):
+            continue
+        scanned += 1
+        senses = entry.get("senses") or []
+        if not senses or all(_is_form_of(s) for s in senses):
+            form_of += 1
+            continue
+        key = (entry["word"], entry.get("pos") or "")
+        rank = (len(senses), bool(entry.get("sounds")))
+        if key not in seen or rank > seen[key][0]:
+            seen[key] = (rank, entry)
 
     chunks = [_chunk(e) for _, e in seen.values()]
-    en_index = _load_en_glosses()
+    en_idioms: list[dict] = []
+    en_index = _load_en_glosses(en_idioms)
     if en_index:
         merged = 0
         for c in chunks:
@@ -332,19 +353,18 @@ def main() -> None:
         chunks = chunks[: args.limit]
 
     out_dir = Path(OUT_DIR)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "chunks.json").write_text(
-        json.dumps(chunks, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    (out_dir / "chunks.meta.json").write_text(json.dumps({
+    write_json_atomic(out_dir / "chunks.json", chunks, compact=True)
+    write_json_atomic(out_dir / "chunks.meta.json", {
         "schema": CHUNKS_SCHEMA,
         "entries": len(chunks),
         "tatoeba_entries": tatoeba_examples,
         "source": (
             "eswiktionary content export 2026-11-01 via wiktextract --edition es; "
+            "English Wiktionary Spanish entries (kaikki raw extract) for English glosses; "
             "official Tatoeba spa/eng linked detailed exports"
         ),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()),
-    }, indent=2) + "\n", encoding="utf-8")
+    })
 
     log.info("Scanned %s es entries (%s form-of skipped) → %s lemma chunks in %.0fs",
              f"{scanned:,}", f"{form_of:,}", f"{len(chunks):,}", time.time() - t0)
@@ -352,6 +372,17 @@ def main() -> None:
     for c in chunks:
         by_pos[c["pos"]] += 1
     log.info("POS: %s", dict(sorted(by_pos.items(), key=lambda kv: -kv[1])))
+
+    if args.limit:  # a test-sized chunks file must not overwrite the shipped indexes
+        log.info("--limit set: families.json, verbs.json and idioms.json left unchanged.")
+        return
+    # Derived indexes, from the chunks just written and the records collected above.
+    build_es_families.write(
+        families.families(build_es_families.readings_of(chunks), limit=build_es_families.LIMIT,
+                          min_members=build_es_families.MIN_MEMBERS,
+                          max_members=build_es_families.MAX_MEMBERS),
+        out_dir / "families.json", src)
+    write_indexes(out_dir, chunks, es_idioms, en_idioms)
 
 
 if __name__ == "__main__":

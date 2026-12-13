@@ -3,9 +3,9 @@
 #
 # What this automates:
 #   - weekly Tatoeba exports (sentences, links) into data/raw/es/
-#   - rebuild of the etymology-link families index (scripts/build_es_families.py)
-#   - rebuild of Spanish chunks, reattaching Tatoeba examples (build_chunks_es.py)
-#   - rebuild of the verb and idiom browse indexes (build_es_explore.py)
+#   - rebuild of Spanish chunks with Tatoeba examples (build_chunks_es.py),
+#     which in the same pass rebuilds the etymology-link families index and
+#     the verb and idiom browse indexes (families/verbs/idioms.json)
 #   - optional local Qdrant payload refresh + cloud snapshot upload
 #
 # NOT automated: the es-Wiktionary self-extract (scripts/filter_namespaces.py →
@@ -42,10 +42,8 @@ for url in "${FILES[@]}"; do
   echo "  $name $(du -h "$RAW/$name" | cut -f1)"
 done
 
-echo "Rebuilding Spanish chunks and browse indexes…"
-uv run python scripts/build_es_families.py
+echo "Rebuilding Spanish chunks, families and browse indexes…"
 uv run python scripts/build_chunks_es.py
-uv run python scripts/build_es_explore.py
 
 if $UPLOAD; then
   set -a
@@ -56,9 +54,9 @@ if $UPLOAD; then
   QDRANT_URL=http://localhost:6333 QDRANT_COLLECTION=es_words \
     uv run python scripts/ingest.py --lang es --update --reuse-vectors
   echo "Uploading snapshot to the cloud cluster…"
+  # cloud_ingest.py compares the target's point count with the source's and
+  # exits non-zero on a mismatch, so no separate check is needed.
   uv run python scripts/cloud_ingest.py --collection es_words --force
-  echo "Verifying cloud counts…"
-  curl -sS "${QDRANT_URL%/}/collections/es_words" | head -c 200 || true
 else
   echo "Files rebuilt. To refresh Qdrant, rerun with --upload."
 fi

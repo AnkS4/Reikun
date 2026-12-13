@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Join official Tatoeba Spanish-English exports and match examples to lemmas.
 
-Inputs (weekly exports) belong in data/raw/es/: Spanish/English detailed
-sentences, Spanish-English links and the Spanish user-language table. Every
+Inputs (weekly exports, downloaded by scripts/sync_es_data.sh) belong in
+data/raw/es/: Spanish and English detailed sentences and the Spanish-English
+links. Every
 stored pair includes both sentence IDs and author names so the UI can attribute
 the CC BY 2.0 FR material and link back to its source.
 
