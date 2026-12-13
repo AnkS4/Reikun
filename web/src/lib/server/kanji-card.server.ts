@@ -2,7 +2,7 @@
 // server-only: the committed kanji tables stay out of the browser bundle.
 import table from '../../../../data/processed/ja/kanji_table.json';
 import strokes from '../../../../data/processed/ja/strokes.json';
-import type { CommonWord, KanjiCard, MetaBadge } from '#lib/api.ts';
+import type { CommonWord, KanjiCard, KanjiInitialData, MetaBadge } from '#lib/api.ts';
 import { isKanji } from '#lib/kanji.ts';
 
 type RawWord = {
@@ -24,7 +24,6 @@ type RawKanji = {
 	common_words?: RawWord[] | null;
 };
 
-export type KanjiInitialData = { card: KanjiCard | null; missing: boolean; error: string };
 
 const rawTable = table as Record<string, RawKanji>;
 const rawStrokes = strokes as Record<string, KanjiCard['stroke']>;

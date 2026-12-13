@@ -20,6 +20,8 @@ export type EsExampleSentence = components['schemas']['EsExampleSentence'];
 export type Segment = components['schemas']['Segment'];
 export type RubyPart = components['schemas']['RubyPart'];
 export type KanjiCard = components['schemas']['KanjiCard'];
+/** A prerendered kanji page's card, inlined at build time (see lib/server/kanji-card.server.ts). */
+export type KanjiInitialData = { card: KanjiCard | null; missing: boolean; error: string };
 export type CommonWord = components['schemas']['CommonWord'];
 export type MetaBadge = components['schemas']['MetaBadge'];
 export type KanjiHover = components['schemas']['KanjiHover'];

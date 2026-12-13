@@ -10,6 +10,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
+	import Pager from '#lib/components/Pager.svelte';
 
 	// One page of the grid; eight columns of six rows on desktop, and the
 	// API cap keeps a foulest-offset request from doing more work than this.
@@ -241,13 +242,7 @@
 					</a>
 				{/each}
 			</div>
-			{#if pages > 1}
-				<nav class="kg-pager" aria-label={t('groupPages')}>
-					{#if pageNo > 1}<a class="btn-3d" href={pageHref(pageNo - 2)}>{t('previous')}</a>{/if}
-					<span class="kg-pager-label">{t('pageOf', { page: formatNumber(pageNo), pages: formatNumber(pages) })}</span>
-					{#if pageNo < pages}<a class="btn-3d" href={pageHref(pageNo)}>{t('next')}</a>{/if}
-				</nav>
-			{/if}
+			<Pager current={pageNo} total={pages} href={(p) => pageHref(p - 1)} />
 		{/if}
 	{/if}
 </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ApiError, apiKanjiCard, type KanjiCard as Card } from '#lib/api.ts';
+	import { ApiError, apiKanjiCard, type KanjiCard as Card, type KanjiInitialData } from '#lib/api.ts';
 	import { clampTip } from '#lib/tooltip.ts';
 	import Ruby from './Ruby.svelte';
 	import StrokeSvg from './StrokeSvg.svelte';
@@ -22,13 +22,7 @@
 			tipKey: 'kunTip' as const
 		}
 	]);
-	interface InitialData {
-		card: Card | null;
-		missing: boolean;
-		error: string;
-	}
-
-	let { char, initialData }: { char: string; initialData?: InitialData } = $props();
+	let { char, initialData }: { char: string; initialData?: KanjiInitialData } = $props();
 
 	let fetchedCard = $state.raw<Card | null>(null);
 	let fetchedMissing = $state(false);

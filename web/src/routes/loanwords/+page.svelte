@@ -15,6 +15,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import ResultCard from '#lib/components/ResultCard.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
+	import Pager from '#lib/components/Pager.svelte';
 
 	const PAGE_SIZE = 50;
 
@@ -127,13 +128,7 @@
 		{#each listing.results as r, i (`${r.id ?? r.text}-${i}`)}
 			<ResultCard result={r} {level} onSearchWord={searchWord} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
 		{/each}
-		{#if pages > 1}
-			<nav class="kg-pager" aria-label={t('groupPages')}>
-				{#if pageNo > 0}<a class="btn-3d" href={pageHref(pageNo - 1)}>{t('previous')}</a>{/if}
-				<span class="kg-pager-label">{t('pageOf', { page: formatNumber(pageNo + 1), pages: formatNumber(pages) })}</span>
-				{#if pageNo + 1 < pages}<a class="btn-3d" href={pageHref(pageNo + 1)}>{t('next')}</a>{/if}
-			</nav>
-		{/if}
+		<Pager current={pageNo + 1} total={pages} href={(p) => pageHref(p - 1)} />
 	{:else if facets}
 		<!-- Same card grid the kanji-group value pickers use: facet label in
 		     the glyph slot, count + unit in the mono meta line. -->

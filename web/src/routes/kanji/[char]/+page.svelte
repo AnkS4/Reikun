@@ -11,12 +11,12 @@
 	import { t } from '#lib/i18n.svelte.ts';
 	import { isKanji } from '#lib/kanji.ts';
 	import { openRandomKanji } from '#lib/random-kanji.ts';
-	import { LEVELS, type Level } from '#lib/api.ts';
+	import { LEVELS, type KanjiInitialData, type Level } from '#lib/api.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
 	import { transliterate } from '#lib/transliterate.svelte.ts';
 
 	const char = $derived(page.params.char ?? '');
-	let { data }: { data: { initialData: { card: import('#lib/api.ts').KanjiCard | null; missing: boolean; error: string } } } = $props();
+	let { data }: { data: { initialData: KanjiInitialData } } = $props();
 
 	let qInput = $state('');
 	let searchInput = $state<HTMLInputElement>();

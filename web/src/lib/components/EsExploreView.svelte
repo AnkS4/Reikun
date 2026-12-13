@@ -5,6 +5,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, i18n, t } from '#lib/i18n.svelte.ts';
+	import Pager from '#lib/components/Pager.svelte';
 	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
 	let { section }: { section: EsExploreSection } = $props();
@@ -184,17 +185,7 @@
 				{/if}
 			</article>
 		{/each}
-		{#if listing.pages > 1}
-			<nav class="kg-pager" aria-label={t('groupPages')}>
-				{#if listing.page > 1}<a class="btn-3d" href={browseHref(listing.page - 1)}>{t('previous')}</a>{/if}
-				<span class="kg-pager-label">{t('pageOf', {
-					page: formatNumber(listing.page), pages: formatNumber(listing.pages)
-				})}</span>
-				{#if listing.page < listing.pages}
-					<a class="btn-3d" href={browseHref(listing.page + 1)}>{t('next')}</a>
-				{/if}
-			</nav>
-		{/if}
+		<Pager current={listing.page} total={listing.pages} href={browseHref} />
 	{/if}
 </div>
 

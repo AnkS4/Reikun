@@ -7,6 +7,7 @@
 	import EsResultCard from '#lib/components/EsResultCard.svelte';
 	import Header from '#lib/components/Header.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
+	import Pager from '#lib/components/Pager.svelte';
 	import { shapeEs } from '#lib/lang/es.ts';
 
 	const PAGE_SIZE = 20;
@@ -69,15 +70,7 @@
 		{#each results as result}
 			<EsResultCard {result} />
 		{/each}
-		{#if pages > 1}
-			<nav class="kg-pager" aria-label={t('groupPages')}>
-				{#if pageNo > 0}<a class="btn-3d" href={browseHref(lang, Math.min(pageNo - 1, pages - 1))}>{t('previous')}</a>{/if}
-				{#if pageNo < pages}
-					<span class="kg-pager-label">{t('pageOf', { page: formatNumber(pageNo + 1), pages: formatNumber(pages) })}</span>
-				{/if}
-				{#if pageNo + 1 < pages}<a class="btn-3d" href={browseHref(lang, pageNo + 1)}>{t('next')}</a>{/if}
-			</nav>
-		{/if}
+		<Pager current={pageNo + 1} total={pages} href={(p) => browseHref(lang, p - 1)} />
 	{:else if facets.length}
 		<div class="kg-grid">
 			{#each facets as source (source.lang)}
