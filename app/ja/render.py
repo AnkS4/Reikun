@@ -1,10 +1,7 @@
 """
-Frontend-ready JSON shaping — the API-side counterpart of app/ui/common.py's
-HTML rendering. Everything here is plain data (no markup): the SvelteKit
-frontend renders <ruby>, chips, badges and stroke SVGs from these structures.
-
-Deliberately dependency-light (kanji_lookup + config only) so it is importable
-in the lean API image — no Streamlit, no pandas.
+Frontend-ready JSON shaping. Everything here is plain data (no markup): the
+SvelteKit frontend and the Lite pages render <ruby>, chips, badges and stroke
+SVGs from these structures. Deliberately dependency-light (app.ja.kanji only).
 """
 
 from functools import lru_cache
@@ -148,8 +145,8 @@ def kanji_card(char: str, *, strokes: bool = False) -> dict | None:
     Full kanji-card JSON for /kanji/{char}, or None when KANJIDIC2 has no entry.
 
     Beyond the raw table fields (literal, codepoint_hex, meanings, on_yomi,
-    kun_yomi, stroke_count, grade, freq, jlpt_level) this adds the pieces the
-    Streamlit card used to compose in HTML: meta badges, readings split into
+    kun_yomi, stroke_count, grade, freq, jlpt_level) this adds the display
+    pieces: meta badges, readings split into
     stem/okurigana, common words (kanji-itself word first) with ruby parts,
     and — with strokes=True — the KanjiVG stroke data as structured JSON.
     """

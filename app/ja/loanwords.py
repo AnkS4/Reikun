@@ -145,8 +145,9 @@ def _entry_has_source_lang(d: dict, lang: str) -> bool:
 
 
 def _loanwords() -> dict[str, list[dict]]:
-    """TTL-cached {lang: [result dicts]} — rebuilt in the background of a lock
-    so a cold first hit pays one scroll, later hits are dict lookups."""
+    """TTL-cached {lang: [result dicts]}: rebuilt synchronously under a lock, so
+    a cold or expired hit pays one scroll (other requests wait on the lock)
+    and later hits are dict lookups."""
     global _index, _loaded_at
     with _lock:
         if _index is None or time.monotonic() - _loaded_at > _TTL:
