@@ -113,7 +113,7 @@ def test_invalid_provider_retry_after_uses_default_delay(value):
 
 def test_chat_truncated_retries_with_bigger_budget(monkeypatch):
     budgets = []
-    from app.core.llm import provider
+    from app.common.llm import provider
 
     token_param = provider().token_param
 
@@ -265,7 +265,7 @@ def test_explain_grammar_uses_level_budget(monkeypatch):
     _patch_client(monkeypatch, client)
     ge.explain_grammar("文です。", "It is a sentence.", "N5")
     kw = client.chat.completions.create.call_args.kwargs
-    from app.core.llm import provider
+    from app.common.llm import provider
 
     assert kw[provider().token_param] == ge._LEVEL["N5"].token_budget
     assert "<sentence>文です。</sentence>" in kw["messages"][1]["content"]
@@ -312,7 +312,7 @@ def test_chat_long_retry_after_fails_over(monkeypatch):
 def test_chat_drops_reasoning_effort_when_model_rejects_it(monkeypatch):
     """A non-reasoning model 400s on reasoning_effort — the param is dropped
     and the same model retried inside that attempt (reasoning-capable path)."""
-    from app.core.llm import Provider
+    from app.common.llm import Provider
 
     calls = []
 
@@ -365,7 +365,7 @@ def test_llm_client_owns_retries(monkeypatch):
     """SDK-level retries must be off (our ladder owns them) and a timeout set."""
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     monkeypatch.setenv("LLM_PROVIDER", "groq")
-    import app.core.llm as llm
+    import app.common.llm as llm
 
     monkeypatch.setattr(llm, "api_key", lambda: "test-key")
     monkeypatch.setattr(
@@ -390,6 +390,6 @@ def test_prompt_rules_present():
 
 
 def test_providers_registered():
-    from app.core.llm import PROVIDERS
+    from app.common.llm import PROVIDERS
 
     assert set(PROVIDERS) == {"groq", "gemini", "cohere", "nebius"}

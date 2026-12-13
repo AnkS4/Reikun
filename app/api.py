@@ -34,6 +34,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.common.ratelimit import rate_limited
+from app.common.telemetry import record_search, telemetry
 from app.config import (
     APP_VERSION,
     COLLECTION,
@@ -48,8 +50,6 @@ from app.config import (
     qdrant_client,
     qdrant_slot,
 )
-from app.core.ratelimit import rate_limited
-from app.core.telemetry import record_search, telemetry
 from app.es.explore import EXPLORE_QUERY_MAX, ExploreSection, ExploreUnavailable, es_explore_page
 from app.es.families import es_families as load_es_families
 from app.es.search import ES_COLLECTION, es_conjugations, es_etymology_facets, es_etymology_page, search_es
@@ -293,7 +293,7 @@ app.include_router(es_lite_router)
 
 
 
-# Per-client request limits (see app/core/ratelimit.py) — 429 + Retry-After when exceeded.
+# Per-client request limits (see app/common/ratelimit.py) — 429 + Retry-After when exceeded.
 _explain_limit = Depends(rate_limited(RATE_LIMIT_EXPLAIN, TRUSTED_PROXY_HOPS))
 _search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, bucket="search"))
 _feedback_limit = Depends(rate_limited(RATE_LIMIT_FEEDBACK, TRUSTED_PROXY_HOPS))

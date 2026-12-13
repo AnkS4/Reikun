@@ -10,7 +10,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from app.core.ratelimit import SlidingWindowLimiter, rate_limited
+from app.common.ratelimit import SlidingWindowLimiter, rate_limited
 
 
 class FakeClock:
@@ -99,8 +99,8 @@ def test_search_surfaces_share_one_bucket() -> None:
     for i, dep in enumerate((api._search_limit, lite._search_limit, lite_es._search_limit)):
         a.add_api_route(f"/s{i}", lambda: {"ok": True}, dependencies=[dep])
     c = TestClient(a)
+    from app.common import ratelimit
     from app.config import RATE_LIMIT_SEARCH
-    from app.core import ratelimit
 
     ratelimit._BUCKETS["search"]._hits.clear()
     codes = [c.get(f"/s{n % 3}").status_code for n in range(RATE_LIMIT_SEARCH + 1)]
@@ -168,7 +168,7 @@ def test_proxy_identity_header_is_ignored_without_a_token() -> None:
 
 
 def test_signed_proxy_identity_header_names_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.core.ratelimit as rl
+    import app.common.ratelimit as rl
 
     monkeypatch.setattr(rl, "PROXY_IDENTITY_TOKEN", "secret")
     c = _app(1)
@@ -183,7 +183,7 @@ def test_signed_proxy_identity_header_names_the_client(monkeypatch: pytest.Monke
 
 
 def test_wrong_proxy_token_falls_back_to_xff(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.core.ratelimit as rl
+    import app.common.ratelimit as rl
 
     monkeypatch.setattr(rl, "PROXY_IDENTITY_TOKEN", "secret")
     c = _app(1)

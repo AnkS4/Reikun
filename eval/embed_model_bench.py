@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from report_meta import report_meta
 
-from app.core.embedder import CACHE_DIR
+from app.common.embedder import CACHE_DIR
 from eval import GOLD, load_gold_qrels
 from scripts.common.ingest import load_chunks
 

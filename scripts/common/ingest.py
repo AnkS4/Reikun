@@ -47,6 +47,7 @@ from qdrant_client.models import (
     VectorParams,
 )
 
+from app.common.embedder import VECTOR_DIM, embed_documents
 from app.config import (
     COLLECTION,
     DENSE_VECTOR,
@@ -57,7 +58,6 @@ from app.config import (
     SPARSE_VECTOR,
     proc_dir,
 )
-from app.core.embedder import VECTOR_DIM, embed_documents
 from scripts.common.util import write_json_atomic
 
 log = logging.getLogger(__name__)

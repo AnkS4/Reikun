@@ -3,8 +3,8 @@ from types import SimpleNamespace
 import pytest
 from qdrant_client.models import Document, Filter, Prefetch
 
+from app.common import embedder
 from app.config import DENSE_VECTOR, EMBED_MODEL, SPARSE_MODEL, SPARSE_VECTOR
-from app.core import embedder
 from app.es import search as es
 from app.ja import retrieval
 

@@ -13,9 +13,9 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
+from app.common.ratelimit import rate_limited
+from app.common.telemetry import record_search
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
-from app.core.ratelimit import rate_limited
-from app.core.telemetry import record_search
 from app.es.explore import (
     EXPLORE_QUERY_MAX,
     EXPRESSION_KINDS,

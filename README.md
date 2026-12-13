@@ -52,7 +52,7 @@
 - **Vector Database**: Qdrant (named dense + sparse vectors, server-side RRF hybrid)
 - **Embeddings**: FastEmbed — `all-MiniLM-L6-v2` (dense, 384-dim) + `Qdrant/bm25` (sparse), ONNX-quantized for CPU
 - **LLM**: Nebius (Nemotron-3_5-Lightning, default), Groq, Gemini, or Cohere via `LLM_PROVIDER` — powers grammar explanations, optional query rewriting, and LLM-judged evals (token-budgeted)
-- **Telemetry**: JSON events (`app/core/telemetry.py`); optional SQLite sink (`app/core/telemetry.py`)
+- **Telemetry**: JSON events (`app/common/telemetry.py`); optional SQLite sink (`app/common/telemetry.py`)
 - **Containerization**: Docker & Docker Compose
 
 ## Installation
@@ -169,7 +169,7 @@ Search state lives in the URL, so results are shareable and the browser back but
 Reikun/
 ├── app/         # FastAPI backend
 │   ├── api.py, config.py  # HTTP routes; settings from .env
-│   ├── core/        # shared: embedder, llm, query_rewrite, ratelimit, telemetry
+│   ├── common/      # shared: embedder, llm, query_rewrite, ratelimit, telemetry
 │   ├── ja/          # Japanese pack: retrieval, segment, kanji, grammar, conjugation, transliterate, …
 │   ├── es/          # Spanish pack: search, explore, families
 │   ├── lite/        # JavaScript-free Lite UI (both packs)

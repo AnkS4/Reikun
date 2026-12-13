@@ -57,6 +57,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from fastapi.routing import APIRoute
 from starlette.background import BackgroundTask
 
+from app.common.ratelimit import rate_limited
+from app.common.telemetry import record_search, telemetry
 from app.config import (
     APP_VERSION,
     COLLECTION,
@@ -65,8 +67,6 @@ from app.config import (
     WEB_BASE_URL,
     qdrant_client,
 )
-from app.core.ratelimit import rate_limited
-from app.core.telemetry import record_search, telemetry
 from app.es.search import ES_COLLECTION
 from app.ja.etymology import enrich_lsource
 from app.ja.kanji import is_kanji, kanji_group_facets, kanji_in, random_kanji

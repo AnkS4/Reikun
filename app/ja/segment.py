@@ -17,9 +17,9 @@ from qdrant_client.models import FieldCondition, Filter, MatchValue
 from sudachipy import Dictionary as _SudachiDictionary
 from sudachipy.tokenizer import Tokenizer as _SudachiTokenizer
 
+from app.common.embedder import warm_models
+from app.common.query_rewrite import JAPANESE_RANGES
 from app.config import COLLECTION, PROC_DIR, qdrant_client
-from app.core.embedder import warm_models
-from app.core.query_rewrite import JAPANESE_RANGES
 from app.ja.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.ja.kanji import has_kanji, is_kanji
 from app.ja.transliterate import hiragana_to_katakana, katakana_prolonged, katakana_to_hiragana

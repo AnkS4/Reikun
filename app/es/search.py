@@ -34,9 +34,9 @@ from qdrant_client.models import (
 )
 from wordfreq import zipf_frequency
 
+from app.common.embedder import embed_query
+from app.common.query_rewrite import Rewrite, gloss_key
 from app.config import DENSE_VECTOR, SPARSE_VECTOR, qdrant_client, qdrant_limited
-from app.core.embedder import embed_query
-from app.core.query_rewrite import Rewrite, gloss_key
 from app.ja.retrieval import (
     MAX_QUERY_CHARS,
     SearchResponse,

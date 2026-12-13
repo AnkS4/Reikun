@@ -16,7 +16,7 @@ from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 from qdrant_client import QdrantClient
 
-from app.core.llm import PROVIDERS
+from app.common.llm import PROVIDERS
 
 load_dotenv(find_dotenv(usecwd=True))
 
@@ -118,7 +118,7 @@ QDRANT_CLOUD_INFERENCE = _env("QDRANT_CLOUD_INFERENCE", "false").lower() == "tru
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 SPARSE_MODEL = os.getenv("SPARSE_MODEL", "Qdrant/bm25")
 
-# Grammar / rewrite LLM — OpenAI-compatible providers (see app/core/llm.py).
+# Grammar / rewrite LLM — OpenAI-compatible providers (see app/common/llm.py).
 # Switch with LLM_PROVIDER=nebius|groq|gemini|cohere; set the matching *_API_KEY.
 _VALID_LLM_PROVIDERS = frozenset(PROVIDERS)
 LLM_PROVIDER = _env("LLM_PROVIDER", "nebius").lower()
@@ -138,7 +138,7 @@ _prov = PROVIDERS[LLM_PROVIDER]
 LLM_MODEL = (os.getenv("LLM_MODEL") or _prov.default_model).strip()
 LLM_MODEL_FALLBACK = (os.getenv("LLM_MODEL_FALLBACK") or _prov.default_fallback).strip()
 
-# Key required by the active provider (None if unset: app.core.llm.client()
+# Key required by the active provider (None if unset: app.common.llm.client()
 # then refuses, which the explain routes answer with a 502).
 LLM_API_KEY = {
     "groq": GROQ_API_KEY,
@@ -167,7 +167,7 @@ SPARSE_VECTOR = "bm25"
 
 # ── Serving ──────────────────────────────────────────────────────────────────
 # Usage/event telemetry sink: "stdout" (one JSON line per event — the
-# stateless-instance default) or "sqlite" (the monitoring DB in app/core/telemetry.py).
+# stateless-instance default) or "sqlite" (the monitoring DB in app/common/telemetry.py).
 # Checked at import, like LLM_PROVIDER: a typo would otherwise fail every
 # request that records an event.
 TELEMETRY = _env("TELEMETRY", "stdout").lower()

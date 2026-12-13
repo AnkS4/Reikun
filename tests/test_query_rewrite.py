@@ -2,7 +2,7 @@
 
 import pytest
 
-import app.core.query_rewrite as query_rewrite
+import app.common.query_rewrite as query_rewrite
 import app.ja.grammar as grammar_explain
 
 

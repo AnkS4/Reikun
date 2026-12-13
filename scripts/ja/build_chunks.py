@@ -36,8 +36,8 @@ from pathlib import Path
 
 from wordfreq import zipf_frequency
 
+from app.common.query_rewrite import gloss_key, gloss_keys
 from app.config import CHUNKS_SCHEMA, proc_dir, raw_dir
-from app.core.query_rewrite import gloss_key, gloss_keys
 from app.ja.conjugation import conjugate
 from app.ja.headword_index import add_entry, build_trie
 from app.ja.kanji import is_kanji
@@ -494,7 +494,7 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
         "reading": primary_kana,
         "meanings": kept,
         # Normalised glosses for exact-match filtering (see
-        # app.core.query_rewrite.gloss_keys). Multi-word glosses also index their
+        # app.common.query_rewrite.gloss_keys). Multi-word glosses also index their
         # head word ("apartment building" → also "apartment") so a one-word
         # query can land the full-phrase-glossed entry — アパート's own
         # primary senses are all 2-word phrases, which left マンション (a

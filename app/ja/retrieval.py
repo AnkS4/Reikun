@@ -29,7 +29,7 @@ Modes (all evaluated in eval/eval.py --ir):
 by scripts/ja/build_chunks.py — it fixes exact-match for English queries whose
 raw glosses carry parentheticals, e.g. 犬 is "dog (Canis (lupus) familiaris)".
 
-Query rewriting runs before retrieval (app.core.query_rewrite). Japanese
+Query rewriting runs before retrieval (app.common.query_rewrite). Japanese
 sentence splits and the headword trie live in app.ja.segment. A re-ranking
 stage (local cross-encoder / external Rerank API) was implemented and evaluated —
 both hurt MRR on this bilingual corpus — and was removed entirely.
@@ -65,6 +65,15 @@ from qdrant_client.models import (
     SumExpression,
 )
 
+from app.common.embedder import QueryVectors, embed_query
+from app.common.query_rewrite import (
+    Rewrite,
+    contains_japanese,
+    gloss_key,
+    is_japanese,
+    normalise,
+    rewrite_query,
+)
 from app.config import (
     COLLECTION,
     DENSE_VECTOR,
@@ -72,15 +81,6 @@ from app.config import (
     SPARSE_VECTOR,
     qdrant_client,
     qdrant_limited,
-)
-from app.core.embedder import QueryVectors, embed_query
-from app.core.query_rewrite import (
-    Rewrite,
-    contains_japanese,
-    gloss_key,
-    is_japanese,
-    normalise,
-    rewrite_query,
 )
 from app.ja.segment import MAX_JA_QUERY_CHARS, _counter_alias, _hiragana_alias, segment_japanese
 from app.ja.transliterate import transliterate_query

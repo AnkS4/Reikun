@@ -66,7 +66,7 @@ def test_spanish_lite_carries_all_six_chrome_controls() -> None:
 
 
 def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.query_rewrite import Rewrite
+    from app.common.query_rewrite import Rewrite
     from app.es.search import SearchResponse
 
     hit = {
@@ -1232,7 +1232,7 @@ def test_lite_routes_take_no_markup_parameters() -> None:
 
 
 def test_transliterate_toggle_flips_cookie_and_drives_lite_search(monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.core.query_rewrite import Rewrite
+    from app.common.query_rewrite import Rewrite
     from app.ja.retrieval import SearchResponse
 
     client.cookies.clear()

@@ -10,7 +10,7 @@ import app.config as config
 import app.es.search as spanish
 import app.ja.retrieval as retrieval
 import app.ja.segment as segment
-from app.core.query_rewrite import Rewrite
+from app.common.query_rewrite import Rewrite
 
 
 def _entry(word: str) -> dict:

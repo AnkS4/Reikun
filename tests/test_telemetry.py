@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-import app.core.telemetry as fl  # the module holds both sinks; fl = its SQLite half
-import app.core.telemetry as telemetry
+import app.common.telemetry as fl  # the module holds both sinks; fl = its SQLite half
+import app.common.telemetry as telemetry
+from app.common.telemetry import _h, _SqliteTelemetry, _StdoutTelemetry
 from app.config import TELEMETRY_RETENTION_DAYS
-from app.core.telemetry import _h, _SqliteTelemetry, _StdoutTelemetry
 
 
 def test_retention_defaults_to_keep_forever() -> None:
@@ -76,7 +76,7 @@ def test_stdout_sink_emits_raw_query(monkeypatch: pytest.MonkeyPatch) -> None:
     def capture(event: str, **fields) -> None:
         captured.update(event=event, **fields)
 
-    monkeypatch.setattr("app.core.telemetry._emit", capture)
+    monkeypatch.setattr("app.common.telemetry._emit", capture)
     _StdoutTelemetry().search(
         "raw query", rewritten_query="gloss", rewrite_method="heuristic", mode="auto",
         num_results=1, result_count=1, top_result=None, latency_ms=5,

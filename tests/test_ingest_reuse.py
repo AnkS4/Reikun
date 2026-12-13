@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 from qdrant_client import QdrantClient
 
+from app.common.embedder import VECTOR_DIM
 from app.config import COLLECTION, DENSE_VECTOR
-from app.core.embedder import VECTOR_DIM
 from scripts.common import ingest
 
 

@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Japanese search in the SPA and Lite can find katakana headwords from hiragana input, such as `こんぴゅーたー` → コンピューター and `こおひい` → コーヒー. Exact hiragana matches still take precedence.
 - Update the Python dependencies for FastAPI, OpenAI, httpx2, and ty.
 - **Data and tooling scripts are organized by area**: `scripts/` now holds the `startup.py` entrypoint plus `common/` (ingest, snapshot push, shared helpers), `ja/`, `es/` and `dev/`, and every script runs as a module, for example `python -m scripts.ja.build_chunks`. Scripts without options accept `--help` instead of starting a download or build. The SQLite telemetry sink moved to `app/feedback_log.py`.
-- **Backend modules are organized by area**: `app/` now holds `api.py` and `config.py` plus `core/` (embedder, LLM client, query rewrite, rate limits, telemetry), `ja/` and `es/`; the SQLite telemetry sink is part of `app/core/telemetry.py`. Japanese sentence segmentation and the headword trie moved out of `app/ja/retrieval.py` into `app/ja/segment.py`.
+- **Backend modules are organized by area**: `app/` now holds `api.py` and `config.py` plus `common/` (embedder, LLM client, query rewrite, rate limits, telemetry), `ja/` and `es/`; the SQLite telemetry sink is part of `app/common/telemetry.py`. Japanese sentence segmentation and the headword trie moved out of `app/ja/retrieval.py` into `app/ja/segment.py`.
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
