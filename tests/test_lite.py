@@ -1314,3 +1314,15 @@ def test_spanish_lite_warns_about_an_overlong_query() -> None:
                       headers={"x-reikun-language-pack": "es"})
     assert page.status_code == 200
     assert 'class="warn"' in page.text and "es_lite_no_results" not in page.text
+
+
+@pytest.mark.parametrize("path,params", [
+    ("/es/lite/etymology", {"lang": "x", "offset": "abc"}),
+    ("/es/lite/etymology", {"lang": "x" * 500, "offset": "-1"}),
+    ("/lite/search", {"q": "a", "log": "abc"}),
+    ("/lite/kanji/日", {"log": "abc"}),
+    ("/es/lite/conjugations", {"word": "hablar" * 40}),
+])
+def test_lite_pages_never_answer_malformed_params_with_json(path: str, params: dict) -> None:
+    page = client.get(path, params=params, headers={"x-reikun-language-pack": "es"} if path.startswith("/es") else {})
+    assert page.status_code != 422 and page.headers["content-type"].startswith("text/html")

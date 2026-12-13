@@ -944,7 +944,7 @@ def lite_search(
     background: BackgroundTasks,
     request: Request,
     q: str = "",
-    log: bool = Query(True, include_in_schema=False),
+    log: str = Query("1", include_in_schema=False),
 ) -> Response:
     lang = _read_lang(request)
     translit = _read_translit(request)
@@ -987,7 +987,7 @@ def lite_search(
             _t(lang, "lite_searchUnavailable"),
         )
 
-    if log:
+    if _flag(log):
         record_search(resp, query, _SEARCH_COUNT)
         if is_kanji(query):
             background.add_task(telemetry().kanji_lookup, query, source="lite")
@@ -1163,6 +1163,12 @@ def _clear_legacy_host_cookie(response: Response, name: str, request: Request) -
     """
     if _shared_cookie_domain(request):
         response.delete_cookie(name, path="/", samesite="lax")
+
+
+def _flag(value: str) -> bool:
+    """A no-JS boolean query parameter: anything but an explicit off value
+    is on, so a malformed value never turns into a JSON 422 page."""
+    return value.strip().lower() not in {"0", "false", "no", "off"}
 
 
 def _int(value: str, default: int) -> int:
@@ -1980,7 +1986,7 @@ def _kanji_body(request: Request, card: dict) -> str:
 
 @router.get("/lite/kanji/{char}", response_class=HTMLResponse)
 def lite_kanji(request: Request, char: str,
-               log: bool = Query(True, include_in_schema=False)) -> Response:
+               log: str = Query("1", include_in_schema=False)) -> Response:
     theme = _read_theme(request)
     lang = _read_lang(request)
     if not is_kanji(char):
@@ -1997,7 +2003,7 @@ def lite_kanji(request: Request, char: str,
             _controls(request),
             lang,
         )
-    if log:
+    if _flag(log):
         telemetry().kanji_lookup(char, source="lite")
     furi = _read_furi(request)
     translit = _read_translit(request)

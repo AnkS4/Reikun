@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.common.ratelimit import rate_limited
@@ -36,6 +36,7 @@ from app.lite import (
     _fmt_count,
     _href,
     _icon,
+    _int,
     _LiteRoute,
     _read_recent,
     _read_theme,
@@ -339,9 +340,9 @@ def es_lite_history(request: Request) -> HTMLResponse:
 
 
 @router.get("/es/lite/conjugations", response_class=HTMLResponse, dependencies=[_search_limit])
-def es_lite_conjugations(request: Request, word: str = Query(default="", max_length=150)) -> HTMLResponse:
+def es_lite_conjugations(request: Request, word: str = "") -> HTMLResponse:
     lang = _controls_lang(request)
-    query = word.strip()
+    query = word.strip()[:150]  # the API caps this field at 150; Lite truncates instead of a JSON 422
     body = ""
     if not query:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_conj_no_word"))}</p>'
@@ -418,9 +419,11 @@ def es_lite_privacy(request: Request) -> HTMLResponse:
 
 @router.get("/es/lite/etymology", response_class=HTMLResponse, dependencies=[_search_limit])
 def es_lite_etymology(
-    request: Request, lang: str = Query(default="", max_length=160), offset: int = Query(default=0, ge=0),
+    request: Request, lang: str = "", offset: str = "0",
 ) -> HTMLResponse:
-    lang = lang.strip()
+    # Plain strings, clamped here: a malformed value falls back instead of a JSON 422 page.
+    lang = lang.strip()[:160]
+    start = max(_int(offset, 0), 0)
     ui_lang = _controls_lang(request)
     title = _t(ui_lang, "es_lite_etymology")
     if not lang:
@@ -441,7 +444,7 @@ def es_lite_etymology(
         )
         return _render_page(request, title, body)
     try:
-        page = es_etymology_page(lang, offset, _PAGE_SIZE)
+        page = es_etymology_page(lang, start, _PAGE_SIZE)
     except Exception as exc:
         return _lookup_error(request, ui_lang, exc)
     if not page:
@@ -453,18 +456,18 @@ def es_lite_etymology(
     cards = "".join(_result_card(item, ui_lang) for item in page["results"])
     base = f"/es/lite/etymology?lang={quote(lang, safe='')}"
     paging = []
-    if offset:
-        previous = max(0, offset - _PAGE_SIZE)
+    if start:
+        previous = max(0, start - _PAGE_SIZE)
         paging.append(f'<a class="btn" href="{base}&offset={previous}">{esc(_t(ui_lang, "previous"))}</a>')
     pages = (page["total"] + _PAGE_SIZE - 1) // _PAGE_SIZE
     if pages > 1:
         label = _t(
             ui_lang, "pageOf",
-            page=_fmt_count(offset // _PAGE_SIZE + 1, ui_lang), pages=_fmt_count(pages, ui_lang),
+            page=_fmt_count(start // _PAGE_SIZE + 1, ui_lang), pages=_fmt_count(pages, ui_lang),
         )
         paging.append(f'<span class="kg-pager-label">{esc(label)}</span>')
-    if offset + _PAGE_SIZE < page["total"]:
-        following = offset + _PAGE_SIZE
+    if start + _PAGE_SIZE < page["total"]:
+        following = start + _PAGE_SIZE
         paging.append(f'<a class="btn" href="{base}&offset={following}">{esc(_t(ui_lang, "next"))}</a>')
     pager = (
         f'<nav class="kg-pager" aria-label="{esc(_t(ui_lang, "groupPages"))}">{" ".join(paging)}</nav>'
