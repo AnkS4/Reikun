@@ -3,15 +3,16 @@
 Parse the EDRDG originals (JMdict_e_NG + KANJIDIC2 XML) into embeddable
 chunks and a kanji lookup table.
 
-Inputs  (data/raw/):
+Inputs  (data/raw/ja/, synced by scripts/download_edrdg.py):
     JMdict_e_NG_examp.xml  - JMdict "Next Generation" XML, Tatoeba examples
-                            embedded (synced daily by scripts/download_edrdg.py)
-    kanjidic2.xml          - KANJIDIC2 XML (same source kanjidic2.json was
-                            converted from)
+                            embedded
+    kanjidic2.xml          - KANJIDIC2 XML
 
-Outputs (data/processed/):
-    chunks.json      - list of word+example chunks ready for embedding
-    kanji_table.json - dict keyed by kanji literal with meanings/readings/strokes
+Outputs (data/processed/ja/):
+    chunks.json           - list of word+example chunks ready for embedding
+    kanji_table.json      - dict keyed by kanji literal with meanings/readings/strokes
+    headword_index.marisa - form → entries trie for sentence splits
+    chunks.meta.json      - schema + upstream generation stamp
 
 Both XML files carry their DOCTYPE internal subset — all ~270 <!ENTITY>
 definitions (POS tags like &n; → "noun (common) (futsuumeishi)", dialect
@@ -23,7 +24,6 @@ Usage:
     python scripts/build_chunks.py
 """
 
-import json
 import logging
 import re
 import sys
@@ -42,6 +42,7 @@ from app.conjugation import conjugate
 from app.headword_index import add_entry, build_trie
 from app.kanji_lookup import is_kanji
 from app.query_rewrite import gloss_key, gloss_keys
+from scripts._util import read_json, write_json_atomic
 
 # Japanese sources and outputs (per-language scoping: the es pack lives in
 # scripts/build_chunks_es.py writing data/processed/es/).
@@ -77,7 +78,8 @@ _ENTITY_RE = re.compile(r'<!ENTITY\s+(\S+)\s+"([^"]*)"')
 @lru_cache(maxsize=1)
 def _entities() -> tuple[dict[str, str], dict[str, str]]:
     """(code → resolved text, resolved text → code) from the DOCTYPE subset."""
-    head = (RAW_DIR / JMDICT_XML).read_bytes()[:262_144].decode("utf-8", "replace")
+    with (RAW_DIR / JMDICT_XML).open("rb") as stream:  # the DOCTYPE sits in the first 256 KB
+        head = stream.read(262_144).decode("utf-8", "replace")
     dtd = head[: head.index("]>") + 2]
     code_to_text = dict(_ENTITY_RE.findall(dtd))
     return code_to_text, {text: code for code, text in code_to_text.items()}
@@ -604,7 +606,7 @@ def build_kanji_table(
     """
     Build a flat lookup table:  kanji_literal → details dict.
 
-    Same output schema as the JSON pipeline produced: English meanings
+    Per kanji: English meanings
     (m_lang absent = English), on/kun'yomi, stroke count, grade, frequency,
     JLPT level, and up to 10 common words that use the kanji.
     """
@@ -687,22 +689,15 @@ CHUNKS_META = PROC_DIR / "chunks.meta.json"
 
 def _raw_generation(xml_name: str) -> str | None:
     """Upstream generation date recorded by download_edrdg's .meta.json sidecar."""
-    try:
-        return json.loads((RAW_DIR / f"{xml_name}.meta.json").read_text(encoding="utf-8")).get(
-            "generation_date_from_header"
-        )
-    except (OSError, ValueError):
-        return None
+    meta = read_json(RAW_DIR / f"{xml_name}.meta.json")
+    return meta.get("generation_date_from_header") if isinstance(meta, dict) else None
 
 
 def outputs_current() -> bool:
     """True when the processed outputs match the on-disk raw XML — same schema
     stamp and same upstream generation dates, so a rebuild would change nothing."""
-    try:
-        meta = json.loads(CHUNKS_META.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    if meta.get("schema") != CHUNKS_SCHEMA:
+    meta = read_json(CHUNKS_META)
+    if not isinstance(meta, dict) or meta.get("schema") != CHUNKS_SCHEMA:
         return False
     for xml_name, key in ((JMDICT_XML, "jmdict_generation"), (KANJIDIC_XML, "kanjidic2_generation")):
         gen = _raw_generation(xml_name)
@@ -719,6 +714,11 @@ def main() -> None:
 
     log.info("=== Step 1: Build word chunks from %s ===", JMDICT_XML)
     chunks, kanji_to_ids = build_word_chunks()
+    # Sudachi and its token cache are only needed for wf_score; free them
+    # before the outputs are written (startup.py runs ingest in this same
+    # process right after, on hosts with ~512 MB).
+    _ja_tokens.cache_clear()
+    _ja_tokenizer.cache_clear()
     id_to_chunk = {c["id"]: c for c in chunks}
 
     log.info("=== Step 2: Build kanji table from %s ===", KANJIDIC_XML)
@@ -728,13 +728,13 @@ def main() -> None:
     chunks_path = PROC_DIR / "chunks.json"
     kanji_path = PROC_DIR / "kanji_table.json"
 
+    # Atomic writes: a crash mid-write must not leave a truncated chunks.json
+    # next to the previous run's still-valid chunks.meta.json.
     log.info("  Writing %s …", chunks_path.name)
-    with open(chunks_path, "w", encoding="utf-8") as f:
-        json.dump(chunks, f, ensure_ascii=False, separators=(",", ":"))
+    write_json_atomic(chunks_path, chunks, compact=True)
 
     log.info("  Writing %s …", kanji_path.name)
-    with open(kanji_path, "w", encoding="utf-8") as f:
-        json.dump(kanji_table, f, ensure_ascii=False, separators=(",", ":"))
+    write_json_atomic(kanji_path, kanji_table, compact=True)
 
     # Compact form→[entry, …] map for sentence splits, packed as a marisa
     # BytesTrie (~26 MB — small enough to commit and ship in the image,
@@ -758,7 +758,7 @@ def main() -> None:
         "jmdict_generation": _raw_generation(JMDICT_XML),
         "kanjidic2_generation": _raw_generation(KANJIDIC_XML),
     }
-    CHUNKS_META.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    write_json_atomic(CHUNKS_META, meta)
 
     total_examples = sum(len(c["example_sentences"]) for c in chunks)
     log.info(

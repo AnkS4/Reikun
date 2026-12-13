@@ -25,7 +25,6 @@ Usage:
 """
 
 import argparse
-import json
 import logging
 import os
 import sys
@@ -38,10 +37,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from qdrant_client import QdrantClient
 
-from app.config import CHUNKS_SCHEMA, COLLECTION, PROC_DIR, QDRANT_API_KEY, QDRANT_URL, qdrant_client
+from app.config import CHUNKS_SCHEMA, COLLECTION, QDRANT_API_KEY, QDRANT_URL, proc_dir, qdrant_client
 from scripts import download_edrdg, download_kanjivg, ingest
+from scripts._util import read_json, retry, write_json_atomic
 
 log = logging.getLogger(__name__)
+
+# The Japanese pipeline's outputs and sidecars (chunks.json, *.meta.json,
+# kanji_table.json) live in the per-language directory.
+JA_PROC = proc_dir("ja")
 
 
 def wait_for_qdrant(retries: int = 30, delay_s: float = 2.0) -> None:
@@ -90,17 +94,15 @@ def check_state() -> str:
             # we can't distinguish a crash from a deliberately small scope.
             log.warning("Collection looks partial — %s points < %s entries; "
                         "a full --ingest rebuilds it.", f"{count:,}", f"{expected:,}")
-        return "ready" if (PROC_DIR / "kanji_table.json").exists() else "build"
+        return "ready" if (JA_PROC / "kanji_table.json").exists() else "build"
     return "ingest" if _chunks_current() else "full"
 
 
 def _meta_json(name: str) -> dict | None:
-    """A data/processed/*.meta.json sidecar — absent on pre-stamping builds,
+    """A data/processed/ja/*.meta.json sidecar — absent on pre-stamping builds,
     unparseable on a truncated write."""
-    try:
-        return json.loads((PROC_DIR / name).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    meta = read_json(JA_PROC / name)
+    return meta if isinstance(meta, dict) else None
 
 
 def _chunks_current() -> bool:
@@ -113,29 +115,17 @@ def _chunks_current() -> bool:
     return ingest.CHUNKS_PATH.exists() and meta is not None and meta.get("schema") == CHUNKS_SCHEMA
 
 
-def _retry(call, *, retries: int, delay_s: float, name: str):
-    """Run `call()` with retries — used for the network-bound stages."""
-    for attempt in range(1, retries + 1):
-        try:
-            return call()
-        except Exception:
-            if attempt == retries:
-                raise
-            log.warning("%s failed (attempt %d/%d) — retrying in %.0fs", name, attempt, retries, delay_s)
-            time.sleep(delay_s)
-
-
 # Persisted so a run of soft-failed refreshes is inspectable (and could feed a
 # dashboard tile) — WARNING logs alone get missed over time.
-REFRESH_STATUS = PROC_DIR / "refresh_status.json"
+REFRESH_STATUS = JA_PROC / "refresh_status.json"
 
 
 def _refresh_status(outcome: str, detail: str = "") -> None:
     try:
-        REFRESH_STATUS.write_text(json.dumps({
+        write_json_atomic(REFRESH_STATUS, {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "outcome": outcome, "detail": detail,
-        }, indent=2) + "\n", encoding="utf-8")
+        })
     except OSError:
         pass
 
@@ -144,8 +134,8 @@ def _refresh_in_place() -> None:
     """Top-up path for a populated collection: rsync refreshes the EDRDG XML
     (delta — near-instant when unchanged), and only an upstream change
     rebuilds chunks and upserts the new entry ids. Soft-fails throughout:
-    the lean runtime image has no rsync/ingest deps, so it just logs and keeps
-    serving what it already has."""
+    a host without rsync (or without the ingest dependency group) just logs
+    and keeps serving what it already has."""
     try:
         download_edrdg.check_rsync_available()
     except RuntimeError as exc:
@@ -153,7 +143,7 @@ def _refresh_in_place() -> None:
         _refresh_status("skipped", str(exc))
         return
     try:
-        changed = _retry(download_edrdg.main, retries=2, delay_s=30, name="download-edrdg")
+        changed = download_edrdg.main()  # rsync retries each file itself
     except Exception as exc:
         log.warning("EDRDG refresh failed (%s) — serving existing data.", exc)
         _refresh_status("failed", str(exc))
@@ -163,10 +153,10 @@ def _refresh_in_place() -> None:
         _refresh_status("unchanged")
         return
     try:
-        from scripts import build_chunks  # wordfreq is an ingest-group dep — absent in lean images
+        from scripts import build_chunks  # wordfreq/Sudachi are ingest-group deps
         if not build_chunks.outputs_current():
             build_chunks.main()
-        _retry(partial(ingest.run, update=True), retries=2, delay_s=60, name="ingest-update")
+        retry(partial(ingest.run, update=True), attempts=2, delay_s=60, backoff=False, name="ingest-update")
     except Exception as exc:
         log.warning("Refresh update failed (%s) — serving existing data.", exc)
         _refresh_status("failed", str(exc))
@@ -201,18 +191,17 @@ def ingest_pipeline() -> None:
             log.warning("Couldn't rebuild runtime artifacts (%s) — serving anyway; kanji lookups will fail.", exc)
         return
     if state == "full":
-        # build_chunks needs wordfreq — an ingest-group dep absent from the
-        # runtime image, so in-container rebuilds only work where ingest deps
-        # are installed (otherwise run the pipeline off-host and restart).
+        # build_chunks needs wordfreq/Sudachi from the ingest dependency
+        # group (the Docker image installs it; a bare `uv sync` does not).
         from scripts import build_chunks
 
-        # downloads are network-bound → retry; build is a deterministic local
-        # parse → retrying wouldn't help.
-        _retry(download_edrdg.main, retries=2, delay_s=30, name="download-edrdg")
-        _retry(download_kanjivg.main, retries=2, delay_s=30, name="download-kanjivg")
+        # Both downloads retry their own network calls; the build is a
+        # deterministic local parse, so retrying it wouldn't help.
+        download_edrdg.main()
+        download_kanjivg.main()
         build_chunks.main()
     # ingest drops and recreates the collection on every run, so it's safe to retry.
-    _retry(ingest.run, retries=2, delay_s=60, name="ingest-qdrant")
+    retry(ingest.run, attempts=2, delay_s=60, backoff=False, name="ingest-qdrant")
 
 
 def _env_truthy(value: str | None) -> bool:

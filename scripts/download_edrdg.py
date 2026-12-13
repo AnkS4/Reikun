@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Sync supplementary dictionary files from the EDRDG archive via rsync
-(ftp.edrdg.org::nihongo/) into data/raw/.
+(ftp.edrdg.org::nihongo/) into data/raw/ja/.
 
 Requires the `rsync` binary (e.g. `apt-get install -y rsync` in the image).
 Chosen over FTP because these files regenerate daily upstream and rsync
@@ -21,13 +21,11 @@ Usage:
 
 import gzip
 import hashlib
-import json
 import logging
 import re
 import shutil
 import subprocess
 import sys
-import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -35,6 +33,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import raw_dir
+from scripts._util import read_json, retry, write_json_atomic
 
 # Japanese sources: JMdict_e_NG_examp.gz / kanjidic2.xml.gz land in data/raw/ja/.
 RAW_DIR = raw_dir("ja")
@@ -58,7 +57,8 @@ WANTED: list[RemoteSpec] = [
     RemoteSpec("kanjidic2.xml.gz", "kanjidic2.xml", b"</kanjidic2>"),
 ]
 
-_GEN_DATE_RE = re.compile(r'created[=:]\s*"?(\d{4}-\d{2}-\d{2})')
+# JMdict stamps a `created="…"` root attribute; KANJIDIC2 a <date_of_creation> header element.
+_GEN_DATE_RE = re.compile(r'(?:created[=:]\s*"?|<date_of_creation>)(\d{4}-\d{2}-\d{2})')
 _HEAD_BYTES = 512 * 1024  # header window searched for the generation date
 _TAIL_BYTES = 4096        # enough to hold the closing tag plus trailing whitespace
 
@@ -75,8 +75,9 @@ def rsync_fetch(spec: RemoteSpec, dest: Path) -> None:
     """Sync one file into `dest`, retrying transient failures with backoff.
     `dest` is never deleted between runs — rsync needs it to diff against."""
     source = f"{RSYNC_HOST}::{RSYNC_MODULE}/{spec.remote}"
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        log.info("  rsync %s → %s (attempt %d/%d)", source, dest, attempt, MAX_ATTEMPTS)
+
+    def attempt() -> None:
+        log.info("  rsync %s → %s", source, dest)
         try:
             result = subprocess.run(
                 # --contimeout bounds the daemon connect, --timeout bounds I/O
@@ -86,24 +87,13 @@ def rsync_fetch(spec: RemoteSpec, dest: Path) -> None:
                 capture_output=True,
                 text=True,
             )
-            returncode, err = result.returncode, result.stderr.strip()
         except OSError as exc:  # e.g. rsync binary vanished mid-run
-            result = None
-            returncode, err = -1, str(exc)
+            raise RuntimeError(f"rsync could not run: {exc}") from exc
+        if result.returncode != 0:
+            raise RuntimeError(f"rsync exit {result.returncode}: {result.stderr.strip()}")
+        log.debug("  rsync stats:\n%s", result.stdout.strip())
 
-        if returncode == 0:
-            log.debug("  rsync stats:\n%s", result.stdout.strip())
-            return
-        if attempt == MAX_ATTEMPTS:
-            raise RuntimeError(
-                f"rsync failed after {MAX_ATTEMPTS} attempts (exit {returncode}): {err}"
-            )
-        delay = RETRY_DELAY * attempt
-        log.warning(
-            "  rsync attempt %d failed (exit %d); retrying in %ds\n%s",
-            attempt, returncode, delay, err,
-        )
-        time.sleep(delay)
+    retry(attempt, name=f"rsync {spec.remote}", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY)
 
 
 def generation_date(head: bytes) -> str | None:
@@ -132,19 +122,14 @@ def write_meta(out_path: Path, spec: RemoteSpec, head: bytes, sha256: str, gz_mt
         "generation_date_from_header": gen_date,
         "sha256": sha256,
     }
-    _meta_path(out_path).write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    write_json_atomic(_meta_path(out_path), meta)
 
 
 def _unchanged(out_path: Path, gz_mtime: float) -> bool:
     """True when the .gz rsync left behind is the one already decompressed —
     rsync -a preserves the upstream mtime, and the sidecar recorded it."""
-    meta_path = _meta_path(out_path)
-    if not (out_path.exists() and meta_path.exists()):
-        return False
-    try:
-        return json.loads(meta_path.read_text(encoding="utf-8")).get("remote_mtime") == _iso(gz_mtime)
-    except (OSError, ValueError):
-        return False
+    meta = read_json(_meta_path(out_path))
+    return out_path.exists() and isinstance(meta, dict) and meta.get("remote_mtime") == _iso(gz_mtime)
 
 
 def _decompress(gz_path: Path, out_path: Path, closing: bytes) -> tuple[bytes, str]:

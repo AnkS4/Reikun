@@ -21,7 +21,6 @@ import logging
 import os
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 import httpx
@@ -29,6 +28,7 @@ from qdrant_client import QdrantClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import COLLECTION, QDRANT_API_KEY, QDRANT_URL
+from scripts._util import retry
 
 log = logging.getLogger(__name__)
 
@@ -71,33 +71,29 @@ def download_snapshot(url: str, api_key: str | None, collection: str, name: str,
     """Stream the snapshot file off the source server to a temp file, retrying
     the whole transfer — for a 1-2 GB snapshot a mid-download blip is the
     costliest place in the pipeline to restart."""
-    tmp = Path(tempfile.mkstemp(suffix=".snapshot")[1])
+    fd, name_tmp = tempfile.mkstemp(suffix=".snapshot")
+    os.close(fd)  # reopened per attempt below
+    tmp = Path(name_tmp)
+
+    def attempt() -> Path:
+        with httpx.stream("GET", f"{url}/collections/{collection}/snapshots/{name}",
+                          headers=_auth(api_key), timeout=_TIMEOUT) as r:
+            r.raise_for_status()
+            done = 0
+            with tmp.open("wb") as f:
+                for chunk in r.iter_bytes(chunk_size=8 * 1024 * 1024):
+                    f.write(chunk)
+                    done += len(chunk)
+                    print(f"\r    {done / 2**20:.0f} MB downloaded", end="", flush=True)
+        print()
+        _verify_snapshot(tmp, expected_size, expected_sha256)
+        return tmp
+
     try:
-        for attempt in range(1, MAX_ATTEMPTS + 1):
-            try:
-                with httpx.stream("GET", f"{url}/collections/{collection}/snapshots/{name}",
-                                  headers=_auth(api_key), timeout=_TIMEOUT) as r:
-                    r.raise_for_status()
-                    done = 0
-                    with tmp.open("wb") as f:
-                        for chunk in r.iter_bytes(chunk_size=8 * 1024 * 1024):
-                            f.write(chunk)
-                            done += len(chunk)
-                            print(f"\r    {done / 2**20:.0f} MB downloaded", end="", flush=True)
-                print()
-                _verify_snapshot(tmp, expected_size, expected_sha256)
-                return tmp
-            except Exception as exc:
-                if attempt == MAX_ATTEMPTS:
-                    raise
-                delay = RETRY_DELAY * attempt
-                log.warning("  download attempt %d failed (%s); retrying in %ds",
-                            attempt, exc, delay)
-                time.sleep(delay)
+        return retry(attempt, name="  snapshot download", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
-    return tmp  # unreachable — loop returns or raises
 
 
 def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) -> None:
@@ -107,27 +103,21 @@ def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) 
     size = path.stat().st_size
     log.info("  Uploading %.0f MB snapshot → %s (this replaces the collection) …",
              size / 2**20, url)
-    for attempt in range(1, MAX_ATTEMPTS + 1):
-        try:
-            with path.open("rb") as f:
-                resp = httpx.post(
-                    f"{url}/collections/{collection}/snapshots/upload",
-                    params={"wait": "true"},
-                    headers=_auth(api_key),
-                    files={"snapshot": (path.name, f)},
-                    timeout=_TIMEOUT,
-                )
-            resp.raise_for_status()
-            if resp.json().get("status") != "ok":
-                raise RuntimeError(f"snapshot upload rejected: {resp.text[:300]}")
-            return
-        except Exception as exc:
-            if attempt == MAX_ATTEMPTS:
-                raise
-            delay = RETRY_DELAY * attempt
-            log.warning("  upload attempt %d failed (%s); retrying in %ds",
-                        attempt, exc, delay)
-            time.sleep(delay)
+
+    def attempt() -> None:
+        with path.open("rb") as f:
+            resp = httpx.post(
+                f"{url}/collections/{collection}/snapshots/upload",
+                params={"wait": "true"},
+                headers=_auth(api_key),
+                files={"snapshot": (path.name, f)},
+                timeout=_TIMEOUT,
+            )
+        resp.raise_for_status()
+        if resp.json().get("status") != "ok":
+            raise RuntimeError(f"snapshot upload rejected: {resp.text[:300]}")
+
+    retry(attempt, name="  snapshot upload", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY)
 
 
 def main() -> None:

@@ -8,8 +8,9 @@ Each point carries two named vectors so hybrid search can run server-side:
 plus keyword payload indexes on kanji_form / reading / meanings for the
 exact-match arm.
 
-Reads:   data/processed/chunks.json
-Writes:  Qdrant collection 'jmdict_chunks' (or QDRANT_COLLECTION from .env)
+Reads:   data/processed/<lang>/chunks.json  (--lang ja, the default, or es)
+Writes:  the Qdrant collection named by QDRANT_COLLECTION (.env) —
+         jmdict_chunks for ja, es_words for es
 
 Usage:
     python scripts/ingest.py                  # all ~219k JMdict entries (~1 hr)
@@ -28,6 +29,7 @@ import logging
 import os
 import sys
 from collections import Counter
+from collections.abc import Iterable
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import UTC, datetime
 from itertools import batched
@@ -60,6 +62,7 @@ from app.config import (
     proc_dir,
 )
 from app.embedder import VECTOR_DIM, embed_documents
+from scripts._util import write_json_atomic
 
 log = logging.getLogger(__name__)
 
@@ -88,7 +91,8 @@ def load_chunks(
         raise FileNotFoundError(
             f"Missing: {chunks_path}\nRun the language pack's build_chunks first."
         )
-    chunks: list[dict] = json.loads(chunks_path.read_text(encoding="utf-8"))
+    with chunks_path.open(encoding="utf-8") as stream:  # no second full-text copy in memory
+        chunks: list[dict] = json.load(stream)
     if common_only:
         chunks = [
             c
@@ -219,30 +223,73 @@ def _payload(chunk: dict, sig: str) -> dict:
         "notes": chunk.get("notes", []),
         # Content signature — lets --update re-upsert entries whose
         # upstream data changed, not just added/vanished ids.
-        "sig": sig if sig is not None else chunk_sig(chunk),
+        "sig": sig,
     }
 
 
+def _point(chunk: dict, vector: dict, sig: str | None) -> PointStruct:
+    """`sig` is the signature already computed during an --update diff, or
+    None to compute it here."""
+    return PointStruct(id=int(chunk["id"]), vector=vector,
+                       payload=_payload(chunk, sig if sig is not None else chunk_sig(chunk)))
+
+
 def to_point(chunk: dict, dense, sparse, sig: str | None = None) -> PointStruct:
-    return PointStruct(
-        id=int(chunk["id"]),
-        vector={
-            DENSE_VECTOR: dense.tolist(),
-            SPARSE_VECTOR: SparseVector(indices=sparse.indices.tolist(), values=sparse.values.tolist()),
-        },
-        payload=_payload(chunk, sig if sig is not None else chunk_sig(chunk)),
-    )
+    """Point from freshly embedded (numpy) dense and sparse vectors."""
+    return _point(chunk, {
+        DENSE_VECTOR: dense.tolist(),
+        SPARSE_VECTOR: SparseVector(indices=sparse.indices.tolist(), values=sparse.values.tolist()),
+    }, sig)
 
 
 def to_point_reused(chunk: dict, dense, sparse, sig: str | None = None) -> PointStruct:
-    """to_point for vectors scrolled back from a live collection (a
-    --reuse-vectors upload) — no numpy round-trip, the stored vectors go
-    straight onto the rebuilt point with the new payload."""
-    return PointStruct(
-        id=int(chunk["id"]),
-        vector={DENSE_VECTOR: dense, SPARSE_VECTOR: sparse},
-        payload=_payload(chunk, sig if sig is not None else chunk_sig(chunk)),
+    """Point from vectors read back from a live collection (--reuse-vectors,
+    --seed-from): no numpy round-trip, the stored vectors go straight onto
+    the rebuilt point with the new payload."""
+    return _point(chunk, {DENSE_VECTOR: dense, SPARSE_VECTOR: sparse}, sig)
+
+
+def _embed_points(chunks: list[dict], fresh_sigs: dict[int, str]) -> list[PointStruct]:
+    """Embed a batch and build its points. Dense input: glosses only — the
+    dense model only ever sees English queries (the `ja` route skips it), so
+    headword/reading add noise, not signal. Sparse input: all variant forms +
+    readings + glosses — BM25 must index every headword variant or the
+    BM25-only Japanese route misses alternate forms (しまうま → 縞馬,
+    斑馬 → 縞馬)."""
+    vectors = embed_documents(
+        (", ".join(c["meanings"]) for c in chunks), batch_size=BATCH_SIZE,
+        sparse_texts=(c.get("sparse_text") or c["text"] for c in chunks),
     )
+    return [to_point(c, d, s, fresh_sigs.get(int(c["id"])))
+            for c, (d, s) in zip(chunks, vectors, strict=True)]
+
+
+def _upsert_pipelined(client, point_batches: Iterable[list[PointStruct]], total: int) -> int:
+    """Upsert each batch while the next one is being built: the CPU-bound
+    embed and the network-bound upload don't serialise. A single worker
+    bounds memory to one pending batch. Logs ~10 progress lines; returns the
+    number of points written."""
+    step = max(1, total // BATCH_SIZE // 10) * BATCH_SIZE
+    done = 0
+    pending: tuple[Future, int] | None = None  # (upsert future, batch length)
+
+    def _await(p: tuple[Future, int]) -> int:
+        p[0].result()  # surfaces upload errors before queuing more
+        return p[1]
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        for points in point_batches:
+            if not points:
+                continue
+            if pending is not None:
+                done += _await(pending)
+                if done % step < BATCH_SIZE:
+                    log.info("  %d%%  (%s / %s)", done * 100 // total, f"{done:,}", f"{total:,}")
+            pending = (pool.submit(client.upsert, COLLECTION, points=points), len(points))
+        if pending is not None:
+            done += _await(pending)
+    log.info("  100%%  (%s / %s)", f"{done:,}", f"{total:,}")
+    return done
 
 
 def _sparse_source(old_payload: dict) -> str:
@@ -294,11 +341,13 @@ def reuse_vectors_upload(client, todo: list[dict], fresh_sigs: dict[int, str], s
 
     The dense and BM25 vectors depend only on the embed inputs (meanings,
     variant forms) — none of them changed when new payload fields appeared
-    (conjugation tables, gloss head-words, wf in the trie). So scroll the
-    live vectors back, verify the embed inputs didn't drift by recomposing
-    them from the stored payload, and re-upsert with the new payload dicts.
-    Chunks whose stored point is missing or whose inputs drifted fall back to
-    a fresh embed. ~minutes instead of the ~1 hr full re-embed.
+    (conjugation tables, gloss head-words, wf in the trie). So read the live
+    vectors of exactly the `todo` ids back, verify the embed inputs didn't
+    drift by recomposing them from the stored payload, and re-upsert with the
+    new payload dicts. Chunks whose stored point is missing or whose inputs
+    drifted fall back to a fresh embed. ~minutes instead of the ~1 hr full
+    re-embed. Reading by id costs one request per batch of `todo`, so a small
+    diff stays a few requests instead of a scroll over the whole collection.
 
     A snapshot upload was the alternative considered and rejected: snapshots
     transport existing vectors between instances, and these vectors only
@@ -306,86 +355,45 @@ def reuse_vectors_upload(client, todo: list[dict], fresh_sigs: dict[int, str], s
     everything from scratch first, which is the cost this path avoids.
 
     `source` re-targets the read side for cross-instance seeding
-    (--seed-from): scroll vectors from `source` (e.g. the Cloud cluster)
+    (--seed-from): read vectors from `source` (e.g. the Cloud cluster)
     while upserting into `client` (e.g. a local build destined for a
     snapshot push) — the checks are the same, so drift still re-embeds
     locally and the snapshot ships proven fingerprints plus current payloads.
     """
     log.info("Reusing server-side vectors (payload-only refresh, batch=%d) …", BATCH_SIZE)
-    chunk_by_id = {int(c["id"]): c for c in todo}
-    done = 0
-    total = len(todo)
-    step = max(1, total // BATCH_SIZE // 10) * BATCH_SIZE
-    covered: set[int] = set()
-    pending: tuple[Future, int] | None = None
+    reader = source or client
+    include = PayloadSelectorInclude(include=["meanings", "kanji_form", "reading",
+                                              "kanji_forms", "readings", "text", "inflected_forms"])
 
-    def _await(p: tuple[Future, int]) -> int:
-        p[0].result()
-        return p[1]
-
-    with ThreadPoolExecutor(max_workers=1) as pool:
-        offset = None
-        scroll = source or client
-        while True:
-            page, offset = scroll.scroll(
-                COLLECTION, limit=BATCH_SIZE, offset=offset,
-                with_payload=PayloadSelectorInclude(
-                    include=["meanings", "kanji_form", "reading",
-                             "kanji_forms", "readings", "text", "inflected_forms"]),
-                with_vectors=True,
-            )
+    def batches():
+        for batch in batched(todo, BATCH_SIZE, strict=False):
+            stored = {int(r.id): r for r in reader.retrieve(
+                COLLECTION, ids=[int(c["id"]) for c in batch], with_payload=include, with_vectors=True)}
             points: list[PointStruct] = []
-            drift: list[tuple[dict, str, str]] = []
-            for hit in page:
-                cid = int(hit.id)
-                chunk = chunk_by_id.get(cid)
-                if chunk is None:  # not part of this diff (unchanged or vanished)
+            drift: list[dict] = []
+            reasons: Counter = Counter()
+            for chunk in batch:
+                cid = int(chunk["id"])
+                record = stored.get(cid)
+                if record is None:  # not in the source collection (new id, mirror lag)
+                    drift.append(chunk)
+                    reasons["missing point"] += 1
                     continue
-                covered.add(cid)
-                old = hit.payload or {}
-                vec = hit.vector or {}
-                dense = vec.get(DENSE_VECTOR)
-                sparse = vec.get(SPARSE_VECTOR)
-                usable, why = _reusable(old, chunk)
+                vec = record.vector or {}
+                dense, sparse = vec.get(DENSE_VECTOR), vec.get(SPARSE_VECTOR)
+                usable, why = _reusable(record.payload or {}, chunk)
                 if dense is not None and sparse is not None and usable:
                     points.append(to_point_reused(chunk, dense, sparse, fresh_sigs.get(cid)))
                 else:
-                    drift.append((chunk, ", ".join(chunk["meanings"]),
-                                  chunk.get("sparse_text") or chunk["text"], why))
+                    drift.append(chunk)
+                    reasons[why or "missing vectors"] += 1
             if drift:
-                reasons = Counter(why for *_, why in drift)
-                log.info("  %s drifted embed inputs in this batch — re-embedding (%s)",
-                         f"{len(drift):,}",
+                log.info("  %s of this batch re-embedding (%s)", f"{len(drift):,}",
                          ", ".join(f"{k} {v:,}" for k, v in sorted(reasons.items())))
-                for chunk, (d, s) in zip(
-                    (t[0] for t in drift),
-                    embed_documents((t[1] for t in drift), batch_size=BATCH_SIZE,
-                                    sparse_texts=(t[2] for t in drift)),
-                    strict=True,
-                ):
-                    points.append(to_point(chunk, d, s, fresh_sigs.get(int(chunk["id"]))))
-            if points:
-                if pending is not None:
-                    done += _await(pending)
-                    if done % step < BATCH_SIZE:
-                        log.info("  %d%%  (%s / %s)", done * 100 // total, f"{done:,}", f"{total:,}")
-                pending = (pool.submit(client.upsert, COLLECTION, points=points), len(points))
-            if offset is None:
-                break
-        if pending is not None:
-            done += _await(pending)
-    log.info("  100%%  (%s / %s)", f"{done:,}", f"{total:,}")
+                points += _embed_points(drift, fresh_sigs)
+            yield points
 
-    missing = [chunk_by_id[cid] for cid in set(chunk_by_id) - covered]
-    if missing:
-        # Points the scroll never saw (between-batch inserts, mirror lag) —
-        # too few to stream; embed them straight through.
-        log.info("  %s ids unseen in the scroll — embedding fresh", f"{len(missing):,}")
-        vectors = embed_documents(
-            (", ".join(c["meanings"]) for c in missing), batch_size=BATCH_SIZE,
-            sparse_texts=(c.get("sparse_text") or c["text"] for c in missing))
-        client.upsert(COLLECTION, points=[
-            to_point(c, d, s, fresh_sigs.get(int(c["id"]))) for c, (d, s) in zip(missing, vectors, strict=True)])
+    _upsert_pipelined(client, batches(), len(todo))
 
 
 def run(
@@ -445,9 +453,9 @@ def run(
     if seed_from:
         if update:
             raise ValueError("--seed-from builds a FRESH collection; drop --update")
-        source_client = QdrantClient(
-            url=seed_from, api_key=os.environ.get("QDRANT_SOURCE_API_KEY") or None,
-            timeout=QDRANT_TIMEOUT)
+        # Same variable name as cloud_ingest.py; the older QDRANT_SOURCE_API_KEY still works.
+        source_key = os.environ.get("SOURCE_QDRANT_API_KEY") or os.environ.get("QDRANT_SOURCE_API_KEY")
+        source_client = QdrantClient(url=seed_from, api_key=source_key or None, timeout=QDRANT_TIMEOUT)
         log.info("  Seed source: %s — vectors transplanted, not recomputed.", seed_from)
 
     stale: list[int] = []
@@ -480,7 +488,7 @@ def run(
         todo = chunks
         recreated = True  # its HNSW indexing is off; the bulk-load switch must run
 
-    if update and client.collection_exists(COLLECTION):
+    if update and not recreated:
         # A fresh --update may ship payload fields the live collection has no
         # index for yet (infl_forms ...) — create_payload_index is a no-op for
         # fields already indexed, so this runs unconditionally. Strict-mode
@@ -494,40 +502,8 @@ def run(
     elif total:
         try:
             log.info("Embedding + uploading (batch=%d) …", BATCH_SIZE)
-            step = max(1, total // BATCH_SIZE // 10) * BATCH_SIZE  # ~10 progress logs
-            done = 0
-            # One upsert in flight while the next batch embeds: the CPU-bound embed
-            # and the network-bound upload no longer serialise. A single worker
-            # bounds memory to one pending batch of points.
-            pending: tuple[Future, int] | None = None  # (upsert future, batch length)
-
-            def _await(p: tuple[Future, int]) -> int:
-                p[0].result()  # surfaces upload errors before queuing more
-                return p[1]
-
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                for batch in batched(todo, BATCH_SIZE, strict=False):
-                    vectors = embed_documents(
-                        # Dense: glosses only — the dense model only ever sees English
-                        # queries (the `ja` route skips it), so headword/reading add
-                        # noise, not signal.
-                        (", ".join(c["meanings"]) for c in batch),
-                        batch_size=BATCH_SIZE,
-                        # Sparse: all variant forms + readings + glosses — BM25 must index
-                        # every headword variant or the BM25-only Japanese route misses
-                        # alternate forms (しまうま → 縞馬, 斑馬 → 縞馬).
-                        sparse_texts=(c.get("sparse_text") or c["text"] for c in batch),
-                    )
-                    points = [to_point(c, d, s, fresh_sigs.get(int(c["id"])))
-                              for c, (d, s) in zip(batch, vectors, strict=True)]
-                    if pending is not None:
-                        done += _await(pending)
-                        if done % step < BATCH_SIZE:
-                            log.info("  %d%%  (%s / %s)", done * 100 // total, f"{done:,}", f"{total:,}")
-                    pending = (pool.submit(client.upsert, COLLECTION, points=points), len(batch))
-                if pending is not None:
-                    done += _await(pending)
-            log.info("  100%%  (%s / %s)", f"{done:,}", f"{total:,}")
+            _upsert_pipelined(client, (_embed_points(list(batch), fresh_sigs)
+                                       for batch in batched(todo, BATCH_SIZE, strict=False)), total)
         except BaseException:
             # A full ingest that dies mid-upload leaves a partial collection —
             # with indexing_threshold=0 AND count>0, check_state() would call it
@@ -543,7 +519,7 @@ def run(
 
     if stale:
         client.delete(COLLECTION, points_selector=PointIdsList(points=stale))
-        log.info("  Removed %s points for entries that left JMdict.", f"{len(stale):,}")
+        log.info("  Removed %s points for entries no longer in chunks.json.", f"{len(stale):,}")
 
     if not update or recreated:
         # Bulk-load path: indexing was disabled for the upload. This also
@@ -562,13 +538,11 @@ def run(
     # live point count against this rather than chunks.meta.json's full-corpus
     # entries, so an intentional --common/--limit subset isn't "partial" forever.
     try:
-        meta_dir = proc_dir(lang)
-        meta_dir.mkdir(parents=True, exist_ok=True)
-        (meta_dir / "ingest.meta.json").write_text(json.dumps({
+        write_json_atomic(proc_dir(lang) / "ingest.meta.json", {
             "at": datetime.now(UTC).isoformat(timespec="seconds"),
             "points": count,
             "scope": "update" if update else ("subset" if common_only or limit else "full"),
-        }, indent=2) + "\n", encoding="utf-8")
+        })
     except OSError:
         pass
 
@@ -594,7 +568,7 @@ def run(
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    parser = argparse.ArgumentParser(description="Ingest JMdict chunks into Qdrant.")
+    parser = argparse.ArgumentParser(description="Embed a language pack's chunks into Qdrant.")
     parser.add_argument(
         "--lang", default="ja", choices=("ja", "es"),
         help="language pack: reads data/processed/<lang>/chunks.json and targets the "
@@ -632,7 +606,7 @@ def main() -> None:
         help="build THIS instance's collection FRESH by transplanting stored vectors from "
              "another instance (e.g. the Cloud cluster) onto current chunks.json payloads — "
              "fingerprint reuse across instances, no local embedding; source key via "
-             "QDRANT_SOURCE_API_KEY. Snapshot-push flow: seed a local Docker build, snapshot, "
+             "SOURCE_QDRANT_API_KEY. Snapshot-push flow: seed a local Docker build, snapshot, "
              "upload, recover on the Cloud cluster.",
     )
     args = parser.parse_args()
