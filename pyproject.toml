@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
 
 [project]
 name = "reikun"
@@ -44,11 +44,10 @@ dev = [
 [tool.uv]
 default-groups = ["dev"]
 
-[tool.setuptools.packages.find]
-include = ["app*", "scripts*"]
-
-[tool.setuptools.package-data]
-app = ["static/*"]
+[tool.uv.build-backend]
+# Flat layout: the importable packages sit at the repo root.
+module-root = ""
+module-name = ["app", "scripts"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
