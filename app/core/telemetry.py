@@ -125,7 +125,7 @@ class _StdoutTelemetry:
 #   explanations  one row per grammar-explanation request (JLPT level, latency)
 #
 # Search queries are stored raw (query / rewritten_query) alongside their
-# 12-hex-char SHA-256 prefixes;
+# 12-hex-char SHA-256 prefixes (text left empty with QUERY_LOG=hash);
 # feedback and explanation text stays hash-only. Rows older than
 # TELEMETRY_RETENTION_DAYS (default 0 = keep forever) are purged once when the
 # sink initialises, then daily on a daemon thread. SQLite in WAL mode is
@@ -194,12 +194,13 @@ def _conn() -> Generator[sqlite3.Connection]:
     # concurrent first-writers — uvicorn serves plain-def endpoints on a
     # threadpool, so two simultaneous first requests could otherwise race
     # _migrate(): both ALTER TABLE, one dies on 'duplicate column name'.
+    if not _initialised:
+        MONITORING_DB.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(MONITORING_DB, timeout=5)
     try:
         if not _initialised:
             with _init_lock:
                 if not _initialised:
-                    MONITORING_DB.parent.mkdir(parents=True, exist_ok=True)
                     conn.execute("PRAGMA journal_mode=WAL")
                     conn.executescript(_SCHEMA)
                     _migrate(conn)
@@ -286,7 +287,11 @@ def _purge_on(conn: sqlite3.Connection, days: int) -> int:
 def _purge_loop() -> None:
     while True:
         time.sleep(24 * 3600)  # once a day is plenty for log pruning
-        purge_expired()
+        try:
+            purge_expired()
+        except Exception as exc:  # a locked or read-only DB must not end the schedule
+            _log.warning(json.dumps({"event": "telemetry_error", "method": "purge_expired",
+                                     "error": str(exc)}, ensure_ascii=False))
 
 
 _purge_thread: threading.Thread | None = None
@@ -306,10 +311,12 @@ def log_search(
     query: str, *, rewritten_query: str, rewrite_method: str, mode: str,
     num_results: int, result_count: int, top_result: str | None, latency_ms: int,
     cached: bool = False, route: str | None = None,
-    embed_ms: int | None = None, retrieve_ms: int | None = None,
+    embed_ms: int | None = None, retrieve_ms: int | None = None, store_text: bool = True,
 ) -> int:
+    """`store_text=False` (QUERY_LOG=hash) keeps only the hashes, like the stdout sink."""
     return _insert(
-        "searches", ts=_now(), query=query, rewritten_query=rewritten_query,
+        "searches", ts=_now(), query=query if store_text else "",
+        rewritten_query=rewritten_query if store_text else "",
         rewritten=int(query != rewritten_query),
         query_hash=_h(query), rewritten_query_hash=_h(rewritten_query),
         rewrite_method=rewrite_method, mode=mode, num_results=num_results, result_count=result_count,
@@ -341,12 +348,11 @@ class _SqliteTelemetry:
                num_results: int, result_count: int, top_result: str | None, latency_ms: int,
                cached: bool = False, route: str | None = None,
                embed_ms: int | None = None, retrieve_ms: int | None = None) -> int:
-        if _QUERY_LOG_HASH:
-            query, rewritten_query = (_h(query) or ""), (_h(rewritten_query) or "")
         return log_search(query, rewritten_query=rewritten_query, rewrite_method=rewrite_method,
                           mode=mode, num_results=num_results, result_count=result_count,
                           top_result=top_result, latency_ms=latency_ms, cached=cached,
-                          route=route, embed_ms=embed_ms, retrieve_ms=retrieve_ms)
+                          route=route, embed_ms=embed_ms, retrieve_ms=retrieve_ms,
+                          store_text=not _QUERY_LOG_HASH)
 
     @_never_raises
     def feedback(self, kind: str, ref_id: int | None, rating: int, query: str | None = None) -> int:

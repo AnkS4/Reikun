@@ -49,6 +49,27 @@ def test_search_stores_query_and_hash(db: Path) -> None:
                    "heuristic", 1)
 
 
+def test_hash_mode_sqlite_matches_stdout_hashes(db: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """QUERY_LOG=hash: no text stored, and query_hash is the query's own hash
+    (not the hash of a hash), so SQLite rows join stdout lines and feedback."""
+    monkeypatch.setattr(fl, "_QUERY_LOG_HASH", True)
+    _SqliteTelemetry().search("raw query", rewritten_query="gloss", rewrite_method="heuristic",
+                              mode="auto", num_results=1, result_count=1, top_result=None, latency_ms=1)
+    row = sqlite3.connect(db).execute(
+        "SELECT query, query_hash, rewritten_query, rewritten_query_hash, rewritten FROM searches").fetchone()
+    assert row == ("", _h("raw query"), "", _h("gloss"), 1)
+
+
+def test_invalid_telemetry_sink_fails_at_import() -> None:
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "TELEMETRY": "stdoutt"}
+    r = subprocess.run([sys.executable, "-c", "import app.config"], env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "TELEMETRY='stdoutt' invalid" in r.stderr
+
+
 def test_stdout_sink_emits_raw_query(monkeypatch: pytest.MonkeyPatch) -> None:
     captured: dict = {}
 

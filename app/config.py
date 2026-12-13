@@ -167,7 +167,11 @@ SPARSE_VECTOR = "bm25"
 # ── Serving ──────────────────────────────────────────────────────────────────
 # Usage/event telemetry sink: "stdout" (one JSON line per event — the
 # stateless-instance default) or "sqlite" (the monitoring DB in app/core/telemetry.py).
+# Checked at import, like LLM_PROVIDER: a typo would otherwise fail every
+# request that records an event.
 TELEMETRY = _env("TELEMETRY", "stdout").lower()
+if TELEMETRY not in {"stdout", "sqlite"}:
+    raise ValueError(f"TELEMETRY={TELEMETRY!r} invalid; expected 'sqlite' or 'stdout'")
 
 # Rows older than this many days are purged from the SQLite monitoring DB
 # (purged at sink init and then once a day). The stdout sink keeps nothing
