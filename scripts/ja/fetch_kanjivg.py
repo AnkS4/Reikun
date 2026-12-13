@@ -204,6 +204,9 @@ def main() -> None:
 
     blob = download_zip(rel.url)
     saved = extract_svgs(blob, wanted)
+    # Pack before stamping the sidecar: the sidecar is what makes the next run
+    # skip, so it must only exist once strokes.json matches the new SVGs.
+    pack_strokes()
 
     # Atomic, so a crash mid-write can't leave a corrupt sidecar.
     write_json_atomic(META_PATH, {
@@ -217,7 +220,6 @@ def main() -> None:
         "licence": "CC BY-SA 3.0 — https://kanjivg.tagaini.net/",
     })
     log.info("  Saved %s SVGs → %s", f"{saved:,}", KANJIVG_DIR)
-    pack_strokes()
 
 
 if __name__ == "__main__":

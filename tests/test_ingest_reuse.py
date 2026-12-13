@@ -57,3 +57,20 @@ def test_reuse_vectors_reembeds_only_drifted_and_missing(embedded):
     assert points[2].payload["notes"] == ["payload-only change"]
     assert points[3].vector[DENSE_VECTOR][0] != pytest.approx(points[1].vector[DENSE_VECTOR][0])
     assert points[3].payload["meanings"] == ["sparrow"]
+
+
+@pytest.mark.filterwarnings("ignore:Payload indexes have no effect")
+def test_failed_seed_build_drops_the_partial_collection(monkeypatch):
+    """--seed-from builds a fresh collection; dying mid-way must not leave a
+    partial one that check_state() would serve as ready."""
+    local = QdrantClient(":memory:")
+    monkeypatch.setattr(ingest, "QdrantClient", lambda **kw: local)
+    monkeypatch.setattr(ingest, "load_chunks", lambda *a, **k: [_chunk(1, "cat")])
+
+    def boom(*a, **k):
+        raise ConnectionError("source went away")
+
+    monkeypatch.setattr(ingest, "reuse_vectors_upload", boom)
+    with pytest.raises(ConnectionError):
+        ingest.run(seed_from="http://source.invalid")
+    assert not local.collection_exists(COLLECTION)

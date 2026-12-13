@@ -19,7 +19,7 @@
 # --upload expects a local Qdrant at localhost:6333 with es_words already
 # populated, and cloud credentials in .env (QDRANT_URL/QDRANT_API_KEY).
 set -euo pipefail
-ROOT=$(cd "$(dirname "$0")/.." && pwd)
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # scripts/es/ → repo root
 cd "$ROOT"
 RAW="$ROOT/data/raw/es"
 mkdir -p "$RAW"

@@ -12,6 +12,7 @@ it without pulling in Sudachi, Qdrant or fastembed.
 """
 
 import json
+import os
 from pathlib import Path
 
 import marisa_trie
@@ -73,4 +74,12 @@ def build_trie(index: dict[str, list[dict]], path: Path | str) -> None:
     """Pack form → candidates into a BytesTrie and save it to `path`."""
     items = [(k, json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode())
              for k, v in index.items()]
-    marisa_trie.BytesTrie(items).save(str(path))
+    # Save beside the target, then rename: the app mmaps this file, and a
+    # crash mid-save must not leave a truncated trie that still "exists".
+    path = Path(path)
+    tmp = path.with_name(f".{path.name}.tmp")
+    try:
+        marisa_trie.BytesTrie(items).save(str(tmp))
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)

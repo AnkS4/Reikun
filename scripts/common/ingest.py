@@ -493,25 +493,26 @@ def run(
         _ensure_indexes(client, lang=lang)
 
     total = len(todo)
-    if (seed_from or (reuse_vectors and update)) and todo:
-        reuse_vectors_upload(client, todo, fresh_sigs, source=source_client)
-    elif total:
-        try:
+    if not total:
+        log.info("Nothing new — collection already matches chunks.json.")
+    try:
+        if total and (seed_from or (reuse_vectors and update)):
+            reuse_vectors_upload(client, todo, fresh_sigs, source=source_client)
+        elif total:
             log.info("Embedding + uploading (batch=%d) …", BATCH_SIZE)
             _upsert_pipelined(client, (_embed_points(list(batch), fresh_sigs)
                                        for batch in batched(todo, BATCH_SIZE, strict=False)), total)
-        except BaseException:
-            # A full ingest that dies mid-upload leaves a partial collection —
-            # with indexing_threshold=0 AND count>0, check_state() would call it
-            # "ready" and serve silently truncated results. Drop it so the next
-            # boot re-ingests cleanly. Update mode is exempt: upserts keep the
-            # collection consistent at every point.
-            if not update and client.collection_exists(COLLECTION):
-                log.error("Ingest died mid-upload — dropping partial collection so it can't serve truncated data")
-                client.delete_collection(COLLECTION)
-            raise
-    else:
-        log.info("Nothing new — collection already matches chunks.json.")
+    except BaseException:
+        # A fresh build (full, --seed-from, or an --update that had to
+        # recreate a missing collection) that dies mid-upload leaves a partial
+        # collection: with indexing_threshold=0 AND count>0, check_state()
+        # would call it "ready" and serve silently truncated results. Drop it
+        # so the next boot re-ingests cleanly. A real update is exempt:
+        # upserts keep that collection consistent at every point.
+        if recreated and client.collection_exists(COLLECTION):
+            log.error("Ingest died mid-upload — dropping partial collection so it can't serve truncated data")
+            client.delete_collection(COLLECTION)
+        raise
 
     if stale:
         client.delete(COLLECTION, points_selector=PointIdsList(points=stale))

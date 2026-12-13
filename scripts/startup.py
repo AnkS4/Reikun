@@ -146,7 +146,11 @@ def _refresh_in_place() -> None:
         log.warning("EDRDG refresh failed (%s) — serving existing data.", exc)
         _refresh_status("failed", str(exc))
         return
-    if not changed:
+    # The fetch records the new upstream version before the update runs, so a
+    # refresh that failed after it would otherwise read "unchanged" on every
+    # later boot and never reach the collection: retry it until it succeeds.
+    previous = read_json(REFRESH_STATUS)
+    if not changed and (not isinstance(previous, dict) or previous.get("outcome") != "failed"):
         log.info("Upstream unchanged — collection already current.")
         _refresh_status("unchanged")
         return
