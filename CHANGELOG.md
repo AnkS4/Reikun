@@ -17,9 +17,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Japanese search in the SPA and Lite can find katakana headwords from hiragana input, such as `こんぴゅーたー` → コンピューター and `こおひい` → コーヒー. Exact hiragana matches still take precedence.
 - Update the Python dependencies for FastAPI, OpenAI, httpx2, and ty.
 - **Data and tooling scripts are organized by area**: `scripts/` now holds the `startup.py` entrypoint plus `common/` (ingest, snapshot push, shared helpers), `ja/`, `es/` and `dev/`, and every script runs as a module, for example `python -m scripts.ja.build_chunks`. Scripts without options accept `--help` instead of starting a download or build. The SQLite telemetry sink moved to `app/feedback_log.py`.
+- **Backend modules are organized by area**: `app/` now holds `api.py` and `config.py` plus `core/` (embedder, LLM client, query rewrite, rate limits, telemetry), `ja/` and `es/`; the SQLite telemetry sink is part of `app/core/telemetry.py`.
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- Lite preference cookies get the `Secure` flag in production: behind the HTTPS edge the app sees plain HTTP, so the flag now also follows `X-Forwarded-Proto`.
+- The API and both Lite editions share one search rate-limit bucket per client instead of three.
+- Japanese adjectives such as かわいい no longer conjugate as if they were いい (かわよくない → かわいくない); only the いい family takes the よ stem. Takes effect after the next chunk rebuild and collection update.
+- A search computed while the inflection-index check was failing, or whose sentence split failed, is no longer cached, so it is retried on the next request. ALL-CAPS romaji (`KATAKANA`) keeps its case through the search box and converts to katakana as intended, and compound sentence splits with a katakana part pick the matching entry.
+- With `QUERY_LOG=hash`, SQLite search rows stored a hash of the hash; they now store the same hashes as the stdout sink. An invalid `TELEMETRY` value fails at startup instead of breaking every search, and the daily SQLite purge survives a failed run.
+- Spanish Lite shows the too-long warning for over-long queries, Lite loanword pages keep a custom page size, and the Lite search retry link keeps the query.
+- Grammar streaming no longer waits after its last failed attempt before trying the next model.
 - **Security:** the Lite About page accepted its internal header, footer and canonical arguments from the query string and inserted them unescaped, so a crafted `/lite/about` link could run script on the site. The route now takes no parameters, and a test checks that no Lite route exposes an HTML fragment as a query parameter.
 - `--ingest` startups looked for their state files in the wrong folder, so every run rebuilt the Japanese chunks and the in-place JMdict refresh never ran. The KANJIDIC2 generation date is now read, so an unchanged upstream skips the rebuild.
 - Spanish word families were built before the chunks and from an older extract; they now come from the same extract and run.
