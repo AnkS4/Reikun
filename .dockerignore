@@ -39,7 +39,6 @@ models/
 
 # Evaluation outputs (not needed in container)
 eval/
-eval/results/
 
 # Git
 .git/

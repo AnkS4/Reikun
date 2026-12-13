@@ -52,6 +52,7 @@ a container dependency inventory.
 | `QDRANT_HOST` / `QDRANT_PORT` | Qdrant connection when `QDRANT_URL` is unset | localhost / 6333 (`qdrant` / 6333 in Compose) |
 | `QDRANT_URL` / `QDRANT_API_KEY` | Qdrant Cloud endpoint and key; the URL takes precedence over host/port | - |
 | `QDRANT_COLLECTION` | Qdrant collection name | `jmdict_chunks` |
+| `QDRANT_ES_COLLECTION` | Spanish edition's collection | `es_words` |
 | `QDRANT_TIMEOUT` | Per-request Qdrant timeout for the app (seconds); fail fast rather than hold a request | 10 |
 | `QDRANT_INGEST_TIMEOUT` | Write-side Qdrant timeout for ingestion/backfills in seconds | 120 |
 | `QDRANT_MAX_CONCURRENCY` | Concurrent Qdrant operations per API process (0 disables the cap) | 8 |
@@ -72,9 +73,11 @@ a container dependency inventory.
 | `MONITORING_DB` | SQLite path when `TELEMETRY=sqlite` | `data/monitoring/reikun.db` |
 | `CORS_ORIGINS` | Comma-separated allowed browser origins | `*` (development; pin the site origin in production) |
 | `RATE_LIMIT_EXPLAIN` | `/explain*` requests per minute per client; 0 disables | 10 |
-| `RATE_LIMIT_SEARCH` | `/search` requests per minute per client; 0 disables | 120 |
+| `RATE_LIMIT_SEARCH` | Search requests per minute per client, shared by `/search`, `/es/search` and both Lite editions; 0 disables | 120 |
 | `RATE_LIMIT_FEEDBACK` | `/feedback` requests per minute per client; 0 disables | 60 |
 | `TRUSTED_PROXY_HOPS` | Trusted reverse-proxy hops used to select the client from `X-Forwarded-For`. Only set a positive value when those proxies always append the peer address. | `0` when self-hosted; `1` on Cloud Run |
 | `PORT` | API listen port injected by non-Compose hosts; leave unset locally | 8000 |
+| `PROXY_IDENTITY_TOKEN` | Shared secret with the Cloudflare Worker (its `PROXY_TOKEN`): the Worker signs the client IP with it, and the rate limiter trusts only signed identities. Empty falls back to `X-Forwarded-For` | empty |
+| `WEB_BASE_URL` | Origin of the full web UI, used by Lite's switch-to-full-version link; empty hides the link (Compose sets the local web port) | empty |
 
 Rate limits are in-memory and per API instance. `INGEST_VIA_DOCKER` is deliberately not an `.env` setting: pass it as a one-shot Compose prefix as shown in the README. The frontend's build-time `PUBLIC_API_BASE` defaults to `/api`; `web/.env` is optional. Vite dev and preview proxy `/api`, `/lite`, and `/es/lite` to `VITE_API_PROXY_TARGET` (default `http://127.0.0.1:8000`). Production needs the Worker or another proxy for these same-origin paths; a separate API origin can be configured at build time.

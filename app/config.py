@@ -90,7 +90,7 @@ for _dir in (RAW_DIR, PROC_DIR, raw_dir("ja"), proc_dir("ja"), KANJIVG_DIR,
              MODELS_DIR, MONITORING_DB.parent):
     _dir.mkdir(parents=True, exist_ok=True)
 
-# Schema stamp for data/processed/chunks.json — build_chunks writes it into
+# Schema stamp for data/processed/<lang>/chunks.json — build_chunks writes it into
 # chunks.meta.json and startup's check_state() refuses to ingest files that
 # lack it, so a stale pre-v2 chunks.json can't crash-loop ingest on missing
 # keys. Bump when the chunk payload shape changes.

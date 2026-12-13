@@ -29,6 +29,11 @@ services:
         required: false
     environment:
       QDRANT_HOST: qdrant
+      # Empty, so a QDRANT_URL in .env (e.g. the production cloud cluster)
+      # can't divert the compose app — or an INGEST_VIA_DOCKER=1 run — away
+      # from the bundled Qdrant; config falls back to QDRANT_HOST when empty.
+      QDRANT_URL: ""
+      QDRANT_API_KEY: ""  # the bundled Qdrant has no auth; never forward the cloud key
       # Origin of the web UI, for the lite page's variant-switch link (the two
       # variants run on different published ports in development).
       WEB_BASE_URL: http://127.0.0.1:5173

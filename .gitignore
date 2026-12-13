@@ -25,7 +25,7 @@ docker-compose.override.yml
 
 # Data (downloaded/generated at runtime)
 data/raw/
-# processed/chunks.json is generated locally by build_chunks.py (58 MB, only
+# processed/<lang>/chunks.json is generated locally by the build_chunks scripts (58 MB, only
 # needed by the ingest step). kanji_table.json is committed — the app needs it
 # at runtime and it is small enough (~4 MB) to ship in the Docker image.
 data/processed/*
@@ -39,7 +39,6 @@ data/processed/es/*
 !data/processed/es/families.json
 !data/processed/es/verbs.json
 !data/processed/es/idioms.json
-data/kanjivg/
 data/monitoring/
 data/snapshots/
 
@@ -77,8 +76,6 @@ docs/screenshots/smoke/
 *.log
 logs/
 
-# Streamlit secrets
-app/.streamlit/secrets.toml
 
 # wrangler local dev state (miniflare cache/d1)
 web/.wrangler/
