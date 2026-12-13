@@ -34,7 +34,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 # model warm layer — ~90 MB of downloads; depends only on the modules
 # embedder imports, so code edits don't invalidate it
 COPY --chown=app:app app/__init__.py app/config.py app/
-COPY --chown=app:app app/common/__init__.py app/common/embedder.py app/common/llm.py app/common/
+COPY --chown=app:app app/common/embedder.py app/common/llm.py app/common/
 RUN python -c "from app.common.embedder import warm_models; warm_models()"
 
 # project layer — editable install provides the `reikun` script
