@@ -263,9 +263,9 @@ def _kanji_number(n: int) -> str:
     for scale, digit in ((1000, n // 1000), (100, n // 100 % 10), (10, n // 10 % 10), (1, n % 10)):
         if not digit:
             continue
-        # 十 alone can head a place (二十, 十三, 百十一) — only non-leading
-        # significands spell the 一 (十一 keeps its 十一 tail sans 一十).
-        if digit != 1 or scale != 10:
+        # A 1 in the tens, hundreds or thousands place is the bare unit
+        # (十, 百, 千: 111 → 百十一, 1000 → 千); only the ones place spells 一.
+        if digit != 1 or scale == 1:
             out += _KC[digit]
         if scale > 1:
             out += {10: "十", 100: "百", 1000: "千"}[scale]

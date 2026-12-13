@@ -187,7 +187,7 @@ def test_arrow_separated_japanese_phrase_segments() -> None:
     "n,kanji",
     [
         (10, "十"), (25, "二十五"), (13, "十三"), (300, "三百"),
-        (4000, "四千"), (1111, "一千一百十一"), (1, "一"), (20, "二十"),
+        (4000, "四千"), (1111, "千百十一"), (100, "百"), (1000, "千"), (101, "百一"), (1, "一"), (20, "二十"),
     ],
 )
 def test_kanji_number(n: int, kanji: str) -> None:
@@ -203,6 +203,8 @@ def test_kanji_number(n: int, kanji: str) -> None:
         ("1人", "一人"),
         ("2日", "二日"),
         ("4時", "四時"),
+        ("100円", "百円"),
+        ("1000年", "千年"),
         ("25kg", None),  # untabled counter unit
         ("12345日", None),  # beyond the alias ε-range
         ("二十五日", None),  # already kanji-spelled
