@@ -23,7 +23,7 @@ settings* — no mode/rewrite overrides, so it uses whatever the env configures
 (auto route, QUERY_REWRITE). The ranking knobs can be swept in-process;
 each is patched per variant and the search cache cleared between them (query
 rewrites stay cached, so Groq calls only happen on the first variant).
-Omitting a flag keeps the value committed in app/retrieval.py:
+Omitting a flag keeps the value committed in app/ja/retrieval.py:
 
     --canon   CANONICAL_BOOST — weight of wf_score x first-sense-gloss match
     --pool    PREFETCH_MIN    — candidates per retrieval arm (recall ceiling)
@@ -62,9 +62,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from report_meta import report_meta, stamp_line
 
-import app.retrieval as retrieval
+import app.ja.retrieval as retrieval
 from app.config import COLLECTION, LLM_MODEL, LLM_PROVIDER, PROC_DIR, QDRANT_URL, QUERY_REWRITE, qdrant_client
-from app.retrieval import search
+from app.ja.retrieval import search
 
 EXAMPLES = """\
 examples:
@@ -750,7 +750,7 @@ def _llm_wait() -> None:
 
 
 def judge(sentence: str, level: str, explanation: str) -> dict:
-    from app.grammar_explain import chat
+    from app.ja.grammar import chat
     user = f"Learner level: {level}\nSentence: {sentence}\n\nExplanation:\n{explanation}"
     raw = chat(JUDGE_SYSTEM, user, max_tokens=900)  # cap must cover gpt-oss reasoning + the JSON verdict
     try:
@@ -760,7 +760,7 @@ def judge(sentence: str, level: str, explanation: str) -> dict:
 
 
 def llm_evaluate(sentences: list[dict]) -> list[dict]:
-    from app.grammar_explain import explain_grammar
+    from app.ja.grammar import explain_grammar
     rows = []
     for s in sentences:
         for level in LEVELS:

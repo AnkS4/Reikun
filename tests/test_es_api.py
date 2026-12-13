@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app import api
-from app.lang import es as es_pack
+from app.es import search as es_pack
 from scripts.es import build_chunks as es_build
 
 client = TestClient(api.app)

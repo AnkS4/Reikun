@@ -217,7 +217,7 @@ def heuristic_rewrite(query: str) -> str | None:
 
 @lru_cache(maxsize=512)
 def llm_rewrite(query: str) -> tuple[str, tuple[str, ...]]:
-    from app.grammar_explain import chat  # lazy: keeps the LLM SDK off the retrieval-only path
+    from app.ja.grammar import chat  # lazy: keeps the LLM SDK off the retrieval-only path
 
     # gpt-oss burns ~63-144 tokens on reasoning even at effort="low"; the
     # JSON prompt is longer than the old 1-3-word gloss, so keep headroom for

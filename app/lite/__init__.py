@@ -65,14 +65,14 @@ from app.config import (
     WEB_BASE_URL,
     qdrant_client,
 )
-from app.etymology import enrich_lsource
-from app.kanji_lookup import is_kanji, kanji_group_facets, kanji_in, random_kanji
-from app.lang.es import ES_COLLECTION
-from app.loanwords import loanword_facets, loanwords_page
-from app.ratelimit import rate_limited
-from app.render import furigana_parts, kanji_card, kanji_group_cards, related_words, segment_chip
-from app.retrieval import MAX_JA_QUERY_CHARS, SearchResponse, is_headword, search
-from app.telemetry import telemetry
+from app.core.ratelimit import rate_limited
+from app.core.telemetry import telemetry
+from app.es.search import ES_COLLECTION
+from app.ja.etymology import enrich_lsource
+from app.ja.kanji import is_kanji, kanji_group_facets, kanji_in, random_kanji
+from app.ja.loanwords import loanword_facets, loanwords_page
+from app.ja.render import furigana_parts, kanji_card, kanji_group_cards, related_words, segment_chip
+from app.ja.retrieval import MAX_JA_QUERY_CHARS, SearchResponse, is_headword, search
 
 from .assets import (
     _FONT_NAME_RE,
@@ -2026,7 +2026,7 @@ def lite_kanji(request: Request, char: str,
 
 # ── Loanwords ────────────────────────────────────────────────────────────────
 # Borrowed-words browse (JMdict lsource etymology). The facet list and the
-# per-language pages come from app.loanwords' in-process index — the nested
+# per-language pages come from app.ja.loanwords' in-process index — the nested
 # lsource.lang payload path can't be filtered in Qdrant, so this scrolls the
 # ~6.2k tagged points once per TTL instead.
 

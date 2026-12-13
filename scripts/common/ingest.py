@@ -57,7 +57,7 @@ from app.config import (
     SPARSE_VECTOR,
     proc_dir,
 )
-from app.embedder import VECTOR_DIM, embed_documents
+from app.core.embedder import VECTOR_DIM, embed_documents
 from scripts.common.util import write_json_atomic
 
 log = logging.getLogger(__name__)
@@ -176,7 +176,7 @@ def _payload(chunk: dict, sig: str) -> dict:
         "gloss_keys": chunk["gloss_keys"],
         "primary_gloss_keys": chunk.get("primary_gloss_keys", []),
         # First gloss of the first sense — the headline translation, used by
-        # the HEAD_BONUS term of the en_word formula (see app/retrieval.py).
+        # the HEAD_BONUS term of the en_word formula (see app/ja/retrieval.py).
         "head_gloss_keys": chunk.get("head_gloss_keys", []),
         "example_sentences": chunk["example_sentences"],
         "is_common": chunk.get("is_common", False),

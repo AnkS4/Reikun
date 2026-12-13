@@ -3,9 +3,10 @@ from types import SimpleNamespace
 import pytest
 from qdrant_client.models import Document, Filter, Prefetch
 
-from app import embedder, retrieval
 from app.config import DENSE_VECTOR, EMBED_MODEL, SPARSE_MODEL, SPARSE_VECTOR
-from app.lang import es
+from app.core import embedder
+from app.es import search as es
+from app.ja import retrieval
 
 
 @pytest.mark.parametrize(("language", "expected"), [

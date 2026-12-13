@@ -2,8 +2,8 @@
 
 import pytest
 
-import app.grammar_explain as grammar_explain
-import app.query_rewrite as query_rewrite
+import app.core.query_rewrite as query_rewrite
+import app.ja.grammar as grammar_explain
 
 
 @pytest.fixture(autouse=True)

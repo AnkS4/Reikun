@@ -1,11 +1,11 @@
-"""Tests for the borrowed-words index build (app/loanwords.py) — the scroll,
+"""Tests for the borrowed-words index build (app/ja/loanwords.py) — the scroll,
 wf_score ranking and per-language grouping. These drive the real ``_build``
 with a stubbed Qdrant client, since the endpoint-level tests elsewhere
 monkeypatch ``_loanwords`` and never execute it."""
 
 from __future__ import annotations
 
-import app.loanwords as lw
+import app.ja.loanwords as lw
 
 
 class _Rec:

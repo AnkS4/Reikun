@@ -1,7 +1,7 @@
-"""Offline tests for the conjugation table (app/conjugation.py) and the
+"""Offline tests for the conjugation table (app/ja/conjugation.py) and the
 gloss head-word keys (scripts/ja/build_chunks.py). Generation-only — no Qdrant."""
 
-from app.conjugation import conjugate, family
+from app.ja.conjugation import conjugate, family
 
 GODAN_RU = ["Godan verb with 'ru' ending"]
 V1_POSES = ["Ichidan verb"]

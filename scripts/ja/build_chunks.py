@@ -37,10 +37,10 @@ from pathlib import Path
 from wordfreq import zipf_frequency
 
 from app.config import CHUNKS_SCHEMA, proc_dir, raw_dir
-from app.conjugation import conjugate
-from app.headword_index import add_entry, build_trie
-from app.kanji_lookup import is_kanji
-from app.query_rewrite import gloss_key, gloss_keys
+from app.core.query_rewrite import gloss_key, gloss_keys
+from app.ja.conjugation import conjugate
+from app.ja.headword_index import add_entry, build_trie
+from app.ja.kanji import is_kanji
 from scripts.common.util import no_args_cli, read_json, write_json_atomic
 
 # Japanese sources and outputs (per-language scoping: the es pack lives in
@@ -315,7 +315,7 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
     word_id = entry.findtext("ent_seq")
 
     # Sense-level POS texts (entity-resolved: "Godan verb with 'ru' ending"…)
-    # drive the inflection table — see app/conjugation.py.
+    # drive the inflection table — see app/ja/conjugation.py.
     pos_texts = {p.text for p in entry.findall("sense/pos") if p.text}
 
     kanji_forms: list[str] = []
@@ -494,7 +494,7 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
         "reading": primary_kana,
         "meanings": kept,
         # Normalised glosses for exact-match filtering (see
-        # app.query_rewrite.gloss_keys). Multi-word glosses also index their
+        # app.core.query_rewrite.gloss_keys). Multi-word glosses also index their
         # head word ("apartment building" → also "apartment") so a one-word
         # query can land the full-phrase-glossed entry — アパート's own
         # primary senses are all 2-word phrases, which left マンション (a
@@ -517,7 +517,7 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
         # 出る/問う/尋ねる/海 lead with "to leave"/"to ask"/"sea". Used as a
         # small frequency-weighted bonus on top of the canonical prior — it
         # separates a true translation pair from a broad sense that happens to
-        # mention the query late (see HEAD_BONUS in app/retrieval.py).
+        # mention the query late (see HEAD_BONUS in app/ja/retrieval.py).
         "head_gloss_keys": sorted(
             {k for m in primary_meanings[:1] for k in gloss_keys(m)}),
         "example_sentences": example_sentences[:5],
@@ -530,7 +530,7 @@ def _entry_to_chunk(entry: ET.Element) -> dict | None:
         # they are too coarse to rank with (500-word nf buckets, binary pri).
         "wf_score": _wf_score(primary_kanji, primary_kana, kana_pref),
     }
-    # Inflection table for verb/adjective entries (see app/conjugation.py):
+    # Inflection table for verb/adjective entries (see app/ja/conjugation.py):
     # the render rows plus a flat keyword list so a typed inflection
     # (走った) exact-matches this very entry.
     if inflected := conjugate(pos_texts, primary_kanji, primary_kana):

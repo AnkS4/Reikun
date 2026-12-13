@@ -34,9 +34,9 @@ from qdrant_client.models import (
 from wordfreq import zipf_frequency
 
 from app.config import DENSE_VECTOR, SPARSE_VECTOR, qdrant_client, qdrant_limited
-from app.embedder import embed_query
-from app.query_rewrite import Rewrite, gloss_key
-from app.retrieval import (
+from app.core.embedder import embed_query
+from app.core.query_rewrite import Rewrite, gloss_key
+from app.ja.retrieval import (
     MAX_QUERY_CHARS,
     SearchResponse,
     _hit_to_dict,
@@ -255,7 +255,7 @@ def _search_cached(query: str, num_results: int) -> tuple[SearchResponse, float]
 
 def search_es(query: str, num_results: int = 5) -> SearchResponse:
     """Full es pipeline: normalise → (cache) → hybrid retrieve. Same response
-    shape and caching discipline as app.retrieval.search."""
+    shape and caching discipline as app.ja.retrieval.search."""
     t0 = time.perf_counter()
     original = query.strip()
     normalized = " ".join(query.split()).lower()

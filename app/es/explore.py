@@ -6,9 +6,10 @@ import re
 from collections import defaultdict
 from functools import lru_cache
 from itertools import chain, islice
-from pathlib import Path
 from typing import Literal
 from unicodedata import normalize
+
+from app.config import proc_dir
 
 ExploreSection = Literal["verbs", "idioms"]
 EXPLORE_PAGE_SIZE = 20
@@ -17,7 +18,7 @@ VERB_ENDINGS = ("ar", "er", "ir", "pronominal")
 VERB_PATTERNS = {"e-ie": "e → ie", "o-ue": "o → ue", "e-i": "e → i"}
 EXPRESSION_KINDS = ("idiom", "proverb")
 
-_DATA = Path(__file__).resolve().parent.parent / "data/processed/es"
+_DATA = proc_dir("es")
 _ACCENTS = str.maketrans("áéíóúü", "aeiouu")
 _WORD = re.compile(r"[^\W_]+")
 logger = logging.getLogger(__name__)

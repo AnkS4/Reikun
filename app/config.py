@@ -16,7 +16,7 @@ from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
 from qdrant_client import QdrantClient
 
-from app.llm import PROVIDERS
+from app.core.llm import PROVIDERS
 
 load_dotenv(find_dotenv(usecwd=True))
 
@@ -118,7 +118,7 @@ QDRANT_CLOUD_INFERENCE = _env("QDRANT_CLOUD_INFERENCE", "false").lower() == "tru
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 SPARSE_MODEL = os.getenv("SPARSE_MODEL", "Qdrant/bm25")
 
-# Grammar / rewrite LLM — OpenAI-compatible providers (see app/llm.py).
+# Grammar / rewrite LLM — OpenAI-compatible providers (see app/core/llm.py).
 # Switch with LLM_PROVIDER=nebius|groq|gemini|cohere; set the matching *_API_KEY.
 _VALID_LLM_PROVIDERS = frozenset(PROVIDERS)
 LLM_PROVIDER = _env("LLM_PROVIDER", "nebius").lower()
@@ -166,7 +166,7 @@ SPARSE_VECTOR = "bm25"
 
 # ── Serving ──────────────────────────────────────────────────────────────────
 # Usage/event telemetry sink: "stdout" (one JSON line per event — the
-# stateless-instance default) or "sqlite" (the feedback_log monitoring DB).
+# stateless-instance default) or "sqlite" (the monitoring DB in app/core/telemetry.py).
 TELEMETRY = _env("TELEMETRY", "stdout").lower()
 
 # Rows older than this many days are purged from the SQLite monitoring DB

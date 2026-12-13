@@ -11,10 +11,11 @@ from __future__ import annotations
 import json
 import logging
 from functools import lru_cache
-from pathlib import Path
+
+from app.config import proc_dir
 
 logger = logging.getLogger("reikun.es_families")
-_PATH = Path(__file__).resolve().parent.parent / "data/processed/es/families.json"
+_PATH = proc_dir("es") / "families.json"
 
 
 @lru_cache(maxsize=1)

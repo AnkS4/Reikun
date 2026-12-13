@@ -2,7 +2,7 @@
 LLM-powered, JLPT-level-calibrated grammar explanations.
 
 Provider is selected with LLM_PROVIDER (groq / gemini / cohere / nebius) and
-the matching *_API_KEY — see app/llm.py. Two prompt variants are kept side by
+the matching *_API_KEY — see app/core/llm.py. Two prompt variants are kept side by
 side so eval/eval.py --llm can compare them; the app uses the level-aware one
 (see eval/reports/llm_eval.md).
 
@@ -31,8 +31,8 @@ from functools import lru_cache
 from typing import Any
 
 from app.config import LLM_MODEL, LLM_MODEL_FALLBACK
-from app.llm import client as _llm_client
-from app.llm import provider as _llm_provider
+from app.core.llm import client as _llm_client
+from app.core.llm import provider as _llm_provider
 
 JLPT_LEVELS = ("N5", "N4", "N3", "N2", "N1")
 

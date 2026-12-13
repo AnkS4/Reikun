@@ -1,9 +1,9 @@
-"""Unit tests for app.etymology (lsource display enrichment) and
-app.loanwords (the in-process borrowed-words index) — no Qdrant needed:
+"""Unit tests for app.ja.etymology (lsource display enrichment) and
+app.ja.loanwords (the in-process borrowed-words index) — no Qdrant needed:
 the index's scroll is replaced by a fixture through monkeypatching."""
 
-import app.etymology as etym
-import app.loanwords as loanwords
+import app.ja.etymology as etym
+import app.ja.loanwords as loanwords
 
 
 def test_enrich_lsource_label_and_tag() -> None:

@@ -13,7 +13,7 @@ scripts/ja/fetch_edrdg.py.
 
 Then packs the stroke paths + number labels of every SVG into
 data/processed/ja/strokes.json — the runtime artifact (committed, shipped in the
-image; see app.kanji_lookup). The SVGs themselves stay local.
+image; see app.ja.kanji). The SVGs themselves stay local.
 
 Usage:
     python -m scripts.ja.fetch_kanjivg
@@ -33,7 +33,7 @@ from typing import NamedTuple
 import httpx
 
 from app.config import KANJIVG_DIR, raw_dir
-from app.kanji_lookup import STROKES_PATH, parse_stroke_svg
+from app.ja.kanji import STROKES_PATH, parse_stroke_svg
 from scripts.common.util import no_args_cli, read_json, retry, write_json_atomic, write_text_atomic
 
 # kanjidic2.xml (and the KanjiVG SVGs) are Japanese sources under data/raw/ja/.

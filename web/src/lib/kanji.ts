@@ -1,4 +1,4 @@
-/** Mirrors app/kanji_lookup.py's is_kanji — the CJK ranges, nothing else. */
+/** Mirrors app/ja/kanji.py's is_kanji — the CJK ranges, nothing else. */
 export const isKanji = (ch: string): boolean => {
 	const cp = ch.codePointAt(0);
 	if (cp === undefined || ch.length !== (cp > 0xffff ? 2 : 1)) return false;

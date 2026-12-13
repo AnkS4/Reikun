@@ -15,7 +15,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from unicodedata import normalize
 
-from app.es_explore import _ACCENTS as _UNACCENT  # the API's search folding; sort keys must match it
+from app.es.explore import _ACCENTS as _UNACCENT  # the API's search folding; sort keys must match it
 from scripts.common.util import iter_jsonl, no_args_cli, write_text_atomic
 from scripts.es.build_chunks import EN_RAW_PATH, OUT_DIR, SELF_RUN_PATH, _clean_glosses, _is_form_of
 

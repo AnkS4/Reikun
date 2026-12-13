@@ -14,7 +14,9 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import HTMLResponse, Response
 
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
-from app.es_explore import (
+from app.core.ratelimit import rate_limited
+from app.core.telemetry import telemetry
+from app.es.explore import (
     EXPLORE_QUERY_MAX,
     EXPRESSION_KINDS,
     VERB_ENDINGS,
@@ -23,8 +25,8 @@ from app.es_explore import (
     ExploreUnavailable,
     es_explore_page,
 )
-from app.es_families import es_families
-from app.lang.es import es_conjugations, es_etymology_facets, es_etymology_page, search_es
+from app.es.families import es_families
+from app.es.search import es_conjugations, es_etymology_facets, es_etymology_page, search_es
 from app.lite import (
     _COOKIE_MAX_AGE,
     _RECENT_COOKIE,
@@ -50,8 +52,6 @@ from app.lite import (
     _page as _shared_page,
 )
 from app.lite.i18n import _t
-from app.ratelimit import rate_limited
-from app.telemetry import telemetry
 
 logger = logging.getLogger("reikun.lite.es")
 

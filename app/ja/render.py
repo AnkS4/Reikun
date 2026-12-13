@@ -9,7 +9,7 @@ in the lean API image — no Streamlit, no pandas.
 
 from functools import lru_cache
 
-from app.kanji_lookup import has_kanji, is_kanji, kanji_group, kanji_in, lookup_kanji, stroke_data
+from app.ja.kanji import has_kanji, is_kanji, kanji_group, kanji_in, lookup_kanji, stroke_data
 
 
 def furigana_parts(word: str, reading: str | None) -> list[dict]:

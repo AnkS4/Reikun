@@ -211,7 +211,7 @@ def test_search_result_sense_fields() -> None:
 
 
 def test_variant_forms_pairings() -> None:
-    from app.retrieval import _variant_forms
+    from app.ja.retrieval import _variant_forms
 
     # re_restr: each reading binds to exactly one keb.
     out = _variant_forms({

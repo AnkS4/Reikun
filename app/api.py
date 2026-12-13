@@ -8,7 +8,7 @@ modules — the serving half of the app (the frontend is a separate static site)
 Routes sit at the root (the old combined app mounted them under /api).
 Rendering is JSON, not HTML: results carry furigana `ruby` parts, the kanji
 card carries badge/readings/common-word structure, and stroke order ships as
-sanitized path data — see app/render.py.
+sanitized path data — see app/ja/render.py.
 
 A JavaScript-free, server-rendered UI is mounted at /lite (see app/lite/).
 
@@ -48,10 +48,13 @@ from app.config import (
     qdrant_client,
     qdrant_slot,
 )
-from app.es_explore import EXPLORE_QUERY_MAX, ExploreSection, ExploreUnavailable, es_explore_page
-from app.es_families import es_families as load_es_families
-from app.etymology import enrich_lsource
-from app.grammar_explain import (
+from app.core.ratelimit import rate_limited
+from app.core.telemetry import telemetry
+from app.es.explore import EXPLORE_QUERY_MAX, ExploreSection, ExploreUnavailable, es_explore_page
+from app.es.families import es_families as load_es_families
+from app.es.search import ES_COLLECTION, es_conjugations, es_etymology_facets, es_etymology_page, search_es
+from app.ja.etymology import enrich_lsource
+from app.ja.grammar import (
     JLPT_LEVELS,
     MAX_ENGLISH_CHARS,
     MAX_HINT_CHARS,
@@ -61,13 +64,9 @@ from app.grammar_explain import (
     explain_grammar_stream,
     validate_input,
 )
-from app.kanji_lookup import _load_kanji_table, is_kanji, jlpt_kanji, kanji_group_facets, random_kanji
-from app.lang.es import ES_COLLECTION, es_conjugations, es_etymology_facets, es_etymology_page, search_es
-from app.lite import router as lite_router
-from app.lite.es import router as es_lite_router
-from app.loanwords import loanword_facets, loanwords_page
-from app.ratelimit import rate_limited
-from app.render import (
+from app.ja.kanji import _load_kanji_table, is_kanji, jlpt_kanji, kanji_group_facets, random_kanji
+from app.ja.loanwords import loanword_facets, loanwords_page
+from app.ja.render import (
     furigana_parts,
     kanji_card,
     kanji_group_cards,
@@ -75,8 +74,9 @@ from app.render import (
     related_words,
     segment_chip,
 )
-from app.retrieval import MAX_QUERY_CHARS, MODES, is_headword, morph_hint, search, warm_headword_index
-from app.telemetry import telemetry
+from app.ja.retrieval import MAX_QUERY_CHARS, MODES, is_headword, morph_hint, search, warm_headword_index
+from app.lite import router as lite_router
+from app.lite.es import router as es_lite_router
 
 
 def _kanji_unavailable(exc: Exception) -> HTTPException:
@@ -106,8 +106,8 @@ Level = Literal["N5", "N4", "N3", "N2", "N1"]
 # catch the literal types drifting from retrieval/grammar_explain.
 if set(get_args(Mode)) != set(MODES) or set(get_args(Level)) != set(JLPT_LEVELS):
     raise RuntimeError(
-        "Mode/Level literals drifted: sync them with app.retrieval.MODES "
-        "and app.grammar_explain.JLPT_LEVELS"
+        "Mode/Level literals drifted: sync them with app.ja.retrieval.MODES "
+        "and app.ja.grammar.JLPT_LEVELS"
     )
 
 
@@ -275,7 +275,7 @@ app.include_router(es_lite_router)
 
 
 
-# Per-client request limits (see app/ratelimit.py) — 429 + Retry-After when exceeded.
+# Per-client request limits (see app/core/ratelimit.py) — 429 + Retry-After when exceeded.
 _explain_limit = Depends(rate_limited(RATE_LIMIT_EXPLAIN, TRUSTED_PROXY_HOPS))
 _search_limit = Depends(rate_limited(RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS))
 _feedback_limit = Depends(rate_limited(RATE_LIMIT_FEEDBACK, TRUSTED_PROXY_HOPS))
@@ -1212,7 +1212,7 @@ def loanwords_lang_endpoint(
     # Same display shaping /search applies per result — ruby furigana parts
     # (the card headword renders from them) and the related-words row — so
     # cards look identical on this page. lsource is already enriched by
-    # app.loanwords' index build. Copy each dict: page["results"] slices the
+    # app.ja.loanwords' index build. Copy each dict: page["results"] slices the
     # shared TTL index, and mutating it would race other readers and bloat
     # the cache with per-request keys.
     results = []

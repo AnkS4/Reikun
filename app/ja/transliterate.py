@@ -450,7 +450,7 @@ def _run_kana(
 
 
 def _default_lookup(term: str) -> list[dict]:
-    from app.retrieval import headword_index
+    from app.ja.retrieval import headword_index
 
     try:
         return headword_index().get(term) or []

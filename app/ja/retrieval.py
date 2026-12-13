@@ -29,7 +29,7 @@ Modes (all evaluated in eval/eval.py --ir):
 by scripts/ja/build_chunks.py — it fixes exact-match for English queries whose
 raw glosses carry parentheticals, e.g. 犬 is "dog (Canis (lupus) familiaris)".
 
-Query rewriting runs before retrieval (app.query_rewrite). A re-ranking
+Query rewriting runs before retrieval (app.core.query_rewrite). A re-ranking
 stage (local cross-encoder / external Rerank API) was implemented and evaluated —
 both hurt MRR on this bilingual corpus — and was removed entirely.
 """
@@ -74,10 +74,8 @@ from app.config import (
     qdrant_client,
     qdrant_limited,
 )
-from app.embedder import QueryVectors, embed_query, warm_models
-from app.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
-from app.kanji_lookup import has_kanji, is_kanji
-from app.query_rewrite import (
+from app.core.embedder import QueryVectors, embed_query, warm_models
+from app.core.query_rewrite import (
     JAPANESE_RANGES,
     Rewrite,
     contains_japanese,
@@ -86,7 +84,9 @@ from app.query_rewrite import (
     normalise,
     rewrite_query,
 )
-from app.transliterate import hiragana_to_katakana, katakana_prolonged, transliterate_query
+from app.ja.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
+from app.ja.kanji import has_kanji, is_kanji
+from app.ja.transliterate import hiragana_to_katakana, katakana_prolonged, transliterate_query
 
 # SplitMode.B — middle word units (図書館 one token, 位置+し+て+い+ます still
 # separate): the granularity that matches dictionary headwords.
@@ -241,7 +241,7 @@ def _hit_to_dict(hit, score: float | None = None) -> dict:
         "inflected_forms": p.get("inflected_forms", []),
         # Etymology source languages ([{lang, text}]) and reading→kanji-form
         # bindings — payload passthrough; display enrichment happens at the
-        # API/lite boundary (app.etymology).
+        # API/lite boundary (app.ja.etymology).
         "lsource": p.get("lsource") or [],
         "reading_restrictions": p.get("reading_restrictions") or {},
         # Written-form ↔ reading pairings + per-form ke_inf labels, computed

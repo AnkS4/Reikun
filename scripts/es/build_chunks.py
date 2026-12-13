@@ -35,7 +35,7 @@ from pathlib import Path
 from wordfreq import zipf_frequency
 
 from app.config import CHUNKS_SCHEMA, DATA_DIR, RAW_DIR, proc_dir, raw_dir
-from app.query_rewrite import gloss_keys
+from app.core.query_rewrite import gloss_keys
 from scripts.common.util import iter_jsonl, write_json_atomic
 from scripts.es import build_families
 from scripts.es.tatoeba import attach_tatoeba_examples

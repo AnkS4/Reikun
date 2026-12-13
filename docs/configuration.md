@@ -2,7 +2,7 @@
 
 ## LLM providers
 
-Set `LLM_PROVIDER` to `nebius` (default), `groq`, `gemini`, or `cohere` and the matching `*_API_KEY` (`NEBIUS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `COHERE_API_KEY`). Model defaults live in `app/llm.py`; override with `LLM_MODEL` / `LLM_MODEL_FALLBACK` only when you want non-default IDs (clear those when switching providers so defaults apply). Optional `LLM_BASE_URL` overrides the provider's OpenAI-compatible endpoint. To run without an LLM key, set `QUERY_REWRITE=heuristic` or `off`; `auto` requires the active provider's key at startup.
+Set `LLM_PROVIDER` to `nebius` (default), `groq`, `gemini`, or `cohere` and the matching `*_API_KEY` (`NEBIUS_API_KEY`, `GROQ_API_KEY`, `GEMINI_API_KEY`, `COHERE_API_KEY`). Model defaults live in `app/core/llm.py`; override with `LLM_MODEL` / `LLM_MODEL_FALLBACK` only when you want non-default IDs (clear those when switching providers so defaults apply). Optional `LLM_BASE_URL` overrides the provider's OpenAI-compatible endpoint. To run without an LLM key, set `QUERY_REWRITE=heuristic` or `off`; `auto` requires the active provider's key at startup.
 
 ### Free-tier / quota notes
 

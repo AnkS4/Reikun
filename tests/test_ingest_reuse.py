@@ -7,7 +7,7 @@ import pytest
 from qdrant_client import QdrantClient
 
 from app.config import COLLECTION, DENSE_VECTOR
-from app.embedder import VECTOR_DIM
+from app.core.embedder import VECTOR_DIM
 from scripts.common import ingest
 
 

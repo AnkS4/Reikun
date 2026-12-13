@@ -18,8 +18,8 @@ from typing import Any
 from qdrant_client.models import Filter, IsEmptyCondition, PayloadField, PayloadSelectorInclude
 
 from app.config import COLLECTION, qdrant_client, qdrant_limited
-from app.etymology import enrich_lsource, lang_name
-from app.retrieval import _hit_to_dict
+from app.ja.etymology import enrich_lsource, lang_name
+from app.ja.retrieval import _hit_to_dict
 
 log = logging.getLogger(__name__)
 

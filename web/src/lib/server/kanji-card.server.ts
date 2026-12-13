@@ -33,7 +33,7 @@ export function kanjiChars(): string[] {
 	return Object.keys(rawTable);
 }
 
-/** Same split as app/render.py's furigana_parts — kana at either end of a
+/** Same split as app/ja/render.py's furigana_parts — kana at either end of a
  *  word stays outside the ruby (食[た]べる), matching the client renderer. */
 function furiganaParts(word: string, reading: string | null): CommonWord['ruby'] {
 	if (!reading || reading === word || ![...word].some(isKanji)) {

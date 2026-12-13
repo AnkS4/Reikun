@@ -10,7 +10,7 @@ import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
-from app.ratelimit import SlidingWindowLimiter, rate_limited
+from app.core.ratelimit import SlidingWindowLimiter, rate_limited
 
 
 class FakeClock:
@@ -150,7 +150,7 @@ def test_proxy_identity_header_is_ignored_without_a_token() -> None:
 
 
 def test_signed_proxy_identity_header_names_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.ratelimit as rl
+    import app.core.ratelimit as rl
 
     monkeypatch.setattr(rl, "PROXY_IDENTITY_TOKEN", "secret")
     c = _app(1)
@@ -165,7 +165,7 @@ def test_signed_proxy_identity_header_names_the_client(monkeypatch: pytest.Monke
 
 
 def test_wrong_proxy_token_falls_back_to_xff(monkeypatch: pytest.MonkeyPatch) -> None:
-    import app.ratelimit as rl
+    import app.core.ratelimit as rl
 
     monkeypatch.setattr(rl, "PROXY_IDENTITY_TOKEN", "secret")
     c = _app(1)

@@ -107,7 +107,7 @@
     {
       "provider": "Gemini",
       "model": "gemini-3.5-flash",
-      "reason": "removed from the shipped defaults (see the comment in app/llm.py) — free tier allows only 20 requests/day, so a 60-query suite run cannot complete",
+      "reason": "removed from the shipped defaults (see the comment in app/core/llm.py) — free tier allows only 20 requests/day, so a 60-query suite run cannot complete",
       "partial_pivot_hit1": 9,
       "partial_single_gloss_hit1": 20
     }

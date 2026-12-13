@@ -3,8 +3,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import api, retrieval
-from app.transliterate import hiragana_to_katakana, romaji_to_hiragana, transliterate_query
+from app import api
+from app.ja import retrieval
+from app.ja.transliterate import hiragana_to_katakana, romaji_to_hiragana, transliterate_query
 
 client = TestClient(api.app)
 

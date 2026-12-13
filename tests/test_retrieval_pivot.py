@@ -6,9 +6,9 @@ from contextlib import contextmanager
 import pytest
 
 import app.config as config
-import app.lang.es as spanish
-import app.retrieval as retrieval
-from app.query_rewrite import Rewrite
+import app.es.search as spanish
+import app.ja.retrieval as retrieval
+from app.core.query_rewrite import Rewrite
 
 
 def _entry(word: str) -> dict:

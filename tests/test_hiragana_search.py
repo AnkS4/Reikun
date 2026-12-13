@@ -1,6 +1,6 @@
 import pytest
 
-from app import retrieval
+from app.ja import retrieval
 
 
 @pytest.mark.parametrize(("query", "katakana"), [
