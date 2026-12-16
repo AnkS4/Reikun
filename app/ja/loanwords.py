@@ -17,16 +17,23 @@ from typing import Any
 
 from qdrant_client.models import Filter, IsEmptyCondition, PayloadField, PayloadSelectorInclude
 
-from app.config import COLLECTION, qdrant_client, qdrant_slot
+from app.config import COLLECTION, QdrantBusy, qdrant_client, qdrant_slot
 from app.ja.etymology import enrich_lsource, lang_name
 from app.ja.retrieval import _hit_to_dict
 
 log = logging.getLogger(__name__)
 
 _TTL = 600.0  # seconds — the dictionary changes on daily syncs, not per request
-# A failed build is remembered this long, so concurrent and follow-up requests
-# fail fast (or keep the stale index) instead of each re-running the scroll.
-_FAILURE_TTL = 30.0
+# A failed build is remembered only briefly: long enough that requests queued
+# on the same lock (the SPA fetches the facets and a page together) share one
+# attempt, short enough that the next refresh retries. A long window turned one
+# cold-start timeout into half a minute of errors after Qdrant had recovered.
+_FAILURE_TTL = 3.0
+# One scroll page of ~1000 payload-heavy points can take longer than the
+# request-path QDRANT_TIMEOUT on a cold Qdrant (fresh container, empty page
+# cache), so the build gets its own budget and one retry per page.
+_SCROLL_TIMEOUT = 45
+_SCROLL_ATTEMPTS = 2
 
 # Everything _hit_to_dict + the result cards read, plus lsource itself.
 # wf_score is fetched solely to rank each language's listing (d["score"]);
@@ -93,14 +100,23 @@ def _build() -> dict[str, list[dict]]:
     # requests queued behind a rebuild cannot exhaust the shared budget.
     with qdrant_slot():
         while True:
-            page, offset = qdrant_client().scroll(
-                COLLECTION,
-                scroll_filter=Filter(must_not=[IsEmptyCondition(is_empty=PayloadField(key="lsource"))]),
-                limit=1000,
-                offset=offset,
-                with_payload=PayloadSelectorInclude(include=_PAYLOAD_FIELDS),
-                with_vectors=False,
-            )
+            for attempt in range(_SCROLL_ATTEMPTS):
+                try:
+                    page, next_offset = qdrant_client().scroll(
+                        COLLECTION,
+                        scroll_filter=Filter(must_not=[IsEmptyCondition(is_empty=PayloadField(key="lsource"))]),
+                        limit=1000,
+                        offset=offset,
+                        with_payload=PayloadSelectorInclude(include=_PAYLOAD_FIELDS),
+                        with_vectors=False,
+                        timeout=_SCROLL_TIMEOUT,
+                    )
+                    break
+                except Exception as exc:
+                    if attempt + 1 >= _SCROLL_ATTEMPTS:
+                        raise
+                    log.warning("loanwords scroll attempt %s failed, retrying: %s", attempt + 1, exc)
+            offset = next_offset
             for rec in page:
                 d = _hit_to_dict(rec, score=float((rec.payload or {}).get("wf_score") or 0.0))
                 d["lsource"] = enrich_lsource(d.get("lsource"))
@@ -177,7 +193,8 @@ def _loanwords() -> dict[str, list[dict]]:
         try:
             idx = _build()
         except Exception as exc:
-            _failure = (time.monotonic(), exc)
+            if not isinstance(exc, QdrantBusy):  # local congestion, not a verdict on the index
+                _failure = (time.monotonic(), exc)
             if _index is not None:
                 log.warning("loanwords rebuild failed, serving the previous index: %s", exc)
                 return _index

@@ -2994,6 +2994,18 @@ a.kanji-tip {
 }
 
 /* Responsive adjustments */
+@media (width > 680px) {
+	.hero-badge-tag {
+		max-inline-size: 22em;
+		text-wrap: balance;
+		line-height: 1.4;
+	}
+
+	[data-pack='es'] .hero-badge-tag {
+		max-inline-size: 15em;
+	}
+}
+
 @media (max-width: 680px) {
 	:root {
 		--content-gutter: var(--space-4);

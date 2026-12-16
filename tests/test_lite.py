@@ -180,10 +180,10 @@ def test_lite_top_bar_is_fixed_with_corner_chrome() -> None:
     """Both halves of the top bar are viewport-fixed. The bar used to sit in
     body's centered column, so right-alignment could never reach the corner."""
     css = client.get("/lite/static/lite.css").text
-    assert ".header-brand-chip,.controls{position:fixed;top:var(--header-top);" in css
-    assert ".header-brand-chip{left:var(--header-inset);" in css
-    assert ".controls{right:var(--header-inset);" in css
-    assert "padding:var(--topbar-h) 1.25rem var(--space-8)" in css
+    assert ".header-brand-chip,.controls{position:fixed;top:var(--header-inset);" in css
+    assert ".header-brand-chip{left:var(--header-inline);" in css
+    assert ".controls{right:var(--header-inline);" in css
+    assert "padding:var(--topbar-h) var(--content-gutter) var(--space-8)" in css
     assert "--topbar-h:4rem;" in css
     assert "--section-gap:var(--space-4);--rule-gap:var(--space-4);" in css
 
@@ -364,7 +364,7 @@ def test_theme_toggle_is_one_click_and_variant_switch(monkeypatch) -> None:
 def test_theme_switch_sets_cookie_and_palette() -> None:
     client.cookies.clear()
     try:
-        # Dark = the pure-black palette; system (no cookie) uses the media query.
+        # System (no cookie) uses the media query; explicit dark works on any OS.
         r = client.post("/lite/theme", data={"v": "dark", "next": "/lite/search?q=日"}, follow_redirects=False)
         assert r.status_code == 303
         assert "lite_theme=dark" in r.headers.get("set-cookie", "")
@@ -373,7 +373,7 @@ def test_theme_switch_sets_cookie_and_palette() -> None:
         # The palette lives in the cached stylesheet; the page only says which
         # theme to use via data-theme on <html>.
         assert 'data-theme="dark"' in dark.text
-        assert "--bg:#000000" in _lite_css()  # dark palette in the stylesheet
+        assert "--bg:#0c0c0d" in _lite_css()
         # One-click toggle: a pinned theme shows only the button to the other one.
         assert 'aria-label="Switch to the light theme"' in dark.text
         assert 'aria-label="Switch to the dark theme"' not in dark.text
@@ -382,7 +382,7 @@ def test_theme_switch_sets_cookie_and_palette() -> None:
         assert "lite_theme=light" in light.headers.get("set-cookie", "")
         light_page = client.get("/lite")
         assert 'data-theme="light"' in light_page.text
-        assert "--bg:#ffffff" in _lite_css()
+        assert "--bg:#f8f5ef" in _lite_css()
         # Unknown values leave the current choice alone (system is the default,
         # not a stored choice, so there is nothing to reset to).
         same = client.post("/lite/theme", data={"v": "nope"}, follow_redirects=False)
@@ -397,14 +397,14 @@ def test_legacy_oled_cookie_resolves_to_dark() -> None:
     try:
         page = client.get("/lite")
         assert 'data-theme="dark"' in page.text
-        assert "--bg:#000000" in _lite_css()
+        assert "--bg:#0c0c0d" in _lite_css()
     finally:
         client.cookies.clear()
     # No cookie at all → "system": light base + media-query dark override.
     home = client.get("/lite")
     assert 'data-theme="system"' in home.text
     css = _lite_css()
-    assert "--bg:#ffffff" in css and "prefers-color-scheme:dark" in css
+    assert "--bg:#f8f5ef" in css and "prefers-color-scheme:dark" in css
 
 
 def test_stroke_paths_are_outlines_like_the_spa() -> None:
@@ -1192,14 +1192,17 @@ def test_lite_chips_match_between_the_corner_and_hero() -> None:
         ),
     ):
         home = client.get(path, headers=headers).text
-        assert home.count(chips) == 2
+        assert home.count(chips) == 1
+        assert 'class="header-brand-chip"' not in home
+        inside = client.get(f"{path}/about", headers=headers).text
+        assert inside.count(chips) == 1 and 'class="header-brand-chip"' in inside
 
 
 def test_lite_alpha_marker_is_spanish_only() -> None:
     ja = client.get("/lite").text
     es = client.get("/es/lite", headers={"x-reikun-language-pack": "es"}).text
     assert "alpha-glyph" not in ja and ">\u03b1<" not in ja
-    assert es.count('aria-label="Alpha release"') == 2  # hero + compact chip
+    assert es.count('aria-label="Alpha release"') == 1  # hero replaces the compact chip
 
 
 def test_lite_footer_spacing_uses_the_global_token_everywhere() -> None:

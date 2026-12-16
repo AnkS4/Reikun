@@ -348,7 +348,7 @@ def _badge(badge: dict, lang: str = "en") -> str:
     group = badge.get("group")
     if group:
         href = _href("/lite/kanji/group", by=group.get("by"), value=group.get("value"))
-        return f'<a class="badge" href="{href}" title="{tip}">{label}</a>'
+        return f'<a class="badge" href="{href}" data-group="{esc(group.get("by"))}" title="{tip}">{label}</a>'
     return f'<span class="badge" title="{tip}">{label}</span>'
 
 
@@ -837,7 +837,7 @@ def _page(
 <body>
 <a class="skip-link" href="#main">{esc(_t(lang, "skipToContent"))}</a>
 <div class="page-header">
-{brand_markup if brand_markup is not None else _header(False, lang, pack=pack)}
+{brand_markup if brand_markup is not None else ("" if hero else _header(False, lang, pack=pack))}
 {controls}
 </div>
 <main id="main" tabindex="-1">
@@ -923,12 +923,12 @@ def _search_form(
     ph = esc(_t(lang, hint_key))
     return f"""<form id="reading-options" method="post" hidden>{_next_field(next_url)}</form>
 <form class="search" action="/lite/search" method="get" role="search">
-<input type="search" name="q" value="{esc(q)}"
+<div class="search-pair"><input type="search" name="q" value="{esc(q)}"
 placeholder="{ph}" aria-label="{search_btn}"{focus}>
-<button type="submit">{search_btn}</button>
+<button type="submit">{search_btn}</button></div>
 <button type="submit" formaction="/lite/kanji/random" title="{random_label}">{random_label}</button>
 {translit_button}{kana_button}
-</form>"""
+</form>{f'<p class="search-caption">{esc(_t(lang, "translitSearchNotice"))}</p>' if translit else ""}"""
 
 
 # ── Search ───────────────────────────────────────────────────────────────────

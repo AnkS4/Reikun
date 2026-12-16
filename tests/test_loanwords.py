@@ -24,7 +24,7 @@ class _FakeClient:
         self.calls = 0
 
     def scroll(self, _collection, scroll_filter=None, limit=0, offset=None,
-               with_payload=None, with_vectors=False):
+               with_payload=None, with_vectors=False, timeout=None):
         self.calls += 1
         idx = 0 if offset is None else int(offset)
         if idx >= len(self._pages):
@@ -144,6 +144,44 @@ def test_stale_index_is_served_during_and_after_a_failed_rebuild(monkeypatch) ->
     # The failed rebuild keeps the stale index and is not retried right away.
     assert lw._loanwords() is stale
     assert calls == 1
+
+
+def test_cold_scroll_timeout_is_retried_before_the_build_fails(monkeypatch) -> None:
+    """A cold Qdrant can exceed the timeout on the first page; one retry covers it."""
+    class _Flaky(_FakeClient):
+        def scroll(self, *a, **kw):
+            if self.calls == 0:
+                self.calls += 1
+                raise TimeoutError("cold page cache")
+            return super().scroll(*a, **kw)
+    class _Slot:
+        def __enter__(self) -> None: return None
+        def __exit__(self, *exc: object) -> None: return None
+    client = _Flaky([[_Rec(1, {"kanji_form": "\u30d1\u30f3", "lsource": [{"lang": "por"}], "wf_score": 1.0})]])
+    monkeypatch.setattr(lw, "qdrant_slot", lambda: _Slot())
+    monkeypatch.setattr(lw, "qdrant_client", lambda: client)
+    monkeypatch.setattr(lw, "_index", None)
+    monkeypatch.setattr(lw, "_failure", None)
+    assert [f["lang"] for f in lw.loanword_facets()] == ["por"]
+
+
+def test_busy_error_is_not_negative_cached(monkeypatch) -> None:
+    """QdrantBusy is local congestion: the very next request must try again."""
+    calls = 0
+    def busy() -> dict:
+        nonlocal calls
+        calls += 1
+        raise lw.QdrantBusy("busy")
+    monkeypatch.setattr(lw, "_index", None)
+    monkeypatch.setattr(lw, "_failure", None)
+    monkeypatch.setattr(lw, "_build", busy)
+    for _ in range(2):
+        try:
+            lw.loanword_facets()
+        except lw.QdrantBusy:
+            pass
+    assert calls == 2
+    assert lw._failure is None
 
 
 def test_build_takes_a_qdrant_slot_only_for_the_scroll(monkeypatch) -> None:

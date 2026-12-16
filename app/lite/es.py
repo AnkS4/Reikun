@@ -125,8 +125,8 @@ def _render_page(
         lang=lang,
         furi=False,
         noindex=True,
+        hero=hero,
         header_markup=_header(hero=True, lang=lang) if hero else "",
-        brand_markup=_header(hero=False, lang=lang),
         footer_markup=_FOOTER,
         canonical=request.url.path.removeprefix("/es"),
         description=description,
@@ -158,9 +158,9 @@ def _search_form(query: str = "", *, autofocus: bool = False, lang: str = "es", 
     hint = esc(_t(lang, "esSearchHint" if show_examples else "es_lite_placeholder"))
     return (
         '<form class="search" action="/es/lite/search" method="get" role="search">'
-        f'<input type="search" name="q" value="{esc(query)}" placeholder="{hint}" '
+        f'<div class="search-pair"><input type="search" name="q" value="{esc(query)}" placeholder="{hint}" '
         f'aria-label="{esc(_t(lang, "search"))}" autocomplete="off" autocapitalize="none" spellcheck="false"{focus}>'
-        f'<button type="submit">{esc(_t(lang, "search"))}</button></form>'
+        f'<button type="submit">{esc(_t(lang, "search"))}</button></div></form>'
     )
 
 
@@ -195,7 +195,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
         + "</ul></section>"
     )
     spanish = "" if not definitions else (
-        f'<section class="es-lite-defs es-lite-native">'
+        f'<section class="es-lite-defs">'
         f'<p class="es-defs-label">{esc(_t(lang, "es_lite_spanish_defs"))}</p><ul lang="es">'
         + "".join(f"<li>{esc(item)}</li>" for item in definitions[:6])
         + "</ul></section>"

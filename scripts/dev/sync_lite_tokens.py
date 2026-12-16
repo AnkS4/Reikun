@@ -2,10 +2,8 @@
 """Regenerate the design-token block of ``app/static/lite.css`` from
 ``web/src/app.css`` (the SPA's :root), so the two surfaces can never drift.
 
-The hand-maintained lite palette (bg/text/borders/conj…) is deliberately
-NOT synced — lite ships its own mono palette. Only the shared *scale*
-tokens are: type sizes, radii, spacing, the z-index ladder, motion durations
-and the font stacks, which lite mirrors verbatim.
+Lite uses the SPA's effective root scale and light/dark palettes. System mode
+uses the dark palette only when the OS prefers it. Motion stays SPA-only.
 
 Usage:
     python -m scripts.dev.sync_lite_tokens          # rewrite the block in place
@@ -73,11 +71,17 @@ TOKENS = [
     "--z-floating",
     "--z-header",
     "--z-skip",
-    "--dur-fast",
-    "--dur-base",
-    "--dur-slow",
+    "--r-container", "--r-control", "--h-md", "--h-lg", "--hit-min", "--lip",
+    "--content-width", "--content-gutter", "--pad-card", "--hairline",
+    "--header-panel-inset", "--header-cluster-h",
 ]
 
+PALETTE = """--bg --text --text-muted --text-faint --border --border-soft --border-hover
+--primary --primary-light --warn --warn-soft --warn-border --ok --ok-soft --err
+--surface --surface-soft --hover-bg --btn-primary-bg --btn-primary-text --key-bg
+--key-border --key-lip --key-primary-lip --key-on-bg --key-on-text --key-on-lip
+--glass-fill --shadow-sm --tint-blue-bg --tint-blue-fg --tint-coral-bg --tint-coral-fg
+--tint-green-bg --tint-green-fg --tint-indigo-bg --tint-indigo-fg""".split()
 START = "/* >>> generated from web/src/app.css (scripts/dev/sync_lite_tokens.py) — do not edit */"
 END = "/* <<< generated from web/src/app.css */"
 
@@ -89,24 +93,23 @@ def _normalize(value: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
-def _first_root_block(css: str) -> str:
-    start = css.index(":root {")
-    end = css.index("\n}", start)
-    return css[start:end]
+def _properties(css: str, selector: str, tokens: list[str]) -> str:
+    # Match the top-level theme rules, in cascade order (the base scale and
+    # its P5 overrides live in successive :root blocks).
+    blocks = re.findall(rf"^{re.escape(selector)}\s*\{{([^{{}}]*)\}}", css, re.M)
+    values = dict(_DECLARATION.findall("\n".join(blocks)))
+    return "".join(f"{name}:{_normalize(values[name])};" for name in tokens)
 
 
-def _declarations(css: str) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for m in _DECLARATION.finditer(_first_root_block(css)):
-        # Last write wins, mirroring the CSS cascade inside :root and
-        # ignoring the themed overrides, which redeclare different names.
-        out[m.group(1)] = _normalize(m.group(2))
-    return out
-
-
-def render_block(decls: dict[str, str]) -> str:
-    body = "".join(f"{token}:{decls[token]};" for token in TOKENS)
-    return f"{START}\n:root{{{body}}}\n{END}"
+def render_block(css: str) -> str:
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    light = _properties(css, ":root", list(dict.fromkeys(TOKENS + PALETTE)))
+    dark = _properties(css, "[data-theme='dark']", PALETTE)
+    return (
+        f"{START}\n:root{{color-scheme:light;{light}}}\n"
+        f':root[data-theme="dark"]{{color-scheme:dark;{dark}}}\n'
+        f'@media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{color-scheme:dark;{dark}}}}}\n{END}'
+    )
 
 
 def _current_region(css: str) -> tuple[int, int]:
@@ -119,12 +122,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="exit 1 if lite.css is stale instead of rewriting it")
     check = parser.parse_args().check
-    decls = _declarations(APP_CSS.read_text(encoding="utf-8"))
-    missing = [t for t in TOKENS if t not in decls]
-    if missing:
-        print(f"app.css is missing tokens: {', '.join(missing)}", file=sys.stderr)
-        return 2
-    block = render_block(decls)
+    block = render_block(APP_CSS.read_text(encoding="utf-8"))
 
     css = LITE_CSS.read_text(encoding="utf-8")
     if START not in css:

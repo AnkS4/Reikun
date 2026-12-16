@@ -24,13 +24,18 @@ def test_lite_tokens_in_sync() -> None:
 def test_vertical_rhythm_uses_the_shared_tokens_in_both_variants() -> None:
     """Audited selectors must not drift back to bare lengths (see the shared
     spacing plan)."""
-    for path, card_padding in ((APP_CSS, "--pad-card"), (LITE_CSS, "--space-5")):
+    for path in (APP_CSS, LITE_CSS):
         css = path.read_text(encoding="utf-8")
         assert re.search(r"gap:\s*var\(--pill-gap\)", css), path
         assert re.search(r"gap:\s*var\(--card-gap\)", css), path
         assert re.search(r"margin:\s*var\(--section-gap\) 0 var\(--rule-gap\)", css), path
         assert re.search(
-            rf"padding:\s*var\({card_padding}\);\s*margin:\s*var\(--section-gap\) 0",
+            r"padding:\s*var\(--pad-card\);\s*margin:\s*var\(--section-gap\) 0",
             css,
         ), path
         assert re.search(r"\.about\s+:last-child\s*\{\s*margin-bottom:\s*0", css), path
+
+
+def test_lite_is_motion_free_even_without_a_system_preference() -> None:
+    css = LITE_CSS.read_text(encoding="utf-8")
+    assert not re.search(r"@keyframes\b|\b(?:animation|transition)(?:-[\w-]+)?\s*:|scroll-behavior:\s*smooth", css)
