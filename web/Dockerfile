@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM node:22-alpine
 
 LABEL org.opencontainers.image.title="Reikun Web" \

@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-
 FROM python:3.14-slim-trixie
 
 LABEL org.opencontainers.image.title="Reikun" \
