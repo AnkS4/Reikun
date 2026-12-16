@@ -62,7 +62,7 @@ from starlette.background import BackgroundTask
 
 from app.common.query_text import has_content
 from app.common.ratelimit import rate_limited
-from app.common.telemetry import record_search, telemetry
+from app.common.telemetry import is_head_request, record_search, telemetry
 from app.config import (
     APP_VERSION,
     COLLECTION,
@@ -1063,7 +1063,7 @@ def lite_search(
             _t(lang, "lite_searchUnavailable"),
         )
 
-    if _flag(log):
+    if _flag(log) and not is_head_request(request):
         record_search(resp, query, _SEARCH_COUNT)
         if is_kanji(query):
             background.add_task(telemetry().kanji_lookup, query, source="lite")
@@ -2142,7 +2142,7 @@ def lite_kanji(request: Request, char: str,
             _controls(request),
             lang,
         )
-    if _flag(log):
+    if _flag(log) and not is_head_request(request):
         telemetry().kanji_lookup(char, source="lite")
     furi = _read_furi(request)
     translit = _read_translit(request)

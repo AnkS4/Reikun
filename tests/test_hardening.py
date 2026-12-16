@@ -7,6 +7,7 @@ import threading
 import time
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from qdrant_client.http.exceptions import ResponseHandlingException
@@ -86,6 +87,57 @@ def test_head_mirrors_get_without_a_body() -> None:
         assert head.headers["content-type"] == get.headers["content-type"]
         assert head.headers["x-content-type-options"] == "nosniff"
     assert client.head("/lite/search?q=").status_code == 200
+class _RecordingSink:
+    def __init__(self) -> None:
+        self.events: list[tuple[str, str]] = []
+
+    def search(self, query, **kwargs):
+        self.events.append(("search", query))
+        return len(self.events)
+
+    def kanji_lookup(self, kanji, source):
+        self.events.append(("kanji", kanji))
+
+
+_SEARCH_PAGES = ("/search?q={q}", "/es/search?q={q}", "/lite/search?q={q}", "/es/lite/search?q={q}")
+
+
+@pytest.mark.parametrize("q", ["cat", "猫"])
+def test_head_search_runs_without_recording_telemetry(monkeypatch: pytest.MonkeyPatch, q: str) -> None:
+    from app.ja import retrieval
+
+    sink = _RecordingSink()
+    monkeypatch.setattr(telemetry, "telemetry", lambda: sink)
+    monkeypatch.setattr(api, "telemetry", lambda: sink)
+    monkeypatch.setattr("app.lite.telemetry", lambda: sink)
+    monkeypatch.setattr(retrieval, "embed_query", lambda query, **kwargs: (None, None))
+    hit = {"id": 1, "kanji_form": "猫", "reading": "ねこ", "meanings": ["cat"]}
+    monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [hit])
+    monkeypatch.setattr(es_search, "_es_query", lambda query, n: [{"id": 2, "reading": "gato", "meanings": ["cat"]}])
+    for page in _SEARCH_PAGES:
+        path = page.format(q=q)
+        head = client.head(path)
+        assert head.status_code == 200, path
+        assert head.content == b""
+        assert sink.events == [], path
+        get = client.get(path)  # control: the same request as GET is recorded
+        assert get.status_code == 200, path
+        assert ("search", q) in sink.events, path
+        sink.events.clear()
+
+
+def test_head_kanji_pages_do_not_record_a_lookup(monkeypatch: pytest.MonkeyPatch) -> None:
+    sink = _RecordingSink()
+    monkeypatch.setattr(api, "telemetry", lambda: sink)
+    monkeypatch.setattr("app.lite.telemetry", lambda: sink)
+    for path in ("/kanji/猫", "/lite/kanji/猫"):
+        assert client.head(path).status_code == 200, path
+        assert sink.events == [], path
+        assert client.get(path).status_code == 200, path
+        assert sink.events == [("kanji", "猫")], path
+        sink.events.clear()
+
+
 def test_head_on_a_post_only_route_stays_405() -> None:
     assert client.head("/explain").status_code == 405
 def test_head_unknown_path_is_404() -> None:
@@ -105,7 +157,14 @@ def test_lite_busy_is_a_503_page_without_traceback(monkeypatch: pytest.MonkeyPat
         assert response.headers["cache-control"] == "no-store"
         assert response.headers["content-type"].startswith("text/html")
     assert not [r for r in caplog.records if r.exc_info]
-@pytest.mark.parametrize("error", [ResponseHandlingException(OSError("down")), ConnectionRefusedError("x")])
+@pytest.mark.parametrize("error", [
+    ResponseHandlingException(httpx.ConnectError("down")),
+    ResponseHandlingException(httpx.ReadTimeout("down")),
+    ResponseHandlingException(ConnectionResetError("down")),
+    ResponseHandlingException(TimeoutError("down")),
+    httpx.ConnectError("down"),
+    ConnectionRefusedError("x"),
+])
 def test_unreachable_qdrant_is_503_with_retry_after(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
     def down(*args, **kwargs):
         raise error
@@ -116,6 +175,33 @@ def test_unreachable_qdrant_is_503_with_retry_after(monkeypatch: pytest.MonkeyPa
         assert response.status_code == 503
         assert response.headers["retry-after"] == "1"
         assert "down" not in response.text
+def test_qdrant_response_parse_error_is_a_logged_502(monkeypatch: pytest.MonkeyPatch, caplog) -> None:
+    # qdrant-client wraps response ValidationErrors (client/server schema
+    # mismatch) in the same ResponseHandlingException as transport failures;
+    # that is a bug to surface, not a "try again in 1 s" outage.
+    from pydantic import BaseModel, ValidationError
+
+    class Shape(BaseModel):
+        count: int
+
+    try:
+        Shape.model_validate({"count": "many"})
+    except ValidationError as exc:
+        error = ResponseHandlingException(exc)
+
+    def mismatch(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(api, "search", mismatch)
+    monkeypatch.setattr(api, "loanword_facets", mismatch)
+    for path in ("/search?q=water", "/loanwords"):
+        response = client.get(path)
+        assert response.status_code == 502, path
+        assert "retry-after" not in response.headers
+        assert "count" not in response.text
+    assert [r for r in caplog.records if r.exc_info and r.exc_info[0] is ResponseHandlingException]
+
+
 def test_unexpected_backend_bug_is_still_502(monkeypatch: pytest.MonkeyPatch) -> None:
     def bug(*args, **kwargs):
         raise KeyError("boom")
@@ -166,9 +252,47 @@ def test_trie_temp_name_is_unique_and_cleaned_up(tmp_path: Path, monkeypatch: py
 def test_small_scroll_is_not_persisted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(segment, "_scroll_headwords", lambda: {"猫": [{"reading": "ねこ"}]})
     target = tmp_path / "idx.marisa"
-    with pytest.raises(RuntimeError):
-        segment._build_headword_trie(target)
+    index = segment._build_headword_trie(target)
+    assert "猫" in index and index.get("猫") == [{"reading": "ねこ"}]
     assert not target.exists()
+
+
+def test_small_collection_serves_a_cached_in_memory_trie(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # A sub-threshold collection with no shipped trie used to raise on every
+    # headword_index() call — a full rescan per request and a 502 for any
+    # digit-counter query.
+    from app.ja import retrieval
+
+    def entry() -> dict:
+        return {"kanji_form": "二十五日", "reading": "にじゅうごにち", "meanings": ["25th day"], "is_common": True}
+
+    scrolls: list[int] = []
+
+    def tiny_scroll() -> dict[str, list[dict]]:
+        scrolls.append(1)
+        return {"二十五日": [entry()], "にじゅうごにち": [entry()]}
+
+    target = tmp_path / "idx.marisa"
+    monkeypatch.setattr(segment, "_HEADWORD_INDEX_PATH", target)
+    monkeypatch.setattr(segment, "_headword_index", None)
+    monkeypatch.setattr(segment, "_scroll_headwords", tiny_scroll)
+    monkeypatch.setattr(retrieval, "embed_query", lambda query, **kwargs: (None, None))
+    monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [])
+    first = client.get("/search?q=25日&log=false")
+    second = client.get("/search?q=25日&n=3&log=false")  # new cache key: runs the pipeline again
+    assert first.status_code == second.status_code == 200
+    assert second.json()["rewrite"]["query"] == "二十五日"  # the in-memory trie answers the alias
+    assert len(scrolls) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_counter_alias_does_not_build_the_trie(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(segment, "_HEADWORD_INDEX_PATH", tmp_path / "missing.marisa")
+    monkeypatch.setattr(segment, "_headword_index", None)
+    monkeypatch.setattr(segment, "_scroll_headwords", lambda: pytest.fail("alias lookup scrolled Qdrant"))
+    assert segment._counter_alias("25日") is None
+
+
 # ── L7: a single model load under concurrency ────────────────────────────────
 def test_concurrent_first_calls_load_each_model_once(monkeypatch: pytest.MonkeyPatch) -> None:
     loads: list[str] = []

@@ -284,7 +284,13 @@ def _counter_alias(query: str) -> str | None:
     if not (m := _COUNTERS_RE.match(query)):
         return None
     alias = _kanji_number(int(m.group(1))) + m.group(2)
-    return alias if alias and alias in headword_index() else None
+    if not alias:
+        return None
+    # Optional, like _hiragana_alias: never build the trie (a full Qdrant
+    # scroll) just to try a spelling swap.
+    if _headword_index is None and not _HEADWORD_INDEX_PATH.is_file():
+        return None
+    return alias if alias in headword_index() else None
 
 
 _HIRAGANA_WORD = re.compile(r"[ぁ-ゖ][ぁ-ゖゝゞー]*")
@@ -334,9 +340,7 @@ def headword_index() -> TrieIndex:
         with _headword_lock:
             if _headword_index is None:  # another thread may have built it while we waited
                 path = _HEADWORD_INDEX_PATH
-                if not path.exists():
-                    _build_headword_trie(path)
-                _headword_index = TrieIndex(path)
+                _headword_index = TrieIndex(path) if path.exists() else _build_headword_trie(path)
     return _headword_index
 
 
@@ -359,17 +363,24 @@ def _scroll_headwords() -> dict[str, list[dict]]:
             return index
 
 
-def _build_headword_trie(path) -> None:
+def _build_headword_trie(path) -> TrieIndex:
     """Rebuild headword_index.marisa from a payload-only scroll — the fallback
     when a boot finds no shipped file (self-provisioning hosts). The
     intermediate dict carries the ~340 MB in-memory cost the trie exists to
-    avoid, so deploys should ship the file rather than rely on this."""
+    avoid, so deploys should ship the file rather than rely on this.
+    A scroll under _MIN_HEADWORDS forms (a half-ingested or test collection)
+    still serves this process from an in-memory trie, so callers get one
+    cached index instead of a rescan per request, but it is never published:
+    every later boot would trust a tiny file on disk as the fallback."""
     index = _scroll_headwords()
     if len(index) < _MIN_HEADWORDS:
-        # A half-ingested collection must not leave a tiny trie on disk that
-        # every later boot would trust as the fallback.
-        raise RuntimeError(f"headword scroll returned only {len(index)} forms; not persisting the trie")
+        log.warning(
+            "headword scroll returned only %d forms (< %d); serving an in-memory trie, not persisting it to %s",
+            len(index), _MIN_HEADWORDS, path,
+        )
+        return TrieIndex.in_memory(index)
     build_trie(index, path)
+    return TrieIndex(path)
 
 
 def _pick(cands: list[dict], reading: str = "") -> dict | None:

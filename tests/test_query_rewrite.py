@@ -178,3 +178,71 @@ def test_breaker_closes_after_its_window(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(query_rewrite, "_breaker_until", 0.0)
     query_rewrite.rewrite_query("a word for feeling very tired", "auto")
     assert len(calls) == 2
+
+
+def _fake_completion(text: str, finish: str):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=text), finish_reason=finish)])
+
+
+def test_truncated_rewrite_gets_a_budget_retry_and_does_not_trip_the_breaker(monkeypatch: pytest.MonkeyPatch):
+    # Real chat(), fake completion: a finish_reason="length" reply is a long
+    # answer, not an outage — one 1.5x retry, then a degraded fallback that
+    # leaves the LLM available for the next search.
+    budgets: list[int] = []
+
+    def truncated(model, messages, budget, effort, **kwargs):
+        budgets.append(budget)
+        return _fake_completion('{"english":"tir', "length")
+
+    monkeypatch.setattr(grammar_explain, "_complete", truncated)
+    rw = query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert rw.failed and rw.method == "heuristic"
+    assert budgets == [700, 1050]
+    assert not query_rewrite._breaker_open()
+
+
+def test_truncation_retry_can_still_succeed(monkeypatch: pytest.MonkeyPatch):
+    replies = iter([_fake_completion("{", "length"), _fake_completion('{"english":"tired"}', "stop")])
+    monkeypatch.setattr(grammar_explain, "_complete", lambda *a, **k: next(replies))
+    rw = query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert rw.method == "llm" and rw.query == "tired" and not rw.failed
+
+
+def _provider_errors() -> list[Exception]:
+    import httpx
+    import openai
+
+    request = httpx.Request("POST", "https://llm.invalid/v1/chat/completions")
+    return [
+        openai.InternalServerError("unavailable", response=httpx.Response(503, request=request), body=None),
+        openai.RateLimitError("slow down", response=httpx.Response(429, request=request), body=None),
+        openai.APITimeoutError(request=request),
+        openai.APIConnectionError(request=request),
+    ]
+
+
+@pytest.mark.parametrize("error", _provider_errors(), ids=["503", "429", "timeout", "connection"])
+def test_provider_failure_trips_the_breaker_without_waiting(monkeypatch: pytest.MonkeyPatch, error: Exception):
+    calls: list[int] = []
+
+    def down(model, messages, budget, effort, **kwargs):
+        calls.append(budget)
+        raise error
+
+    monkeypatch.setattr(grammar_explain, "_complete", down)
+    monkeypatch.setattr(grammar_explain.time, "sleep", lambda s: pytest.fail("rewrite waited out a provider error"))
+    rw = query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert rw.failed and rw.method == "heuristic"
+    assert calls == [700]  # retries=0: no second attempt against a failing provider
+    assert query_rewrite._breaker_open()
+
+
+def test_non_provider_error_does_not_trip_the_breaker(monkeypatch: pytest.MonkeyPatch):
+    def bad_request(*args, **kwargs):
+        raise ValueError("bad model name")
+
+    monkeypatch.setattr(grammar_explain, "_complete", bad_request)
+    assert query_rewrite.rewrite_query("a word for feeling very tired", "auto").failed
+    assert not query_rewrite._breaker_open()

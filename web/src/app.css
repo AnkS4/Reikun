@@ -3196,6 +3196,7 @@ a.kanji-tip {
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {
 		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 	}
 }
@@ -4047,7 +4048,8 @@ button, a, input, summary {
 .kana-tab.sel {
 	color: var(--primary);
 	background: color-mix(in srgb, var(--primary) 14%, var(--surface));
-	border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+	/* A full-strength edge keeps the selected chip at >= 3:1 against the tray. */
+	border-color: var(--primary);
 }
 .segmented button:disabled {
 	opacity: 0.55;

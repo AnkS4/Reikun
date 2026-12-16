@@ -43,7 +43,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.common.query_text import require_content
 from app.common.ratelimit import rate_limited
-from app.common.telemetry import record_search, telemetry
+from app.common.telemetry import HEAD_REQUEST, is_head_request, record_search, telemetry
 from app.config import (
     APP_VERSION,
     COLLECTION,
@@ -107,7 +107,17 @@ def _database_busy() -> HTTPException:
 logger = logging.getLogger("reikun.api")
 
 
-_UNREACHABLE = (ResponseHandlingException, httpx.TransportError, ConnectionError, TimeoutError)
+_UNREACHABLE = (httpx.TransportError, ConnectionError, TimeoutError)
+
+
+def _unreachable(exc: BaseException) -> bool:
+    """A transport failure, bare or as qdrant-client wraps it. The client's
+    ResponseHandlingException also wraps response *parsing* errors (a pydantic
+    ValidationError on a schema/version mismatch) — that is a bug to log in
+    full, not a retryable outage, so only its transport `source` counts."""
+    if isinstance(exc, ResponseHandlingException):
+        return isinstance(exc.source, _UNREACHABLE)
+    return isinstance(exc, _UNREACHABLE)
 @contextmanager
 def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None]:
     """Map a dictionary-backend failure to an HTTP error: a full Qdrant queue
@@ -120,13 +130,13 @@ def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None
         raise _database_busy() from exc
     except HTTPException:
         raise
-    except _UNREACHABLE as exc:
-        # Same verdict as /ready: a retryable dependency outage, not a bad gateway.
-        logger.warning("%s: Qdrant unreachable (%s)", what, type(exc).__name__)
-        raise HTTPException(
-            503, detail, headers={"Retry-After": "1", "Cache-Control": "no-store"},
-        ) from None
-    except Exception:
+    except Exception as exc:
+        if _unreachable(exc):
+            # Same verdict as /ready: a retryable dependency outage, not a bad gateway.
+            logger.warning("%s: Qdrant unreachable (%s)", what, type(exc).__name__)
+            raise HTTPException(
+                503, detail, headers={"Retry-After": "1", "Cache-Control": "no-store"},
+            ) from None
         logger.exception(what)
         raise HTTPException(status, detail) from None
 
@@ -253,6 +263,9 @@ class _HeadAsGetMiddleware:
     replaced by empty chunks that keep the original `more_body` flag, so a
     streaming route still runs to completion instead of stalling. A POST-only
     route has no GET handler, so HEAD there stays a 405.
+    The replayed GET carries `request.state.head_request` (a fresh state dict,
+    so nothing shared is mutated): search and kanji routes skip telemetry for
+    it. Rate limiting still applies, as for any GET.
     Pure ASGI (not BaseHTTPMiddleware): no extra task or body buffering."""
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -266,7 +279,8 @@ class _HeadAsGetMiddleware:
             elif message["type"] in {"http.response.pathsend", "http.response.zerocopysend"}:
                 message = {"type": "http.response.body", "body": b""}  # file send: headers are already out
             await send(message)
-        await self.app({**scope, "method": "GET"}, receive, headless_send)
+        state = {**scope.get("state", {}), HEAD_REQUEST: True}
+        await self.app({**scope, "method": "GET", "state": state}, receive, headless_send)
 app = FastAPI(
     title="Reikun API",
     version=APP_VERSION,
@@ -876,6 +890,7 @@ def ready(response: Response) -> dict:
 
 @app.get("/search", tags=["search"], response_model=SearchResponseModel, dependencies=[_search_limit])
 def search_endpoint(
+    request: Request,
     background: BackgroundTasks,
     # pattern=\S: whitespace-only input is a 422, not an embed of "".
     q: Annotated[
@@ -905,7 +920,7 @@ def search_endpoint(
     with _backend_errors("search failed", "Search is temporarily unavailable. Please try again."):
         resp = search(q, n, mode, rewrite_mode=None if rewrite else "off", transliterate=transliterate)
     search_id = None
-    if log:
+    if log and not is_head_request(request):
         # The search row id is part of the response, so it's recorded inline;
         # the kanji-lookup event isn't, so it's written after the response is sent.
         search_id = record_search(resp, q, n)
@@ -967,6 +982,7 @@ def es_conjugations_endpoint(
 
 @app.get("/es/search", tags=["search"], response_model=SearchResponseModel, dependencies=[_search_limit])
 def es_search_endpoint(
+    request: Request,
     # pattern=\S: whitespace-only input is a 422, not an embed of "".
     q: Annotated[
         str,
@@ -983,7 +999,7 @@ def es_search_endpoint(
     with _backend_errors("es search failed", "Search is temporarily unavailable. Please try again."):
         resp = search_es(q, n)
     search_id = None
-    if log:
+    if log and not is_head_request(request):
         search_id = record_search(resp, q, n)
     results = [
         {
@@ -1150,6 +1166,7 @@ def kanji_batch_endpoint(
 
 @app.get("/kanji/{char}", tags=["kanji"], response_model=KanjiCard)
 def kanji_endpoint(
+    request: Request,
     response: Response,
     char: str,
     background: BackgroundTasks,
@@ -1173,7 +1190,7 @@ def kanji_endpoint(
         raise HTTPException(404, f"No KANJIDIC2 entry for {char!r}")
     # Kanji details are static data — let browsers/CDNs reuse them.
     response.headers["Cache-Control"] = _CACHE_STATIC
-    if log:
+    if log and not is_head_request(request):
         background.add_task(telemetry().kanji_lookup, char, source="api")
     return card
 

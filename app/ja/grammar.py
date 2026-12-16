@@ -380,6 +380,17 @@ class ExplanationRun:
     model: str
 
 
+class ChatFailed(RuntimeError):
+    """chat() ran out of candidates. `last_error` is the exception behind the
+    final attempt, or None when that attempt returned a truncated, empty or
+    leaky reply — callers can tell a provider outage from a reply that was
+    merely too long."""
+
+    def __init__(self, message: str, last_error: Exception | None) -> None:
+        super().__init__(message)
+        self.last_error = last_error
+
+
 def _retryable(exc: Exception) -> bool:
     """Rate limits, 5xx and network errors are worth retrying; auth errors,
     bad model names and malformed requests are not (retrying only burns time)."""
@@ -447,6 +458,7 @@ def chat(
     effort: str = "low",
     max_tokens: int = 900,
     retries: int = 2,
+    truncation_retries: int | None = None,
     run: ExplanationRun | None = None,
     **kwargs,
 ) -> str:
@@ -460,17 +472,24 @@ def chat(
     retry up to `retries` times; truncated/empty/leaky completions retry with
     a 1.5x token budget; non-retryable errors, and 429s whose `retry-after`
     exceeds MAX_BACKOFF_S (daily quota gone), skip straight to the next model.
+    By default both kinds share the `retries` budget; `truncation_retries`
+    gives the budget-grown retries their own count, so a caller can refuse
+    to wait out an outage while still letting a long reply finish.
 
-    Raises RuntimeError("Grammar explanation service is down …") once every
-    candidate is exhausted — /explain surfaces that as a 502.
+    Raises ChatFailed (a RuntimeError, "Grammar explanation service is
+    down …") once every candidate is exhausted — /explain surfaces that as a 502.
     """
     candidates = models or _models_to_try(None)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     kwargs.setdefault("temperature", TEMPERATURE)
+    shared = truncation_retries is None
+    truncation_limit = retries if truncation_retries is None else truncation_retries
     errors: list[str] = []
+    last_error: Exception | None = None
     for m in candidates:
         budget = max_tokens
-        for attempt in range(retries + 1):
+        transient = truncated = 0  # retries spent on this model, per kind
+        while True:
             try:
                 resp = _complete(m, messages, budget, effort, **kwargs)
                 choice = resp.choices[0]
@@ -481,18 +500,27 @@ def chat(
                     return text
                 budget = int(budget * 1.5)
                 errors.append(f"{m}: truncated/malformed (finish_reason={choice.finish_reason})")
+                last_error = None
+                if (transient + truncated if shared else truncated) >= truncation_limit:
+                    break
+                truncated += 1
             except Exception as exc:
                 errors.append(f"{m}: {type(exc).__name__}: {exc}")
+                last_error = exc
                 if not _retryable(exc):
                     break
                 wait = _retry_after(exc)
                 if wait > MAX_BACKOFF_S:
                     break
-                if attempt < retries:
-                    time.sleep(wait)
-    raise RuntimeError(
+                if (transient + truncated if shared else transient) >= retries:
+                    break
+                transient += 1
+                time.sleep(wait)
+    raise ChatFailed(
         "Grammar explanation service is down "
-        f"(models tried: {', '.join(candidates)}): {errors[-1] if errors else 'no attempts'}")
+        f"(models tried: {', '.join(candidates)}): {errors[-1] if errors else 'no attempts'}",
+        last_error,
+    )
 
 
 def explain_grammar(

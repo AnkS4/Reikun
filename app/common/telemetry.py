@@ -30,6 +30,8 @@ from datetime import UTC, datetime, timedelta
 from functools import cache, wraps
 from typing import Protocol
 
+from starlette.requests import HTTPConnection
+
 from app.config import MONITORING_DB, TELEMETRY, TELEMETRY_RETENTION_DAYS
 
 # Cleartext query/rewritten text in stdout lines and SQLite rows — feedback
@@ -369,6 +371,18 @@ class _SqliteTelemetry:
 
 
 _SINKS = {"stdout": _StdoutTelemetry, "sqlite": _SqliteTelemetry}
+
+
+# Request-state key app.api's HEAD-as-GET middleware sets on the replayed GET.
+HEAD_REQUEST = "head_request"
+
+
+def is_head_request(request: HTTPConnection) -> bool:
+    """True for a HEAD answered by running the GET route (uptime monitors,
+    link previews). Its body is dropped, so it is not a search a person made:
+    call sites skip telemetry for it. Read from the scope so no State object
+    is created just to ask."""
+    return bool(request.scope.get("state", {}).get(HEAD_REQUEST))
 
 
 def record_search(resp, query: str, num_results: int) -> int | None:

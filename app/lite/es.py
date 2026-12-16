@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, Response
 
 from app.common.query_text import has_content
 from app.common.ratelimit import rate_limited
-from app.common.telemetry import record_search
+from app.common.telemetry import is_head_request, record_search
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
 from app.es.explore import (
     EXPLORE_QUERY_MAX,
@@ -302,7 +302,8 @@ def es_lite_search(request: Request, q: str = "") -> Response:
         response = search_es(query, _DEFAULT_COUNT)
     except Exception as exc:
         return _lookup_error(request, lang, exc, query=query)
-    record_search(response, query, _DEFAULT_COUNT)
+    if not is_head_request(request):
+        record_search(response, query, _DEFAULT_COUNT)
     body = _search_form(query, lang=lang)
     body += (
         f'<p class="pills-label">'

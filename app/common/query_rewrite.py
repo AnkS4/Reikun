@@ -245,15 +245,32 @@ def llm_rewrite(query: str) -> tuple[str, tuple[str, ...]]:
 
     # gpt-oss burns ~63-144 tokens on reasoning even at effort="low"; the
     # JSON prompt is longer than the old 1-3-word gloss, so keep headroom for
-    # reasoning plus three candidates and let chat() grow it on a truncation.
-    # Deterministic dictionary mapping; the low temperature also keeps the
-    # ranked candidates stable enough to compare runs.
-    # One attempt on the primary model: the rewrite is optional, so it must not
-    # hold a worker thread through chat()'s full retry ladder.
-    out = chat(_LLM_SYSTEM, query, max_tokens=700, temperature=0, retries=0, models=_models_to_try(None)[:1])
+    # reasoning plus three candidates. Deterministic dictionary mapping; the
+    # low temperature also keeps the ranked candidates stable enough to
+    # compare runs.
+    # One model, no waiting out a provider error: the rewrite is optional, so
+    # it must not hold a worker thread through chat()'s backoff ladder. A
+    # truncated reply still gets chat()'s one 1.5x-budget retry — that is a
+    # long answer, not an outage.
+    out = chat(
+        _LLM_SYSTEM, query, max_tokens=700, temperature=0, retries=0, truncation_retries=1,
+        models=_models_to_try(None)[:1],
+    )
     # Empty fallback: an unparsable reply must not replace a good heuristic
     # result with the full original question.
     return _parse_llm_rewrite(out, "")
+
+
+def _provider_failure(exc: Exception) -> bool:
+    """True when the rewrite failed because the LLM provider is down or
+    throttling (network error, timeout, 5xx, 429) — the outage the circuit
+    breaker exists for. A truncated or malformed reply is not: tripping on it
+    would switch the rewrite off for every user over one long answer."""
+    from app.ja.grammar import ChatFailed, _retryable  # lazy, as in llm_rewrite
+
+    if isinstance(exc, ChatFailed):
+        return exc.last_error is not None and _retryable(exc.last_error)
+    return isinstance(exc, (ConnectionError, TimeoutError))
 
 
 def rewrite_query(query: str, mode: str | None = None) -> Rewrite:
@@ -287,7 +304,8 @@ def rewrite_query(query: str, mode: str | None = None) -> Rewrite:
                 english, japanese = llm_rewrite(original if heuristic is not None else q)
             except Exception as exc:
                 log.warning("LLM query rewrite failed: %s", type(exc).__name__)
-                _breaker_trip()
+                if _provider_failure(exc):
+                    _breaker_trip()
                 failed = True
             else:
                 if japanese or (english and english != q):

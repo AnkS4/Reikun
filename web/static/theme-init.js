@@ -33,7 +33,25 @@
 				// A collapsed header panel stays collapsed (chrome.svelte.ts keeps this
 				// flag in step); setting it here avoids painting the panel open first.
 				try {
-					if (localStorage.getItem('reikun-chrome') === 'collapsed') document.documentElement.dataset.chrome = 'collapsed';
+					if (localStorage.getItem('reikun-chrome') === 'collapsed') {
+						document.documentElement.dataset.chrome = 'collapsed';
+						// The prerendered <details> is open; close it as soon as it is parsed
+						// so a click before hydration expands it instead of closing it.
+						document.addEventListener('DOMContentLoaded', function () {
+							var d = document.querySelector('.header-more');
+							if (!d) return;
+							d.removeAttribute('open');
+							// Until the app hydrates, record a native toggle so the store
+							// (chrome.svelte.ts) starts from what the user just chose.
+							d.addEventListener('toggle', function () {
+								try {
+									localStorage.setItem('reikun-chrome', d.open ? 'open' : 'collapsed');
+								} catch (e) {}
+								if (d.open) delete document.documentElement.dataset.chrome;
+								else document.documentElement.dataset.chrome = 'collapsed';
+							});
+						});
+					}
 				} catch (e) {}
 				// Keep in sync with --bg in app.css and CHROME_COLOR in theme.svelte.ts.
 				var bg = { light: '#f8f5ef', dark: '#0c0c0d', oled: '#000000' }[resolved] || '#f8f5ef';

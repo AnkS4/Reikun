@@ -34,6 +34,14 @@ class TrieIndex:
         self._t = marisa_trie.BytesTrie()
         self._t.mmap(str(path))
 
+    @classmethod
+    def in_memory(cls, index: dict[str, list[dict]]) -> TrieIndex:
+        """Same lookups from a trie built in RAM and never written to disk —
+        for an index too small to trust as the on-disk fallback."""
+        self = cls.__new__(cls)
+        self._t = marisa_trie.BytesTrie(_trie_items(index))
+        return self
+
     def get(self, form: str) -> list[dict] | None:
         if r := self._t.get(form):
             return json.loads(r[0])
@@ -71,10 +79,13 @@ def add_entry(index: dict[str, list[dict]], pay: dict) -> None:
             cands.append(entry)
 
 
+def _trie_items(index: dict[str, list[dict]]) -> list[tuple[str, bytes]]:
+    return [(k, json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode()) for k, v in index.items()]
+
+
 def build_trie(index: dict[str, list[dict]], path: Path | str) -> None:
     """Pack form → candidates into a BytesTrie and save it to `path`."""
-    items = [(k, json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode())
-             for k, v in index.items()]
+    items = _trie_items(index)
     # Save beside the target, then rename: the app mmaps this file, and a
     # crash mid-save must not leave a truncated trie that still "exists".
     path = Path(path)
