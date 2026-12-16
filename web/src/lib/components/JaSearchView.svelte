@@ -231,7 +231,9 @@
 		const urlKey = `${q}|${wantResults}|${transliterate.on}`;
 		if (urlKey === handledUrl) return;
 		handledUrl = urlKey;
-		qInput = q;
+		// Only overwrite the box when the URL query changed; a romaji toggle (or
+		// a results-count bump) refires this effect and must keep unsent typing.
+		if (changedQuery) qInput = q;
 		committed = q;
 		if (!q) {
 			resp = null;
