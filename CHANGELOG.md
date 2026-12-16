@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-16
+
 ### Added
 - **Opt-in romaji search in the Japanese edition**: a search-row toggle in the SPA and a no-JavaScript preference link in Lite convert Hepburn, Kunrei-shiki and Wapuro input (`ohayou`, `bento`, `ramen`) to Japanese before searching, and `/search` gains `transliterate=true`. The table stays deliberately strict so ordinary English (`courage`, `walk`) is searched as English, while the headword trie resolves long-vowel spellings the literal conversion misses (`ohayo` → おはよう, `bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう, `sensei`/`sensee`/`sensē` → せんせい, `keeken` → けいけん, `eego` → えいご). Frequency keeps meaning-changing pairs apart (`obasan` → おばさん, `obaasan` → おばあさん) and alternative-reading collisions out (`tokei` → とけい, not 東京). The preference is shared across SPA and Lite through the `lite_translit` cookie.
 
@@ -23,9 +25,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 - The home hero keeps the product tag on one line on screens wider than 560 px and the intro text to two lines on wider screens. The header controls panel drops its surface when collapsed and shows only the chevron on the page background, and a collapsed panel stays collapsed on every page and visit (and in other open tabs) until you expand it.
+- `docker compose build` output is free of the debconf "unable to initialize frontend" messages, the pip "new release available" notice and the npm "new major version" banner. The remaining build message, Hugging Face's "unauthenticated requests" notice while the embedding model downloads, is sent by the server and only goes away with an `HF_TOKEN`.
+- The Kana script tabs and the JLPT level chooser are flat: no key lip or press travel, only a colour change on hover and a blue-tinted chip for the selected option, so they answer at once and nothing shifts under the pointer.
 ### Fixed
 - `scripts/es/sync_data.sh` stopped on its first download because the download folder variable was never set; the CI shell check now flags unset variables.
-- An LLM outage no longer makes every search repeat the model's retries: after one failed query rewrite the rewrite is skipped for 45 seconds and the plain search runs. The rewrite call itself is a single, no-retry attempt.
+- An LLM outage no longer makes every search repeat the model's retries: after one failed query rewrite the rewrite is skipped for 45 seconds and the plain search runs. The rewrite makes one attempt per provider error and only trips that pause on provider or network failures, not on a truncated reply.
 - A cold borrowed-words build can no longer tie up every worker thread: waiting requests give up after the Qdrant queue timeout with a retryable 503, and the borrowed-words routes share the search rate limit.
 - `HEAD` requests work on every route (uptime monitors and link previews used to get 405).
 - Empty results are never cached or served as cacheable pages: an empty borrowed-words index, empty Spanish etymology facets and empty search results are recomputed on the next request and sent with `no-store`.
@@ -34,8 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The on-disk headword index is written through a per-process temporary file and is never saved from an unusually small scroll.
 - uvicorn closes open explanation streams within 8 seconds on shutdown, and qdrant-client no longer tries to read the server version on every start. README now says to remove the `models` volume after changing the embedding model.
 - The orbit loader's ring (grammar explanation and kanji card loading) is visible in every theme; it used a near-transparent hairline colour and blended into the background.
-- `docker compose build` output is free of the debconf "unable to initialize frontend" messages, the pip "new release available" notice and the npm "new major version" banner. The remaining build message, Hugging Face's "unauthenticated requests" notice while the embedding model downloads, is sent by the server and only goes away with an `HF_TOKEN`.
-- The Kana script tabs and the JLPT level chooser are flat: no key lip or press travel, only a colour change on hover and a blue-tinted chip for the selected option, so they answer at once and nothing shifts under the pointer.
 - Pre-release fixes: a small dev collection without the headword file no longer breaks counter queries (the index is kept in memory instead of written to disk), a truncated LLM rewrite reply gets its budget retry instead of switching rewrites off for everyone, a Qdrant response that fails to parse is a logged 502 rather than an "unreachable" 503, `HEAD` requests no longer record search or kanji telemetry, the selected Kana tab and JLPT level carry a full-strength edge, and a click on a remembered-collapsed header panel before the page finishes loading now expands it.
 - Touch targets on phones are larger for the search button, the clear button, the copy button and the stroke replay button; the wind loader falls back to a spinner in forced-colors mode; and under reduced motion the loaders pulse slowly instead of stopping after one turn.
 - The kana charts in the SPA and Lite distinguish Marathi झ from Hindi ज़ for the *za*, *zu*, *ze* and *zo* labels, and use जी for *ji* in both languages.
@@ -73,6 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Back or Forward onto a kanji page reloads it instead of showing a 404. A failed "Show next" keeps the results on screen, a failed random kanji on the kanji page shows an error, the legacy `oled` theme cookie no longer flashes, and Spanish audio source links must be `https://`.
 - Startup no longer treats a Qdrant error while counting points as an empty collection (which rebuilt the collection). `ingest` refuses to rebuild a populated collection without `--force`, a subset collection stays a subset on refresh, a GitHub outage no longer stops the full pipeline, and a slow snapshot upload is polled instead of being sent again.
 - A fresh clone starts under `docker compose up` on Linux (the data folders exist, and an unwritable one is logged instead of crashing). The web image builds on arm64, CI builds both images, `sync_data.sh` rejects unknown options and no longer runs `.env` as a script, and generated committed files are written atomically.
+- Versions: API 1.6.0 (pyproject + openapi), web 1.6.0
+
 ## [1.5.0] - 2026-12-02
 
 ### Added
