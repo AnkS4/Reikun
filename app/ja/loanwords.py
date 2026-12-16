@@ -17,7 +17,7 @@ from typing import Any
 
 from qdrant_client.models import Filter, IsEmptyCondition, PayloadField, PayloadSelectorInclude
 
-from app.config import COLLECTION, QdrantBusy, qdrant_client, qdrant_slot
+from app.config import COLLECTION, QDRANT_QUEUE_TIMEOUT, QdrantBusy, qdrant_client, qdrant_slot
 from app.ja.etymology import enrich_lsource, lang_name
 from app.ja.retrieval import _hit_to_dict
 
@@ -47,6 +47,7 @@ _PAYLOAD_FIELDS = [
 _lock = threading.Lock()
 _index: dict[str, list[dict]] | None = None
 _loaded_at = 0.0
+_empty_at: float | None = None  # monotonic time of the last build that found nothing
 _failure: tuple[float, Exception] | None = None  # (monotonic time, error) of the last failed build
 
 # Precomputed views of _index, swapped atomically as one tuple so a concurrent
@@ -173,18 +174,21 @@ def _loanwords() -> dict[str, list[dict]]:
     one request rebuilds it. A failed build is remembered for `_FAILURE_TTL`:
     the stale index (if any) is served meanwhile, otherwise the error is
     re-raised without another scroll."""
-    global _index, _loaded_at, _failure
+    global _index, _loaded_at, _failure, _empty_at
     stale = _index
     if stale is not None and time.monotonic() - _loaded_at <= _TTL:
         return stale
     if stale is not None:
         if not _lock.acquire(blocking=False):
             return stale  # another request is rebuilding
-    else:
-        _lock.acquire()
+    elif not _lock.acquire(timeout=QDRANT_QUEUE_TIMEOUT):
+        # A cold build is running: don't park this worker thread behind it.
+        raise QdrantBusy("loanwords index is still building")
     try:
         if _index is not None and time.monotonic() - _loaded_at <= _TTL:
             return _index
+        if _empty_at is not None and time.monotonic() - _empty_at < _FAILURE_TTL:
+            return _index if _index is not None else {}
         failure = _failure
         if failure is not None and time.monotonic() - failure[0] < _FAILURE_TTL:
             if _index is not None:
@@ -200,6 +204,14 @@ def _loanwords() -> dict[str, list[dict]]:
                 return _index
             raise
         _failure = None
+        if not idx:
+            # An empty collection (or a half-ingested one) is not a result to
+            # keep for 10 minutes. Serve it, remember it only for the failure
+            # window so concurrent waiters coalesce, and rescan afterwards.
+            _empty_at = time.monotonic()
+            log.warning("loanwords index is empty; not caching it")
+            return _index if _index is not None else idx
+        _empty_at = None
         # Prime the facet row and per-language listings while the lock is
         # held, so no request ever pays the per-entry filter itself.
         _precomputed(idx)

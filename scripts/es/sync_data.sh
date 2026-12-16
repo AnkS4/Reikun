@@ -21,6 +21,8 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)  # scripts/es/ → repo root
 cd "$ROOT"
+RAW="$ROOT/data/raw/es"  # matches raw_dir("es") in app/config.py
+mkdir -p "$RAW"
 usage() { echo "usage: bash scripts/es/sync_data.sh [--upload]" >&2; }
 UPLOAD=false
 for arg in "$@"; do

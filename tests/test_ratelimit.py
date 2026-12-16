@@ -82,9 +82,10 @@ def test_dictionary_search_routes_keep_the_search_limit() -> None:
     from app import api, lite
     from app.lite import es as lite_es
 
-    for path in ("/search", "/es/search", "/es/conjugations", "/es/etymology", "/es/etymology/entries"):
+    for path in ("/search", "/es/search", "/es/conjugations", "/es/etymology", "/es/etymology/entries",
+                 "/loanwords", "/loanwords/{lang}"):
         assert api._search_limit.dependency in _route_dependency_calls(api.app.routes, path), path
-    for path in ("/lite/search", "/lite/conjugations"):
+    for path in ("/lite/search", "/lite/conjugations", "/lite/loanwords", "/lite/loanwords/{lang}"):
         assert lite._search_limit.dependency in _route_dependency_calls(lite.router.routes, path), path
     for path in ("/es/lite/search", "/es/lite/conjugations", "/es/lite/etymology"):
         assert lite_es._search_limit.dependency in _route_dependency_calls(lite_es.router.routes, path), path

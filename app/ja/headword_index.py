@@ -13,6 +13,7 @@ it without pulling in Sudachi, Qdrant or fastembed.
 
 import json
 import os
+import uuid
 from pathlib import Path
 
 import marisa_trie
@@ -77,7 +78,9 @@ def build_trie(index: dict[str, list[dict]], path: Path | str) -> None:
     # Save beside the target, then rename: the app mmaps this file, and a
     # crash mid-save must not leave a truncated trie that still "exists".
     path = Path(path)
-    tmp = path.with_name(f".{path.name}.tmp")
+    # PID + random suffix: two processes booting at once must not write the
+    # same temp file, or one rename could publish the other's half-written trie.
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     try:
         marisa_trie.BytesTrie(items).save(str(tmp))
         os.replace(tmp, path)

@@ -16,6 +16,8 @@ so natural-language questions retrieve poorly as-is. Two layers:
 import json
 import logging
 import re
+import threading
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -221,16 +223,34 @@ def heuristic_rewrite(query: str) -> str | None:
     return None
 
 
+# Process-wide circuit breaker: after a failed LLM rewrite, skip the LLM until
+# this monotonic deadline so an outage doesn't cost every search a slow call.
+LLM_BREAKER_SECONDS = 45.0
+_breaker_lock = threading.Lock()
+_breaker_until = 0.0
+def _breaker_open() -> bool:
+    with _breaker_lock:
+        return time.monotonic() < _breaker_until
+def _breaker_trip() -> None:
+    global _breaker_until
+    with _breaker_lock:
+        _breaker_until = time.monotonic() + LLM_BREAKER_SECONDS
+def reset_breaker() -> None:
+    global _breaker_until
+    with _breaker_lock:
+        _breaker_until = 0.0
 @lru_cache(maxsize=512)
 def llm_rewrite(query: str) -> tuple[str, tuple[str, ...]]:
-    from app.ja.grammar import chat  # lazy: keeps the LLM SDK off the retrieval-only path
+    from app.ja.grammar import _models_to_try, chat  # lazy: keeps the LLM SDK off the retrieval-only path
 
     # gpt-oss burns ~63-144 tokens on reasoning even at effort="low"; the
     # JSON prompt is longer than the old 1-3-word gloss, so keep headroom for
     # reasoning plus three candidates and let chat() grow it on a truncation.
     # Deterministic dictionary mapping; the low temperature also keeps the
     # ranked candidates stable enough to compare runs.
-    out = chat(_LLM_SYSTEM, query, max_tokens=700, temperature=0)
+    # One attempt on the primary model: the rewrite is optional, so it must not
+    # hold a worker thread through chat()'s full retry ladder.
+    out = chat(_LLM_SYSTEM, query, max_tokens=700, temperature=0, retries=0, models=_models_to_try(None)[:1])
     # Empty fallback: an unparsable reply must not replace a good heuristic
     # result with the full original question.
     return _parse_llm_rewrite(out, "")
@@ -258,15 +278,20 @@ def rewrite_query(query: str, mode: str | None = None) -> Rewrite:
     threshold = 2 if heuristic is not None else 3
     failed = False
     if mode == "auto" and len(q.split()) >= threshold:
-        try:
-            english, japanese = llm_rewrite(original if heuristic is not None else q)
-        except Exception as exc:
-            log.warning("LLM query rewrite failed: %s", type(exc).__name__)
+        if _breaker_open():
+            # Skipped calls are flagged failed too: the response is degraded
+            # and so not cached, and recovers once the breaker closes.
             failed = True
         else:
-            if japanese or (english and english != q):
-                return Rewrite(original, english or q, "llm", japanese)
-
+            try:
+                english, japanese = llm_rewrite(original if heuristic is not None else q)
+            except Exception as exc:
+                log.warning("LLM query rewrite failed: %s", type(exc).__name__)
+                _breaker_trip()
+                failed = True
+            else:
+                if japanese or (english and english != q):
+                    return Rewrite(original, english or q, "llm", japanese)
     if heuristic is not None:
         return Rewrite(original, q, "heuristic", failed=failed)
     return Rewrite(original, q, "none", failed=failed)

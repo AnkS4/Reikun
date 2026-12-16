@@ -18,8 +18,8 @@ import os
 import re
 import threading
 import time
-from functools import lru_cache
 from types import MappingProxyType
+from unicodedata import normalize
 from urllib.parse import quote, unquote, urlsplit
 
 from qdrant_client.models import (
@@ -40,6 +40,7 @@ from app.config import DENSE_VECTOR, SPARSE_VECTOR, qdrant_client, qdrant_limite
 from app.ja.retrieval import (
     MAX_QUERY_CHARS,
     SearchResponse,
+    _cache_unless_degraded,
     _hit_to_dict,
     _ms_since,
     _pool,
@@ -198,6 +199,8 @@ def es_etymology_facets() -> list[dict]:
         if _facets_cache is not None and time.monotonic() - _facets_cache[0] < _FACETS_TTL_S:
             return _facets_cache[1]
     facets = _query_etymology_facets()
+    if not facets:  # an empty/half-ingested collection: serve it, but retry next time
+        return facets
     with _facets_lock:
         _facets_cache = (time.monotonic(), facets)
     return facets
@@ -217,6 +220,7 @@ def _query_etymology_facets() -> list[dict]:
 @qdrant_limited
 def es_etymology_page(lang: str, offset: int, limit: int) -> dict | None:
     """Page through entries with the selected Spanish Wiktionary origin tag."""
+    lang = normalize("NFC", lang)
     selection = Filter(must=[FieldCondition(key=_ORIGIN_FIELD, match=MatchValue(value=lang))])
     client = qdrant_client()
     total = client.count(ES_COLLECTION, count_filter=selection, exact=True).count
@@ -243,7 +247,7 @@ def es_etymology_page(lang: str, offset: int, limit: int) -> dict | None:
 @qdrant_limited
 def es_conjugations(word: str) -> dict | None:
     """Read a verb table by headword, falling back to an exact inflection."""
-    normalized = " ".join(word.split())
+    normalized = " ".join(normalize("NFC", word).split())
     forms = list(dict.fromkeys((normalized, normalized.lower())))
     client = qdrant_client()
     for field in ("reading", "infl_forms"):
@@ -261,7 +265,7 @@ def es_conjugations(word: str) -> dict | None:
     return None
 
 
-@lru_cache(maxsize=512)
+@_cache_unless_degraded(maxsize=512)
 @qdrant_limited
 def _search_cached(query: str, num_results: int) -> tuple[SearchResponse, float]:
     t0 = time.perf_counter()
@@ -280,7 +284,8 @@ def search_es(query: str, num_results: int = 5) -> SearchResponse:
     shape and caching discipline as app.ja.retrieval.search."""
     t0 = time.perf_counter()
     original = query.strip()
-    normalized = " ".join(query.split()).lower()
+    # NFC so a decomposed "cafe\u0301" shares the cache key and matches "café".
+    normalized = " ".join(normalize("NFC", query).split()).lower()
     if len(normalized) > MAX_QUERY_CHARS:
         return SearchResponse(
             results=(),

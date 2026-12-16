@@ -60,6 +60,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from fastapi.routing import APIRoute
 from starlette.background import BackgroundTask
 
+from app.common.query_text import has_content
 from app.common.ratelimit import rate_limited
 from app.common.telemetry import record_search, telemetry
 from app.config import (
@@ -68,6 +69,7 @@ from app.config import (
     RATE_LIMIT_SEARCH,
     TRUSTED_PROXY_HOPS,
     WEB_BASE_URL,
+    QdrantBusy,
     qdrant_client,
 )
 from app.es.search import ES_COLLECTION
@@ -869,6 +871,11 @@ def _page(
     return response
 
 
+def _busy_page[R: Response](response: R) -> R:
+    """Mark a 503 page as a retryable, uncacheable congestion answer."""
+    response.headers["Retry-After"] = "1"
+    response.headers["Cache-Control"] = "no-store"
+    return response
 def _error_page(
     title: str,
     message: str,
@@ -1007,6 +1014,8 @@ def lite_search(
     lang = _read_lang(request)
     translit = _read_translit(request)
     query = q.strip()
+    if not has_content(query):
+        query = ""
     if not query:
         return _page(
             _t(lang, "search"),
@@ -1036,6 +1045,15 @@ def lite_search(
         # Heuristic rewrite only: a Lite session is AI-free by construction,
         # whatever QUERY_REWRITE the deployment configured for the SPA.
         resp = search(query, _SEARCH_COUNT, "auto", rewrite_mode="heuristic", transliterate=translit)
+    except QdrantBusy:
+        logger.warning("lite search: dictionary busy")
+        busy = _finish(
+            503,
+            f'<p class="warn">{esc(_t(lang, "lite_searchUnavailable"))}</p>'
+            f'<p><a href="{_href("/lite/search", q=query)}">{esc(_t(lang, "retry"))}</a></p>',
+            _t(lang, "lite_searchUnavailable"),
+        )
+        return _busy_page(busy)
     except Exception:
         logger.exception("lite search failed")
         return _finish(
@@ -1728,6 +1746,16 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
         )
     try:
         resp = search(word, 3, "auto", rewrite_mode="off")
+    except QdrantBusy:
+        logger.warning("lite conjugations: dictionary busy")
+        return _busy_page(_error_page(
+            _t(lang, "lite_lookupUnavailable"),
+            _t(lang, "lite_searchUnavailable"),
+            503,
+            theme,
+            _controls(request),
+            lang,
+        ))
     except Exception:
         logger.exception("lite conjugations failed")
         return _error_page(
@@ -2139,12 +2167,22 @@ def lite_kanji(request: Request, char: str,
 # lsource.lang payload path can't be filtered in Qdrant, so this scrolls the
 # ~6.2k tagged points once per TTL instead.
 
-@router.get("/lite/loanwords", response_class=HTMLResponse)
+@router.get("/lite/loanwords", response_class=HTMLResponse, dependencies=[_search_limit])
 def lite_loanwords(request: Request) -> Response:
     theme = _read_theme(request)
     lang = _read_lang(request)
     try:
         facets = loanword_facets()
+    except QdrantBusy:
+        logger.warning("lite loanwords facets: dictionary busy")
+        return _busy_page(_error_page(
+            _t(lang, "lite_lookupUnavailable"),
+            _t(lang, "lite_searchUnavailable"),
+            503,
+            theme,
+            _controls(request),
+            lang,
+        ))
     except Exception:
         logger.exception("lite loanwords facets failed")
         return _error_page(
@@ -2172,7 +2210,7 @@ def lite_loanwords(request: Request) -> Response:
     return _page(
         _t(lang, "loanwordsTitle"),
         body,
-        cache=_CACHE_STATIC,
+        cache=_CACHE_STATIC if facets else None,  # an empty index is a build problem, not content
         controls=_controls(request),
         theme=theme,
         lang=lang,
@@ -2181,7 +2219,7 @@ def lite_loanwords(request: Request) -> Response:
     )
 
 
-@router.get("/lite/loanwords/{lang}", response_class=HTMLResponse)
+@router.get("/lite/loanwords/{lang}", response_class=HTMLResponse, dependencies=[_search_limit])
 def lite_loanwords_lang(
     request: Request,
     lang: str,
@@ -2196,6 +2234,16 @@ def lite_loanwords_lang(
     start = max(_int(offset, 0), 0)
     try:
         page = loanwords_page(lang, start, size)
+    except QdrantBusy:
+        logger.warning("lite loanwords page: dictionary busy")
+        return _busy_page(_error_page(
+            _t(ui_lang, "lite_lookupUnavailable"),
+            _t(ui_lang, "lite_searchUnavailable"),
+            503,
+            theme,
+            _controls(request),
+            ui_lang,
+        ))
     except Exception:
         logger.exception("lite loanwords page failed")
         return _error_page(
@@ -2259,7 +2307,7 @@ def lite_loanwords_lang(
     return _page(
         title,
         body,
-        cache=_CACHE_STATIC,
+        cache=_CACHE_STATIC if page["results"] else None,
         controls=_controls(request),
         theme=theme,
         lang=ui_lang,

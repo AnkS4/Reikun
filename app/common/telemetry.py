@@ -375,10 +375,14 @@ def record_search(resp, query: str, num_results: int) -> int | None:
     """Record one served search (either pack's SearchResponse) and return its
     row id when the sink has one. The meta keys are the pipeline's own; the
     Spanish pack leaves route and timings unset."""
+    from app.ja.retrieval import MAX_QUERY_CHARS  # lazy: telemetry stays importable without the retrieval stack
     top = resp.results[0] if resp.results else {}
     meta = resp.meta
+    # Oversized input is rejected upstream (meta.too_long) but still logged:
+    # keep the event, cap the stored text so pasted prose never lands in the log.
+    query = query[:MAX_QUERY_CHARS]
     return telemetry().search(
-        query, rewritten_query=resp.rewrite.query, rewrite_method=resp.rewrite.method, mode=resp.mode,
+        query, rewritten_query=resp.rewrite.query[:MAX_QUERY_CHARS], rewrite_method=resp.rewrite.method, mode=resp.mode,
         num_results=num_results, result_count=len(resp.results),
         top_result=top.get("kanji_form") or top.get("reading"), latency_ms=resp.latency_ms,
         cached=bool(meta.get("cached")), route=meta.get("route"),

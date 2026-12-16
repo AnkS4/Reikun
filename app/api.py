@@ -25,6 +25,7 @@ from collections.abc import Callable, Generator
 from contextlib import asynccontextmanager, closing, contextmanager
 from typing import Annotated, Any, Literal, cast, get_args
 
+import httpx
 from anyio import CancelScope
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -33,13 +34,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
-from qdrant_client.http.exceptions import UnexpectedResponse
+from pydantic import AfterValidator, BaseModel, Field
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.common.query_text import require_content
 from app.common.ratelimit import rate_limited
 from app.common.telemetry import record_search, telemetry
 from app.config import (
@@ -105,6 +107,7 @@ def _database_busy() -> HTTPException:
 logger = logging.getLogger("reikun.api")
 
 
+_UNREACHABLE = (ResponseHandlingException, httpx.TransportError, ConnectionError, TimeoutError)
 @contextmanager
 def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None]:
     """Map a dictionary-backend failure to an HTTP error: a full Qdrant queue
@@ -117,6 +120,12 @@ def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None
         raise _database_busy() from exc
     except HTTPException:
         raise
+    except _UNREACHABLE as exc:
+        # Same verdict as /ready: a retryable dependency outage, not a bad gateway.
+        logger.warning("%s: Qdrant unreachable (%s)", what, type(exc).__name__)
+        raise HTTPException(
+            503, detail, headers={"Retry-After": "1", "Cache-Control": "no-store"},
+        ) from None
     except Exception:
         logger.exception(what)
         raise HTTPException(status, detail) from None
@@ -236,6 +245,28 @@ class _BodyLimitMiddleware:
         await send({"type": "http.response.body", "body": _BODY_LIMIT_BODY})
 
 
+class _HeadAsGetMiddleware:
+    """Answer HEAD by running the matching GET route and dropping the body.
+    Starlette routes GET only, so every HEAD was a 405, which breaks uptime
+    monitors and link-preview fetchers. The status and headers (including
+    Content-Length and the lite ETag) are the GET response's; body bytes are
+    replaced by empty chunks that keep the original `more_body` flag, so a
+    streaming route still runs to completion instead of stalling. A POST-only
+    route has no GET handler, so HEAD there stays a 405.
+    Pure ASGI (not BaseHTTPMiddleware): no extra task or body buffering."""
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["method"] != "HEAD":
+            await self.app(scope, receive, send)
+            return
+        async def headless_send(message: Message) -> None:
+            if message["type"] == "http.response.body":
+                message = {"type": "http.response.body", "body": b"", "more_body": message.get("more_body", False)}
+            elif message["type"] in {"http.response.pathsend", "http.response.zerocopysend"}:
+                message = {"type": "http.response.body", "body": b""}  # file send: headers are already out
+            await send(message)
+        await self.app({**scope, "method": "GET"}, receive, headless_send)
 app = FastAPI(
     title="Reikun API",
     version=APP_VERSION,
@@ -295,6 +326,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Outermost, so the HEAD response carries the same CORS/security/gzip headers as GET.
+app.add_middleware(_HeadAsGetMiddleware)
 @app.exception_handler(RequestValidationError)
 async def _validation_error(request: Request, exc: RequestValidationError) -> Response:
     """FastAPI's 422 body, serialised ASCII-safe: the errors echo the input, and
@@ -848,6 +881,7 @@ def search_endpoint(
     q: Annotated[
         str,
         Query(min_length=1, pattern=r"\S", description="English or Japanese word, or a natural-language question"),
+        AfterValidator(require_content),
     ],
     n: Annotated[int, Query(ge=1, le=50, description="Number of results")] = 10,
     mode: Annotated[
@@ -937,6 +971,7 @@ def es_search_endpoint(
     q: Annotated[
         str,
         Query(min_length=1, pattern=r"\S", description="English or Spanish word, or a natural-language question"),
+        AfterValidator(require_content),
     ],
     n: Annotated[int, Query(ge=1, le=50, description="Number of results")] = 10,
     log: Annotated[bool, Query(description="Record the search in the telemetry sink")] = True,
@@ -1175,7 +1210,7 @@ def es_etymology_facets_endpoint(response: Response) -> dict:
     """Source-language categories and counts from Spanish Wiktionary."""
     with _backend_errors("Spanish etymology facets failed", "Spanish etymology is temporarily unavailable."):
         sources = es_etymology_facets()
-    response.headers["Cache-Control"] = _CACHE_LOANWORDS
+    response.headers["Cache-Control"] = _CACHE_LOANWORDS if sources else "no-store"
     return {"sources": sources}
 
 
@@ -1195,7 +1230,7 @@ def es_etymology_entries_endpoint(
         listing = es_etymology_page(lang.strip(), offset, n)
     if listing is None:
         raise HTTPException(404, "Unknown source language.")
-    response.headers["Cache-Control"] = _CACHE_LOANWORDS
+    response.headers["Cache-Control"] = _CACHE_LOANWORDS if listing["results"] else "no-store"
     return listing
 
 
@@ -1203,14 +1238,15 @@ def es_etymology_entries_endpoint(
     "/loanwords",
     tags=["loanwords"],
     response_model=LoanwordsResponse,
-    responses={502: {"model": ErrorResponse, "description": "Qdrant unreachable while building the facet index"}},
+    dependencies=[_search_limit],
+    responses={503: {"model": ErrorResponse, "description": "Qdrant unreachable or busy building the facet index"}},
 )
 def loanwords_facets_endpoint(response: Response) -> dict:
     """Facet list of source languages for the borrowed-words browse —
     lang code, English name and entry count, most common first."""
     with _backend_errors("loanwords facets failed", "The borrowed-words index is temporarily unavailable."):
         sources = loanword_facets()
-    response.headers["Cache-Control"] = _CACHE_LOANWORDS
+    response.headers["Cache-Control"] = _CACHE_LOANWORDS if sources else "no-store"
     return {"sources": sources}
 
 
@@ -1218,9 +1254,10 @@ def loanwords_facets_endpoint(response: Response) -> dict:
     "/loanwords/{lang}",
     tags=["loanwords"],
     response_model=LoanwordsPageResponse,
+    dependencies=[_search_limit],
     responses={
         404: {"model": ErrorResponse, "description": "Unknown source-language code"},
-        502: {"model": ErrorResponse, "description": "Qdrant unreachable while building the facet index"},
+        503: {"model": ErrorResponse, "description": "Qdrant unreachable or busy while building the facet index"},
     },
 )
 def loanwords_lang_endpoint(
@@ -1252,7 +1289,7 @@ def loanwords_lang_endpoint(
             # set so the word can't recommend itself.
             "related": related_words(forms, forms) if head else [],
         })
-    response.headers["Cache-Control"] = _CACHE_LOANWORDS
+    response.headers["Cache-Control"] = _CACHE_LOANWORDS if results else "no-store"
     return {**page, "results": results}
 
 

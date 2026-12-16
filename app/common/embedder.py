@@ -8,16 +8,16 @@ Embedding models (fastembed / ONNX, CPU-only).
               Japanese-typed queries in this bilingual corpus.
     sparse  - Qdrant/bm25 for the text-search arm of hybrid retrieval.
 
-Everything is lazily instantiated once per process via `functools.cache`, so the
-first call pays the model load cost and later calls are free.
+Everything is lazily instantiated once per process (a lock serialises the first
+load, so concurrent first calls don't each load the model); later calls are free.
 
 When QDRANT_CLOUD_INFERENCE is enabled, embeddings are handled by Qdrant Cloud
 via models.Document instead of local FastEmbed — the container no longer needs
 FastEmbed/ONNX for query-side work (ingest still uses local models).
 """
 
+import threading
 from collections.abc import Iterable, Iterator
-from functools import cache
 
 import numpy as np
 from fastembed import SparseTextEmbedding, TextEmbedding
@@ -31,16 +31,24 @@ CACHE_DIR = str(MODELS_DIR)
 type QueryVectors = tuple[list[float] | Document | None, SparseEmbedding | Document | None]
 
 
-@cache
+_dense: TextEmbedding | None = None
+_sparse: SparseTextEmbedding | None = None
+_dense_lock = threading.Lock()
+_sparse_lock = threading.Lock()
 def dense_model() -> TextEmbedding:
-    return TextEmbedding(EMBED_MODEL, cache_dir=CACHE_DIR)
-
-
-@cache
+    global _dense
+    if _dense is None:
+        with _dense_lock:
+            if _dense is None:  # another thread may have loaded it while we waited
+                _dense = TextEmbedding(EMBED_MODEL, cache_dir=CACHE_DIR)
+    return _dense
 def sparse_model() -> SparseTextEmbedding:
-    return SparseTextEmbedding(SPARSE_MODEL, cache_dir=CACHE_DIR)
-
-
+    global _sparse
+    if _sparse is None:
+        with _sparse_lock:
+            if _sparse is None:
+                _sparse = SparseTextEmbedding(SPARSE_MODEL, cache_dir=CACHE_DIR)
+    return _sparse
 def embed_query(
     text: str, *, dense: bool = True, sparse: bool = True,
 ) -> QueryVectors:

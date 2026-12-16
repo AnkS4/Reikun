@@ -87,10 +87,10 @@ def test_search_only_acquires_qdrant_permit_on_cache_miss(monkeypatch, pack):
     if pack == "ja":
         monkeypatch.setattr(retrieval, "rewrite_query", rewrite)
         monkeypatch.setattr(retrieval, "embed_query", lambda *a, **k: (None, None))
-        monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [])
+        monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [{"kanji_form": "x"}])
         search, cached = retrieval.search, retrieval._search_cached
     else:
-        monkeypatch.setattr(spanish, "_es_query", lambda *a: [])
+        monkeypatch.setattr(spanish, "_es_query", lambda *a: [{"reading": "x"}])
         search, cached = spanish.search_es, spanish._search_cached
     cached.cache_clear()
     try:
@@ -250,7 +250,9 @@ def test_degraded_responses_are_not_cached(monkeypatch: pytest.MonkeyPatch) -> N
     def fake(rw, num_results, mode, t0, t1):
         degraded = not calls  # the first computation is degraded
         calls.append(degraded)
-        resp = retrieval.SearchResponse(results=(), rewrite=rw, mode=mode, latency_ms=0, degraded=degraded)
+        resp = retrieval.SearchResponse(
+            results=({"kanji_form": "x"},), rewrite=rw, mode=mode, latency_ms=0, degraded=degraded,
+        )
         return resp, time.perf_counter()
 
     monkeypatch.setattr(retrieval, "_retrieve_rewritten", fake)
@@ -299,3 +301,23 @@ def test_failed_inflection_probe_marks_the_response_degraded(monkeypatch: pytest
     finally:
         retrieval._search_cached.cache_clear()
     assert first.degraded and len(computed) == 2
+
+
+@pytest.mark.parametrize("pack", ["ja", "es"])
+def test_empty_search_results_are_not_cached(monkeypatch: pytest.MonkeyPatch, pack: str) -> None:
+    """Nearest-neighbour search always finds hits, so an empty result means an
+    empty or half-ingested collection: serve it, but recompute next time."""
+    calls: list[str] = []
+    def empty(*args, **kwargs):
+        calls.append("query")
+        return []
+    if pack == "ja":
+        monkeypatch.setattr(retrieval, "embed_query", lambda *a, **k: (None, None))
+        monkeypatch.setattr(retrieval, "_auto_search", empty)
+        search = retrieval.search
+    else:
+        monkeypatch.setattr(spanish, "_es_query", empty)
+        search = spanish.search_es
+    for _ in range(3):
+        assert search("empty probe").results == ()
+    assert len(calls) == 3

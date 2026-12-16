@@ -29,7 +29,7 @@ class ExploreUnavailable(RuntimeError):
 
 
 def _search_key(value: str) -> str:
-    return " ".join(_WORD.findall(normalize("NFC", value).casefold().translate(_ACCENTS)))
+    return " ".join(_WORD.findall(normalize("NFKC", value).casefold().translate(_ACCENTS)))
 
 
 @lru_cache(maxsize=2)

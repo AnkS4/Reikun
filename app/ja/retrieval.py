@@ -173,7 +173,9 @@ class SearchResponse:
 
 def _cache_unless_degraded(maxsize: int):
     """lru_cache for functions returning (SearchResponse, …) that does not
-    store degraded responses. Keeps lru_cache's `cache_clear()`."""
+    store degraded or empty responses. Nearest-neighbour search always finds
+    hits, so an empty result means an empty or half-ingested collection and
+    must be retried, not remembered. Keeps lru_cache's `cache_clear()`."""
     def decorate(fn):
         cache: OrderedDict = OrderedDict()
         lock = threading.Lock()
@@ -185,7 +187,7 @@ def _cache_unless_degraded(maxsize: int):
                     cache.move_to_end(args)
                     return cache[args]
             result = fn(*args)
-            if not result[0].degraded:
+            if not result[0].degraded and result[0].results:
                 with lock:
                     cache[args] = result
                     if len(cache) > maxsize:

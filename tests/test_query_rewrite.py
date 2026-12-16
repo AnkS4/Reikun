@@ -147,4 +147,34 @@ def test_llm_failure_is_flagged_and_search_is_not_cached(monkeypatch: pytest.Mon
     second = retrieval.search("a word for feeling very tired", 5, "auto", rewrite_mode="auto")
     assert first.degraded and second.degraded
     assert "cached" not in second.meta
-    assert len(calls) == 3  # one direct call + one per uncached search
+    assert len(calls) == 1  # only the direct call: the breaker skips the LLM for the searches
+
+
+def test_llm_outage_trips_a_breaker_so_repeat_searches_call_chat_once(monkeypatch: pytest.MonkeyPatch):
+    from app.ja import retrieval
+    calls: list[dict] = []
+    def failing_chat(system: str, user: str, **kwargs) -> str:
+        calls.append(kwargs)
+        raise TimeoutError("llm down")
+    monkeypatch.setattr(grammar_explain, "chat", failing_chat)
+    monkeypatch.setattr(retrieval, "embed_query", lambda query, **kwargs: (None, None))
+    monkeypatch.setattr(retrieval, "_auto_search", lambda *a, **k: [{"kanji_form": "x"}])
+    responses = [retrieval.search("a word for feeling very tired", 5, "auto", rewrite_mode="auto") for _ in range(3)]
+    assert len(calls) == 1
+    assert calls[0]["retries"] == 0 and len(calls[0]["models"]) <= 1  # the rewrite is a single cheap attempt
+    # Breaker-skipped calls are flagged failed too, so none of them is cached.
+    assert all(r.degraded and r.rewrite.failed for r in responses)
+    assert all(r.rewrite.query == "feeling very tired" for r in responses)
+
+def test_breaker_closes_after_its_window(monkeypatch: pytest.MonkeyPatch):
+    calls: list[str] = []
+    def failing_chat(system: str, user: str, **kwargs) -> str:
+        calls.append(user)
+        raise TimeoutError("llm down")
+    monkeypatch.setattr(grammar_explain, "chat", failing_chat)
+    query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert len(calls) == 1
+    monkeypatch.setattr(query_rewrite, "_breaker_until", 0.0)
+    query_rewrite.rewrite_query("a word for feeling very tired", "auto")
+    assert len(calls) == 2

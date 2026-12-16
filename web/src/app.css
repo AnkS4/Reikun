@@ -557,6 +557,8 @@ ruby rt {
 	border: 1px solid var(--border-soft);
 	color: var(--text-muted);
 	margin: 0 0 var(--space-4);
+	text-wrap: balance;
+	line-height: 1.4;
 }
 
 .title-home {
@@ -682,6 +684,16 @@ ruby rt {
 	box-shadow: var(--glass-shadow);
 }
 
+/* Collapsed: only the chevron is left, so the panel gives up its surface and
+   sits on the page background; the glass comes back when it opens. */
+.header-more {
+	transition: background-color var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+.header-more:not([open]) {
+	background: transparent;
+	border-color: transparent;
+	box-shadow: none;
+}
 .header-more > summary {
 	position: absolute;
 	top: var(--header-panel-padding);
@@ -2334,6 +2346,27 @@ a.kanji-tip {
 @media (prefers-reduced-motion: reduce) {
 	.wind-loader { display: none; }
 	.spinner.wind-fallback { display: inline-block; }
+	/* No rotation: a slow opacity pulse is the progress cue. */
+	.spinner,
+	.spinner.wind-fallback {
+		animation: loader-pulse 1.8s ease-in-out infinite !important;
+	}
+	.orbit-loader::after {
+		animation: loader-pulse 1.8s ease-in-out infinite !important;
+	}
+}
+@keyframes loader-pulse {
+	0%, 100% { opacity: 0.35; }
+	50% { opacity: 1; }
+}
+/* Forced colors drops background colours, so the streaks would vanish. */
+@media (forced-colors: active) {
+	.wind-loader { display: none; }
+	.spinner.wind-fallback {
+		display: inline-block;
+		border-color: ButtonText;
+		border-top-color: Highlight;
+	}
 }
 
 /* Orbit dot — small-box loader (grammar explain stream, kanji card).
@@ -2994,15 +3027,21 @@ a.kanji-tip {
 }
 
 /* Responsive adjustments */
-@media (width > 680px) {
+/* The product tag is one line wherever it fits; on phones it wraps balanced
+   rather than shrinking below a readable size. */
+@media (width > 560px) {
 	.hero-badge-tag {
-		max-inline-size: 22em;
-		text-wrap: balance;
-		line-height: 1.4;
+		white-space: nowrap;
 	}
-
-	[data-pack='es'] .hero-badge-tag {
-		max-inline-size: 15em;
+}
+@media (width > 680px) {
+	/* A little wider hero and a body-size tagline keep the intro to two lines. */
+	.hero {
+		max-width: 46rem;
+	}
+	.hero .tagline {
+		max-width: 46rem;
+		font-size: var(--fs-base);
 	}
 }
 
@@ -3115,12 +3154,38 @@ a.kanji-tip {
 		top: calc((var(--hit-min) - var(--h-xs)) / -2);
 		bottom: calc((var(--hit-min) - var(--h-xs)) / -2);
 	}
+	/* Small icon controls: keep the drawn size, pad the hit area out to
+	   --hit-min with an invisible ::after. Header keys sit 1-3 px apart, so
+	   they pad vertically and only by half the gap sideways. */
+	.header-controls .btn:not(summary),
+	.search-submit,
+	.search-clear,
+	.copy-word {
+		position: relative;
+	}
+	.header-controls .btn::after,
+	.search-submit::after,
+	.search-clear::after,
+	.stroke-replay::after,
+	.copy-word::after {
+		content: '';
+		position: absolute;
+		inset: -6px;
+	}
+	.header-controls .btn::after {
+		inset: -5px calc(var(--header-control-gap) / -2);
+	}
+	.search-clear::after {
+		inset: -10px;
+	}
+	.stroke-replay::after {
+		inset: -8px;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {
 		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 	}
 }

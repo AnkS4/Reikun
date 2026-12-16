@@ -13,6 +13,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 
+from app.common.query_text import has_content
 from app.common.ratelimit import rate_limited
 from app.common.telemetry import record_search
 from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
@@ -293,6 +294,8 @@ def es_lite_home(request: Request) -> HTMLResponse:
 def es_lite_search(request: Request, q: str = "") -> Response:
     query = q.strip()
     lang = _controls_lang(request)
+    if not has_content(query):
+        query = ""
     if not query:
         return _render_page(request, _t(lang, "search"), _search_form(autofocus=True, lang=lang))
     try:
@@ -452,7 +455,7 @@ def es_lite_etymology(
             f'<h1 class="kgroup-title">{esc(title)}</h1>'
             f'<p class="notice">{esc(_t(ui_lang, "es_lite_no_origins"))}</p>'
         )
-        return _render_page(request, title, body)
+        return _render_page(request, title, body, status_code=404)  # same verdict as the API and Japanese Lite
     cards = "".join(_result_card(item, ui_lang) for item in page["results"])
     base = f"/es/lite/etymology?lang={quote(lang, safe='')}"
     paging = []

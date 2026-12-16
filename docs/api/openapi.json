@@ -879,8 +879,8 @@
               }
             }
           },
-          "502": {
-            "description": "Qdrant unreachable while building the facet index",
+          "503": {
+            "description": "Qdrant unreachable or busy building the facet index",
             "content": {
               "application/json": {
                 "schema": {
@@ -959,8 +959,8 @@
               }
             }
           },
-          "502": {
-            "description": "Qdrant unreachable while building the facet index",
+          "503": {
+            "description": "Qdrant unreachable or busy while building the facet index",
             "content": {
               "application/json": {
                 "schema": {

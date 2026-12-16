@@ -292,4 +292,5 @@ def qdrant_client() -> QdrantClient:
         api_key=QDRANT_API_KEY,
         timeout=QDRANT_TIMEOUT,
         cloud_inference=QDRANT_CLOUD_INFERENCE,
+        check_compatibility=False,  # skip the version probe (warns when Qdrant is unreachable)
     )

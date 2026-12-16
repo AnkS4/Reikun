@@ -95,6 +95,7 @@ docker compose up -d        # API at http://localhost:8000, frontend at http://l
 docker compose logs -f app  # follow API logs
 docker compose down
 ```
+The `models` volume is seeded from the image only when it is first created, so after changing the embedding model run `docker compose down -v` (or remove the `models` volume) before rebuilding.
 
 The JavaScript-free view is served by the API process at
 [http://localhost:8000/lite](http://localhost:8000/lite) (`/lite/search`, `/lite/kanji/家`, `/lite/conjugations?word=走る`).

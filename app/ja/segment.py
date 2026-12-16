@@ -340,6 +340,9 @@ def headword_index() -> TrieIndex:
     return _headword_index
 
 
+_MIN_HEADWORDS = 1000  # the real dictionary has ~200k written forms
+
+
 def _scroll_headwords() -> dict[str, list[dict]]:
     index: dict[str, list[dict]] = {}
     offset = None
@@ -361,7 +364,12 @@ def _build_headword_trie(path) -> None:
     when a boot finds no shipped file (self-provisioning hosts). The
     intermediate dict carries the ~340 MB in-memory cost the trie exists to
     avoid, so deploys should ship the file rather than rely on this."""
-    build_trie(_scroll_headwords(), path)
+    index = _scroll_headwords()
+    if len(index) < _MIN_HEADWORDS:
+        # A half-ingested collection must not leave a tiny trie on disk that
+        # every later boot would trust as the fallback.
+        raise RuntimeError(f"headword scroll returned only {len(index)} forms; not persisting the trie")
+    build_trie(index, path)
 
 
 def _pick(cands: list[dict], reading: str = "") -> dict | None:

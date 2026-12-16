@@ -284,6 +284,9 @@ def main() -> None:
         "uvicorn", "app.api:app",
         "--host", "0.0.0.0",
         "--port", port,
+        # Open SSE streams would otherwise hold SIGTERM until Cloud Run's
+        # SIGKILL (10 s); drop them after 8 s.
+        "--timeout-graceful-shutdown", "8",
     ])
 
 

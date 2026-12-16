@@ -22,7 +22,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backend modules are organized by area**: `app/` now holds `api.py` and `config.py` plus `common/` (embedder, LLM client, query rewrite, rate limits, telemetry), `ja/` and `es/`; the SQLite telemetry sink is part of `app/common/telemetry.py`. Japanese sentence segmentation and the headword trie moved out of `app/ja/retrieval.py` into `app/ja/segment.py`.
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
+- The home hero keeps the product tag on one line on screens wider than 560 px and the intro text to two lines on wider screens. The header controls panel drops its surface when collapsed and shows only the chevron on the page background.
 ### Fixed
+- `scripts/es/sync_data.sh` stopped on its first download because the download folder variable was never set; the CI shell check now flags unset variables.
+- An LLM outage no longer makes every search repeat the model's retries: after one failed query rewrite the rewrite is skipped for 45 seconds and the plain search runs. The rewrite call itself is a single, no-retry attempt.
+- A cold borrowed-words build can no longer tie up every worker thread: waiting requests give up after the Qdrant queue timeout with a retryable 503, and the borrowed-words routes share the search rate limit.
+- `HEAD` requests work on every route (uptime monitors and link previews used to get 405).
+- Empty results are never cached or served as cacheable pages: an empty borrowed-words index, empty Spanish etymology facets and empty search results are recomputed on the next request and sent with `no-store`.
+- Japanese Lite shows a retryable 503 page, not a 502 with a traceback, when Qdrant is busy. The JSON API answers 503 with `Retry-After` when Qdrant is unreachable, where it used to answer 502.
+- Spanish search normalizes accents typed as combining marks and full-width text, queries made only of combining marks or invisible characters are rejected, the logged search text is capped at the query limit, an unknown Spanish Lite etymology language is a 404, and the embedding models load once when several requests arrive at start-up.
+- The on-disk headword index is written through a per-process temporary file and is never saved from an unusually small scroll.
+- uvicorn closes open explanation streams within 8 seconds on shutdown, and qdrant-client no longer tries to read the server version on every start. README now says to remove the `models` volume after changing the embedding model.
+- Touch targets on phones are larger for the search button, the clear button, the copy button and the stroke replay button; the wind loader falls back to a spinner in forced-colors mode; and under reduced motion the loaders pulse slowly instead of stopping after one turn.
 - The kana charts in the SPA and Lite distinguish Marathi झ from Hindi ज़ for the *za*, *zu*, *ze* and *zo* labels, and use जी for *ji* in both languages.
 - Static web builds skip the API-served Lite switch instead of prerendering a missing Lite page for each kanji.
 - A shared conjugations link for a homograph (`開く` with `reading=ひらく`) opens that reading's table, Ctrl/Cmd-click on a result's conjugations link opens a new tab, a slow random-kanji request no longer navigates after you've left the page, and leaving a page stops its grammar-explanation stream instead of letting the LLM run on. The too-long notice no longer splits an emoji, and preference cookies can't crash the page in sandboxed frames.
