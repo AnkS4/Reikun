@@ -1813,8 +1813,8 @@ export interface operations {
                     "application/json": components["schemas"]["LoanwordsResponse"];
                 };
             };
-            /** @description Qdrant unreachable while building the facet index */
-            502: {
+            /** @description Qdrant unreachable or busy building the facet index */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1867,8 +1867,8 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Qdrant unreachable while building the facet index */
-            502: {
+            /** @description Qdrant unreachable or busy while building the facet index */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
