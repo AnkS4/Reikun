@@ -689,10 +689,16 @@ ruby rt {
 .header-more {
 	transition: background-color var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
 }
-.header-more:not([open]) {
+.header-more:not([open]),
+html[data-chrome='collapsed'] .header-more {
 	background: transparent;
 	border-color: transparent;
 	box-shadow: none;
+}
+/* Before hydration the prerendered panel is still open; the flag from
+   theme-init.js hides its buttons so a remembered collapse never flashes open. */
+html[data-chrome='collapsed'] .header-more > .header-actions {
+	display: none;
 }
 .header-more > summary {
 	position: absolute;

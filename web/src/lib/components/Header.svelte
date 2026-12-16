@@ -5,6 +5,7 @@
 	import { theme } from '#lib/theme.svelte.ts';
 	import { i18n, t, LOCALES, LOCALE_NAMES, LOCALE_TAGS } from '#lib/i18n.svelte.ts';
 	import { BRAND_SHORT } from '#lib/brand.ts';
+	import { chrome } from '#lib/chrome.svelte.ts';
 	import { brandSubtext, emblemSrc, packForPath } from '#lib/lang/pack.ts';
 	import { page } from '$app/state';
 	import KanjiText from './KanjiText.svelte';
@@ -12,8 +13,8 @@
 	import Icon from './Icon.svelte';
 
 	let { hero = false, tagline = '' }: { hero?: boolean; tagline?: string } = $props();
-	// The chrome starts expanded; the summary toggles the whole panel.
-	let controlsOpen = $state(true);
+	// The chrome starts expanded; the summary toggles the whole panel and the
+	// choice sticks across pages and visits (see chrome.svelte.ts).
 	const isHome = $derived(page.url.pathname === '/' || page.url.pathname === '/es');
 
 	// Derived from the pathname: both editions share one host (Spanish is /es/…).
@@ -128,11 +129,11 @@
 
 <div class="header-controls">
 	<!-- Expanded by default; the chevron always stays visible to collapse it. -->
-	<details class="header-more" bind:open={controlsOpen}>
+	<details class="header-more" bind:open={chrome.open}>
 		<summary
 			class="btn tertiary"
-			title={controlsOpen ? t('collapsePanel') : t('expandPanel')}
-			aria-label={controlsOpen ? t('collapsePanel') : t('expandPanel')}
+			title={chrome.open ? t('collapsePanel') : t('expandPanel')}
+			aria-label={chrome.open ? t('collapsePanel') : t('expandPanel')}
 		>
 			<Icon name="expand-more" size={16} />
 		</summary>

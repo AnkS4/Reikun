@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Backend modules are organized by area**: `app/` now holds `api.py` and `config.py` plus `common/` (embedder, LLM client, query rewrite, rate limits, telemetry), `ja/` and `es/`; the SQLite telemetry sink is part of `app/common/telemetry.py`. Japanese sentence segmentation and the headword trie moved out of `app/ja/retrieval.py` into `app/ja/segment.py`.
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
-- The home hero keeps the product tag on one line on screens wider than 560 px and the intro text to two lines on wider screens. The header controls panel drops its surface when collapsed and shows only the chevron on the page background.
+- The home hero keeps the product tag on one line on screens wider than 560 px and the intro text to two lines on wider screens. The header controls panel drops its surface when collapsed and shows only the chevron on the page background, and a collapsed panel stays collapsed on every page and visit (and in other open tabs) until you expand it.
 ### Fixed
 - `scripts/es/sync_data.sh` stopped on its first download because the download folder variable was never set; the CI shell check now flags unset variables.
 - An LLM outage no longer makes every search repeat the model's retries: after one failed query rewrite the rewrite is skipped for 45 seconds and the plain search runs. The rewrite call itself is a single, no-retry attempt.

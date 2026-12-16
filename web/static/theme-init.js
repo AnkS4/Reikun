@@ -30,6 +30,11 @@
 					resolved = matchMedia('(prefers-color-scheme: dark)').matches ? 'oled' : 'light';
 				}
 				document.documentElement.dataset.theme = resolved;
+				// A collapsed header panel stays collapsed (chrome.svelte.ts keeps this
+				// flag in step); setting it here avoids painting the panel open first.
+				try {
+					if (localStorage.getItem('reikun-chrome') === 'collapsed') document.documentElement.dataset.chrome = 'collapsed';
+				} catch (e) {}
 				// Keep in sync with --bg in app.css and CHROME_COLOR in theme.svelte.ts.
 				var bg = { light: '#f8f5ef', dark: '#0c0c0d', oled: '#000000' }[resolved] || '#f8f5ef';
 				var meta = document.getElementById('theme-color');
