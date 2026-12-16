@@ -2367,6 +2367,8 @@ a.kanji-tip {
 }
 /* Forced colors drops background colours, so the streaks would vanish. */
 @media (forced-colors: active) {
+	.orbit-loader::before { border-color: ButtonText; }
+	.orbit-loader::after { background: Highlight; }
 	.wind-loader { display: none; }
 	.spinner.wind-fallback {
 		display: inline-block;
@@ -2389,7 +2391,9 @@ a.kanji-tip {
 	position: absolute;
 	inset: 2px;
 	border-radius: 50%;
-	border: 1.5px solid var(--border-soft);
+	/* The track must read on every canvas: --border-soft is a ~7 % hairline
+	   tint and vanished into the background, so the ring is primary-tinted. */
+	border: 2px solid color-mix(in srgb, var(--primary) 28%, transparent);
 }
 .orbit-loader::after {
 	content: '';

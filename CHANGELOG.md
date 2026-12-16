@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Spanish search normalizes accents typed as combining marks and full-width text, queries made only of combining marks or invisible characters are rejected, the logged search text is capped at the query limit, an unknown Spanish Lite etymology language is a 404, and the embedding models load once when several requests arrive at start-up.
 - The on-disk headword index is written through a per-process temporary file and is never saved from an unusually small scroll.
 - uvicorn closes open explanation streams within 8 seconds on shutdown, and qdrant-client no longer tries to read the server version on every start. README now says to remove the `models` volume after changing the embedding model.
+- The orbit loader's ring (grammar explanation and kanji card loading) is visible in every theme; it used a near-transparent hairline colour and blended into the background.
 - Touch targets on phones are larger for the search button, the clear button, the copy button and the stroke replay button; the wind loader falls back to a spinner in forced-colors mode; and under reduced motion the loaders pulse slowly instead of stopping after one turn.
 - The kana charts in the SPA and Lite distinguish Marathi झ from Hindi ज़ for the *za*, *zu*, *ze* and *zo* labels, and use जी for *ji* in both languages.
 - Static web builds skip the API-served Lite switch instead of prerendering a missing Lite page for each kanji.
