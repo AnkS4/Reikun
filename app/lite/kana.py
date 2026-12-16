@@ -13,11 +13,14 @@ _DATA = json.loads((_ROOT / "data" / "processed" / "ja" / "kana.json").read_text
 HIRAGANA = _DATA["hiragana"]
 KATAKANA = _DATA["katakana"]
 ROMAJI_TO_DEVANAGARI = _DATA["romajiToDevanagari"]
+ROMAJI_TO_MARATHI = {**ROMAJI_TO_DEVANAGARI, **_DATA["marathiOverrides"]}
 
 
 def kana_meta_label(romaji: str, lang: str) -> str:
     """The kana chart's meta label for one cell — Devanagari under hi/mr,
     Latin romaji otherwise (same phonetic content, the chart's own script)."""
-    if lang in ("hi", "mr"):
+    if lang == "mr":
+        return ROMAJI_TO_MARATHI.get(romaji, romaji)
+    if lang == "hi":
         return ROMAJI_TO_DEVANAGARI.get(romaji, romaji)
     return romaji

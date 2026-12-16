@@ -227,6 +227,26 @@ def test_kana_page_lists_gojuon() -> None:
     assert "あ" in bad.text and "ア" not in bad.text
 
 
+@pytest.mark.parametrize("lang", ["hi", "mr"])
+@pytest.mark.parametrize(
+    ("variant", "kana"),
+    [("hiragana", "ざじずぜぞぢづ"), ("katakana", "ザジズゼゾヂヅ")],
+)
+def test_kana_page_shows_localized_devanagari_labels(lang: str, variant: str, kana: str) -> None:
+    client.cookies.clear()
+    response = client.get("/lite/kana", params={"variant": variant}, headers={"Cookie": f"lite_lang={lang}"})
+    assert response.status_code == 200
+    labels = {
+        "hi": ["ज़ा", "जी", "ज़ू", "ज़े", "ज़ो", "जी", "ज़ू"],
+        "mr": ["झा", "जी", "झू", "झे", "झो", "जी", "झू"],
+    }[lang]
+    for glyph, label in zip(kana, labels, strict=True):
+        assert (
+            f'<span class="kg-glyph" lang="ja">{glyph}</span><span class="kg-meta" lang="{lang}">{label}</span>'
+            in response.text
+        )
+
+
 def test_home_mirrors_spa_hero_and_examples() -> None:
     r = client.get("/lite")
     # Same brand subtext and tagline as the Svelte hero (brand.ts / i18n),

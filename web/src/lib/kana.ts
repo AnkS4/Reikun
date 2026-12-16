@@ -25,22 +25,19 @@ const DATA = KANA_JSON as unknown as {
 	hiragana: KanaChart;
 	katakana: KanaChart;
 	romajiToDevanagari: Record<string, string>;
+	marathiOverrides: Record<string, string>;
 };
 
 export const HIRAGANA: KanaChart = DATA.hiragana;
 
 export const KATAKANA: KanaChart = DATA.katakana;
 
-/**
- * Devanagari rendering of the romaji column labels — the Hindi/Marathi
- * equivalent of the Latin transliteration (same phonetic content, native
- * script). Only the vowels shift length (आ = long a like Japanese /a/);
- * everything else maps one-to-one. Shared as kana.json's `romajiToDevanagari`.
- */
 export const ROMAJI_TO_DEVANAGARI: Record<string, string> = DATA.romajiToDevanagari;
+const ROMAJI_TO_MARATHI = { ...ROMAJI_TO_DEVANAGARI, ...DATA.marathiOverrides };
 
 /** Localized meta label for one kana cell. */
 export function kanaMetaLabel(romaji: string, locale: 'en' | 'ja' | 'es' | 'hi' | 'mr'): string {
-	if (locale === 'hi' || locale === 'mr') return ROMAJI_TO_DEVANAGARI[romaji] ?? romaji;
+	if (locale === 'mr') return ROMAJI_TO_MARATHI[romaji] ?? romaji;
+	if (locale === 'hi') return ROMAJI_TO_DEVANAGARI[romaji] ?? romaji;
 	return romaji;
 }
