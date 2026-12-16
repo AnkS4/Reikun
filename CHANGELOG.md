@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Opt-in romaji search in the Japanese edition**: a search-row toggle in the SPA and a no-JavaScript preference link in Lite convert Hepburn, Kunrei-shiki and Wapuro input (`ohayou`, `bento`, `ramen`) to Japanese before searching, and `/search` gains `transliterate=true`. The table stays deliberately strict so ordinary English (`courage`, `walk`) is searched as English, while the headword trie resolves long-vowel spellings the literal conversion misses (`ohayo` → おはよう, `bento` → べんとう, `ramen` → ラーメン, `tokyo` → とうきょう, `sensei`/`sensee`/`sensē` → せんせい, `keeken` → けいけん, `eego` → えいご). Frequency keeps meaning-changing pairs apart (`obasan` → おばさん, `obaasan` → おばあさん) and alternative-reading collisions out (`tokei` → とけい, not 東京). The preference is shared across SPA and Lite through the `lite_translit` cookie.
 
 ### Changed
+- The Japanese and Spanish web interfaces now share paper-style controls, compact search and header layouts, and clearer clickable badges. Kanji stroke replay fades into the next drawing.
 - **Result cards stay quiet when an entry has no examples**: the faint “No example sentences.” line is gone, matching Lite. Cards with examples still grow the example section; the absence is no longer repeated under every entry that lacks one.
 - The Japanese SPA’s romaji toggle now shows `a → あ` to indicate the direction of conversion and stays the same width as the neighboring search controls.
 - With romaji enabled, the search hint reads “Search for Japanese text using Romaji or Japanese characters, or tap an example below.” in all five interface languages, and Japanese SPA searches show a short reminder that romaji input is on.
@@ -21,6 +22,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Spanish chunk build now writes the word families and the verb and idiom indexes in the same pass, so a refresh reads the 1.2 GB Wiktionary extract once. `ingest --update --reuse-vectors` fetches only the changed entries instead of every stored vector.
 
 ### Fixed
+- The kana charts in the SPA and Lite distinguish Marathi झ from Hindi ज़ for the *za*, *zu*, *ze* and *zo* labels, and use जी for *ji* in both languages.
+- Static web builds skip the API-served Lite switch instead of prerendering a missing Lite page for each kanji.
 - A shared conjugations link for a homograph (`開く` with `reading=ひらく`) opens that reading's table, Ctrl/Cmd-click on a result's conjugations link opens a new tab, a slow random-kanji request no longer navigates after you've left the page, and leaving a page stops its grammar-explanation stream instead of letting the LLM run on. The too-long notice no longer splits an emoji, and preference cookies can't crash the page in sandboxed frames.
 - The Spanish social preview card shows `reikun.app/es` instead of the retired `es.reikun.app`.
 - Digit counters of 100 and above (`100円`, `1000年`) now find their 百円/千年 entries; the alias spelled them 一百/一千, which JMdict doesn't use.
