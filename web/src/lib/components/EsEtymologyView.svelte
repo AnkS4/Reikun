@@ -8,6 +8,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Pager from '#lib/components/Pager.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 	import { shapeEs } from '#lib/lang/es.ts';
 
 	const PAGE_SIZE = 20;
@@ -64,7 +65,7 @@
 	{#if error}
 		<p class="error-banner" role="alert">{error}</p>
 	{:else if !data}
-		<div class="kgroup-loading" role="status" aria-label={t('searching')}><span class="spinner"></span></div>
+		<div class="kgroup-loading" role="status" aria-label={t('searching')}><WindLoader /></div>
 	{:else if listing}
 		{#if !results.length}<p>No entries on this page.</p>{/if}
 		{#each results as result}

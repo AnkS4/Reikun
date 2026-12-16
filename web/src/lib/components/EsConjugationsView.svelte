@@ -5,6 +5,7 @@
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Header from './Header.svelte';
 	import Icon from './Icon.svelte';
+	import WindLoader from './WindLoader.svelte';
 
 	const word = $derived((page.url.searchParams.get('word') ?? '').trim());
 	let table = $state.raw<{ word: string; groups: EsInflectionGroup[] } | null>(null);
@@ -49,7 +50,7 @@
 		{#if error}
 			<p class="error-banner" role="alert"><Icon name="warning" size={18} /> {error}</p>
 		{:else if !table}
-			<div class="kgroup-loading" role="status" aria-label={t('searching')}><span class="spinner"></span></div>
+			<div class="kgroup-loading" role="status" aria-label={t('searching')}><WindLoader /></div>
 		{:else if !count}
 			<p class="notice">{t('noConjData', { word })}</p>
 		{:else}

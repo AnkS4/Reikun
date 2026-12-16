@@ -157,6 +157,6 @@
 {:else}
 	<div class="kanji-card">
 		<div class="kanji-card-left"><p class="kanji-big">{char}</p></div>
-		<div class="kanji-card-right kanji-loading"><span class="spinner"></span></div>
+		<div class="kanji-card-right kanji-loading"><span class="orbit-loader" aria-hidden="true"></span></div>
 	</div>
 {/if}

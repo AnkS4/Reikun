@@ -462,7 +462,7 @@
 		disabled={randomBusy}
 		onclick={randomKanji}
 	>
-		{#if randomBusy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name="dices" size={20} />{/if}
+		{#if randomBusy}<span class="dice-tumble" aria-hidden="true"><Icon name="dices" size={20} /></span>{:else}<Icon name="dices" size={20} />{/if}
 	</button>
 	<RomajiToggle />
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
@@ -485,7 +485,7 @@
 	</Popover>
 </form>
 
-{#if committed && transliterate.on}
+{#if transliterate.on}
 	<p class="caption" role="status">{t('translitSearchNotice')}</p>
 {/if}
 

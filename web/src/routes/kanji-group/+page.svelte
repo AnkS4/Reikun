@@ -11,6 +11,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Pager from '#lib/components/Pager.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 
 	// One page of the grid; eight columns of six rows on desktop, and the
 	// API cap keeps a foulest-offset request from doing more work than this.
@@ -182,7 +183,7 @@
 			{:else if facetsError}
 				<p class="error-banner"><Icon name="warning" size={18} /> {facetsError}</p>
 			{:else}
-				<div class="kgroup-loading"><span class="spinner"></span></div>
+				<div class="kgroup-loading"><WindLoader /></div>
 			{/if}
 		{:else}
 			<!-- Category picker: bare /kanji-group (or a bad `by`) offers the
@@ -224,7 +225,7 @@
 		</p>
 
 		{#if busy}
-			<div class="kgroup-loading"><span class="spinner"></span></div>
+			<div class="kgroup-loading"><WindLoader /></div>
 		{:else if error}
 			<p class="error-banner"><Icon name="warning" size={18} /> {error}</p>
 		{:else if data}

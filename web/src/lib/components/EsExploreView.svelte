@@ -6,6 +6,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { formatNumber, i18n, t } from '#lib/i18n.svelte.ts';
 	import Pager from '#lib/components/Pager.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
 	let { section }: { section: EsExploreSection } = $props();
@@ -126,7 +127,7 @@
 	{#if failed}
 		<p class="error-banner" role="alert"><Icon name="warning" size={18} /> {t('searchFailed')}</p>
 	{:else if !listing}
-		<div class="kgroup-loading" role="status" aria-label={t('searching')}><span class="spinner"></span></div>
+		<div class="kgroup-loading" role="status" aria-label={t('searching')}><WindLoader /></div>
 	{:else}
 		{#if !listing.results.length}
 			<p class="notice"><Icon name="info" size={18} /> {t('es_explore_empty')}</p>

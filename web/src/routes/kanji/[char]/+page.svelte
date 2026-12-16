@@ -101,7 +101,7 @@
 		disabled={randomBusy}
 		onclick={randomKanji}
 	>
-		{#if randomBusy}<span class="spinner" aria-hidden="true"></span>{:else}<Icon name="dices" size={20} />{/if}
+		{#if randomBusy}<span class="dice-tumble" aria-hidden="true"><Icon name="dices" size={20} /></span>{:else}<Icon name="dices" size={20} />{/if}
 	</button>
 	<RomajiToggle />
 	<!-- Furigana toggle: visible one-click control (the Appearance popover in
@@ -123,6 +123,11 @@
 		<Segmented options={LEVELS} value={level} onchange={setLevel} label={t('jlptLevel')} />
 	</Popover>
 </form>
+
+{#if transliterate.on}
+	<p class="caption" role="status">{t('translitSearchNotice')}</p>
+{/if}
+
 {#if error}
 	<div class="error-banner" role="alert"><Icon name="warning" size={20} /> {error}</div>
 {/if}

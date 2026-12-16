@@ -117,28 +117,27 @@
 	}
 </script>
 
-<!-- Corner lockup and controls share a background only on narrow screens. -->
-<div class="top-bar">
+{#if !hero}
 	<div class="header-brand-chip">
-		<a class="title-home" href={homeUrl} title={isHome ? undefined : t('backToSearch')} aria-label={BRAND_SHORT}>
+		<a class="title-home" href={homeUrl} title={t('backToSearch')} aria-label={BRAND_SHORT}>
 			<img src={emblemSrc(pack)} alt="" class="brand-icon" />
 		</a>
 		{#if pack === 'es'}<span class="header-tags">{@render alphaMark()}</span>{/if}
 	</div>
+{/if}
 
-	<div class="header-controls">
-		<!-- Expanded by default; the chevron always stays visible to collapse it. -->
-		<details class="header-more" bind:open={controlsOpen}>
-			<summary
-				class="btn tertiary"
-				title={controlsOpen ? t('collapsePanel') : t('expandPanel')}
-				aria-label={controlsOpen ? t('collapsePanel') : t('expandPanel')}
-			>
-				<Icon name="expand-more" size={16} />
-			</summary>
-			<div class="header-actions">{@render controls()}</div>
-		</details>
-	</div>
+<div class="header-controls">
+	<!-- Expanded by default; the chevron always stays visible to collapse it. -->
+	<details class="header-more" bind:open={controlsOpen}>
+		<summary
+			class="btn tertiary"
+			title={controlsOpen ? t('collapsePanel') : t('expandPanel')}
+			aria-label={controlsOpen ? t('collapsePanel') : t('expandPanel')}
+		>
+			<Icon name="expand-more" size={16} />
+		</summary>
+		<div class="header-actions">{@render controls()}</div>
+	</details>
 </div>
 
 {#snippet alphaMark()}
@@ -165,7 +164,8 @@
 	     controls. Both packs get it: the Spanish Lite is live, so hiding it
 	     there stranded Spanish visitors on the full UI. It sits before History
 	     in both variants so the pair keeps the same order across editions. -->
-	<a class="btn tertiary header-lite" href={LITE_URL} title={t('liteSwitch')} aria-label={t('liteSwitch')} rel="noopener">
+	<!-- Lite is served by the API, outside SvelteKit's router and prerender crawl. -->
+	<a class="btn tertiary header-lite" href={LITE_URL} title={t('liteSwitch')} aria-label={t('liteSwitch')} rel="external noopener">
 		<Icon name="zap" size={18} />
 	</a>
 	<a

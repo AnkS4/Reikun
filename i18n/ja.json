@@ -33,7 +33,7 @@
 	"translitToggle": "ローマ字入力を切り替え",
 	"translitPlaceholder": "ローマ字または日本語の文字で検索",
 	"translitHint": "ローマ字または日本語の文字で検索するか、下の例をクリックしてください",
-	"translitSearchNotice": "ローマ字入力がオンです。英語で検索するにはオフにしてください。",
+	"translitSearchNotice": "ローマ字入力がオンです。英語の単語やフレーズで検索するにはオフにしてください。",
 	"jlptTitle": "文法解説におけるJLPTのレベル",
 	"jlptLevel": "JLPTレベル",
 	"browseFreq": "頻出漢字",

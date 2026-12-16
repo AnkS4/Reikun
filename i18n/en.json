@@ -33,7 +33,7 @@
 	"translitToggle": "Toggle romaji transliteration",
 	"translitPlaceholder": "Search in romaji or Japanese characters",
 	"translitHint": "Search in romaji or Japanese characters, or click an example below",
-	"translitSearchNotice": "Romaji input is on. Turn it off to search in English.",
+	"translitSearchNotice": "Romaji input is on. Turn it off to search using English words or phrases.",
 	"jlptTitle": "JLPT level for grammar explanations",
 	"jlptLevel": "JLPT Level",
 	"browseFreq": "Frequent Kanji",

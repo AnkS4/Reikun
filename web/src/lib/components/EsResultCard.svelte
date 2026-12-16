@@ -44,7 +44,7 @@
 	{#if result.definitionsEs.length}
 		<!-- Native Spanish definitions — secondary block, same structure as the
 		     EN block so the two languages read side by side. -->
-		<div class="es-defs es-defs-native">
+		<div class="es-defs">
 			<p class="es-defs-label" title="Definiciones en español">ES</p>
 			<ul class="es-defs-list" lang="es">
 				{#each result.definitionsEs.slice(0, 6) as d, i (i)}<li>{d}</li>{/each}
@@ -61,7 +61,7 @@
 			{#if result.originLanguages.length}
 				<div class="es-origins">
 					{#each result.originLanguages as lang (lang)}
-						<a class="pill" href="/es/etymology?{new URLSearchParams({ lang })}" lang="es">{lang}</a>
+						<a class="etym-link" href="/es/etymology?{new URLSearchParams({ lang })}" lang="es">{lang}</a>
 					{/each}
 				</div>
 			{/if}
@@ -108,13 +108,6 @@
 		padding: var(--space-2) var(--space-3);
 		background: var(--surface-soft);
 		border-radius: var(--radius-sm);
-	}
-
-	/* The native block sits on the card surface (the EN block keeps the soft
-	   wash) so the two languages read as primary vs secondary. */
-	.es-defs-native {
-		background: transparent;
-		border: 1px solid var(--border-soft);
 	}
 
 	/* Language tag label — mono micro caps, same voice as .variants-title. */

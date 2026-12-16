@@ -8,6 +8,7 @@
 	import Header from '#lib/components/Header.svelte';
 	import EsResultCard from '#lib/components/EsResultCard.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_DESCRIPTION_ES, BRAND_SHORT } from '#lib/brand.ts';
 	import { pushRecent } from '#lib/recent.ts';
@@ -189,7 +190,7 @@
 <div class="sr-only" role="status" aria-live="polite">{announce}</div>
 
 {#if searching && !resp}
-	<div class="kgroup-loading"><span class="spinner"></span></div>
+	<div class="kgroup-loading"><WindLoader /></div>
 {/if}
 {#if error}
 	<div class="error-banner" role="alert"><Icon name="warning" size={20} /> {error}</div>

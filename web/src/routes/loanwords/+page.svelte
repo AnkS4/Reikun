@@ -16,6 +16,7 @@
 	import ResultCard from '#lib/components/ResultCard.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Pager from '#lib/components/Pager.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 
 	const PAGE_SIZE = 50;
 
@@ -118,7 +119,7 @@
 	{#if !isJapanglish}<p class="kgroup-sub">{t('loanwordsTagline')}</p>{/if}
 
 	{#if busy}
-		<div class="kgroup-loading"><span class="spinner"></span></div>
+		<div class="kgroup-loading"><WindLoader /></div>
 	{:else if error}
 		<p class="error-banner"><Icon name="warning" size={18} /> {error}</p>
 	{:else if notFound}

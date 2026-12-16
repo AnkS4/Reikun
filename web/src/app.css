@@ -1,86 +1,37 @@
 /* Reikun Design System — warm canvas + vibrant cards, editorial restraint +
    mono labels, warm charcoal dark mode + precision controls */
 
+/* Shared baseline exported to Lite. The SPA overrides its scale below. */
 :root {
-	/* Canvas & Surfaces — Warm Washi & Stone */
-	--bg: #fcfaf6;
-	--surface: #ffffff;
-	--surface-soft: #f6f1e8;
-	--surface-active: #ece5d8;
-	--hover-bg: rgba(43, 36, 28, 0.05);
-
-	/* Text hierarchy — Rich Sumi Ink */
-	--text: #161514;
-	--text-muted: #665f56;
-	--text-faint: #6b635a;
-
-	/* Brand & Semantic Accents — Aizome Indigo & Botanicals */
-	--primary: #1f4874;
-	--primary-hover: #163657;
-	--primary-light: rgba(31, 72, 116, 0.08);
-	--btn-primary-bg: #1f4874;
-	--btn-primary-hover: #163657;
-	--btn-primary-text: #ffffff;
-	--btn-primary-border: transparent;
-	--ok: #26734f;
-	--ok-soft: rgba(38, 115, 79, 0.10);
-	--err: #b83232;
-	--err-soft: rgba(184, 50, 50, 0.10);
-	--warn: #9c6116;
-	--warn-soft: rgba(184, 119, 40, 0.10);
-	--warn-border: rgba(184, 119, 40, 0.25);
-
-	/* Palette chips */
-	--coral: #c0402a;
-	--coral-soft: rgba(192, 64, 42, 0.10);
-
-	/* Hairline Borders */
-	--border: rgba(45, 38, 30, 0.12);
-	--border-soft: rgba(45, 38, 30, 0.07);
-	--border-hover: rgba(45, 38, 30, 0.22);
-
-	/* Radii (Modern, generous curve) */
-	--radius-xs: 4px;
-	--radius-sm: 8px;
-	--radius: 12px;
-	--radius-md: 12px;
-	--radius-lg: 16px;
-	--radius-xl: 22px;
-	--radius-pill: 9999px;
-
-	/* Elevation */
-	--shadow-sm: 0 1px 3px rgba(35, 30, 25, 0.05);
-	--shadow-md: 0 4px 16px -2px rgba(35, 30, 25, 0.08), 0 2px 6px -1px rgba(35, 30, 25, 0.04);
-	--shadow-lg: 0 12px 32px -4px rgba(35, 30, 25, 0.12), 0 4px 12px -2px rgba(35, 30, 25, 0.06);
-
-	/* Layout constants */
-	--stroke-w: 168px;
-	--tip-w: 290px;
-	/* Script stacks trail the Latin faces so ja/mr/hi glyphs resolve to a
-	   proper font instead of an arbitrary system fallback at a smaller
-	   effective size — same fix as .kanji-section-title, applied globally.
-	   Generic families (sans-serif, -apple-system, ui-monospace, …) must only
-	   appear at the END of a stack: mid-list they match per-glyph through
-	   system fallback and would steal ja/mr/hi text before the script faces
-	   are reached. The script vars therefore carry no trailing generics. */
 	--font: 'Reikun Sans', var(--font-japanese), var(--font-devanagari), sans-serif;
 	--font-display: var(--font);
 	--font-japanese: 'Reikun Sans JP';
 	--font-devanagari: 'Reikun Sans Devanagari';
-	/* Label and code styles keep their existing token but share the Sans stack. */
 	--font-mono: var(--font);
-
-	/* Motion: one easing for all transitions (was a mix of ease / two cubics). */
-	--ease: cubic-bezier(0.16, 1, 0.3, 1);
-
-	/* Spacing scale — 4 px base. Use instead of ad-hoc gaps/paddings;
-	   migrate literals opportunistically (see Design.md → Spacing scale). */
-	--space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
-	--space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem; --space-8: 4rem;
-
-	/* Shared vertical rhythm — synced into Lite by scripts/dev/sync_lite_tokens.py,
-	   so all four variants use the same spacing between major sections and
-	   equally above/below a horizontal rule. */
+	--radius-xs: 4px;
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 16px;
+	--radius-xl: 22px;
+	--radius-pill: 9999px;
+	--shadow-sm: 0 1px 3px rgba(35, 30, 25, 0.05);
+	--fs-2xs: 0.72rem;
+	--fs-xs: 0.78rem;
+	--fs-sm: 0.85rem;
+	--fs-md: 0.9rem;
+	--fs-base: 0.95rem;
+	--fs-body: 1rem;
+	--fs-lg: 1.05rem;
+	--fs-xl: 1.15rem;
+	--fs-2xl: 1.25rem;
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--space-7: 3rem;
+	--space-8: 4rem;
 	--section-gap: var(--space-4);
 	--rule-gap: var(--space-4);
 	--pill-gap: var(--space-2);
@@ -93,60 +44,160 @@
 	--header-control-width: var(--header-control-size);
 	--header-control-gap: 0.15rem;
 	--hero-space: clamp(var(--space-6), 6vh, var(--space-8));
+	--z-search: 80;
+	--z-floating: 90;
+	--z-header: 200;
+	--z-skip: 1000;
+	--dur-fast: 100ms;
+	--dur-base: 150ms;
+	--dur-slow: 250ms;
+}
+
+:root {
+	/* P5 · Paper Tactile — warm paper canvas, solid surfaces, no glass.
+	   Palette values are the D1 audit; geometry is P1's role map. */
+	--bg: #f8f5ef;
+	--surface: #ffffff;
+	--surface-soft: #f3ede3;
+	--surface-active: #e9e1d3;
+	--hover-bg: rgba(45, 38, 30, 0.05);
+
+	/* Text hierarchy — Rich Sumi Ink */
+	--text: #1a1816;
+	--text-muted: #665f56;
+	--text-faint: #6b635a;
+
+	/* Brand & Semantic Accents — Aizome Indigo & Botanicals */
+	--primary: #1f4874;
+	--primary-hover: #163657;
+	--primary-light: rgba(31, 72, 116, 0.09);
+	--btn-primary-bg: #1f4874;
+	--btn-primary-hover: #163657;
+	--btn-primary-text: #ffffff;
+	--btn-primary-border: transparent;
+	--brand: #bc002d;
+	--ok: #26734f;
+	--ok-soft: rgba(38, 115, 79, 0.10);
+	--err: #a1361f;
+	--err-soft: rgba(161, 54, 31, 0.10);
+	--warn: #9c6116;
+	--warn-soft: rgba(156, 97, 22, 0.10);
+	--warn-border: rgba(156, 97, 22, 0.25);
+
+	/* Tint family — one map for strokes/grade/JLPT/conjugations/neutral */
+	--tint-blue-bg: #e7edf4; --tint-blue-fg: #1f4874;
+	--tint-coral-bg: #f7e8e3; --tint-coral-fg: #a1361f;
+	--tint-green-bg: #e5f0ea; --tint-green-fg: #26734f;
+	--tint-indigo-bg: #ececfb; --tint-indigo-fg: #4338ca;
+	--tint-neutral-bg: #f1ece3; --tint-neutral-fg: #665f56;
+
+	/* Palette chips (legacy aliases used by the ES pack) */
+	--coral: #a1361f;
+	--coral-soft: var(--tint-coral-bg);
+
+	/* Hairline Borders */
+	--border: rgba(45, 38, 30, 0.13);
+	--border-soft: rgba(45, 38, 30, 0.07);
+	--border-hover: rgba(45, 38, 30, 0.22);
+
+	/* Shape by role — P5: container 14, control/tile 10, chip/tag pill */
+	--r-container: 14px;
+	--r-control: 10px;
+	--r-chip: 9999px;
+	--r-tag: 9999px;
+	--r-inset: calc(var(--r-container) - 6px);
+	--r-track: calc(var(--r-control) + 2px);
+	--radius-xs: 6px;                 /* kbd / nested micro-shapes */
+	--radius-sm: var(--r-control);
+	--radius: var(--r-control);
+	--radius-md: var(--r-control);
+	--radius-lg: var(--r-container);
+	--radius-xl: var(--r-container);
+
+	/* Control heights — visual size is fixed; coarse pointers get a hit pad */
+	--h-xs: 22px;
+	--h-sm: 28px;
+	--h-md: 36px;
+	--h-lg: 48px;
+	--hit-min: 44px;
+
+	/* Key depth — the lip is structural, not elevation */
+	--lip: 2px;
+	--key-bg: #ffffff;
+	--key-bg-hover: #f8f5ef;
+	--key-bg-press: #efe9dd;
+	--key-border: rgba(45, 38, 30, 0.14);
+	--key-text: #1a1816;
+	--key-lip: #d8cdba;
+	--key-primary-bg: #1f4874;
+	--key-primary-hover: #163657;
+	--key-primary-press: #122e4d;
+	--key-primary-text: #ffffff;
+	--key-primary-lip: #122e4d;
+	--key-on-bg: #e7edf4;
+	--key-on-hover: #edf2f8;
+	--key-on-press: #dce6f0;
+	--key-on-border: rgba(31, 72, 116, 0.28);
+	--key-on-text: #1f4874;
+	--key-on-lip: #c9d6e4;
+	--key-ghost-text: #665f56;
+	--key-ghost-hover: rgba(45, 38, 30, 0.05);
+	--key-ghost-press: rgba(45, 38, 30, 0.09);
+	--key-press-inner: rgba(90, 74, 51, 0.16);
+
+	/* Elevation — level 1 cards/tiles, level 2 floating layers */
+	--shadow-sm: 0 1px 2px rgba(43, 33, 23, 0.04), 0 6px 18px -10px rgba(43, 33, 23, 0.10);
+	--shadow-md: var(--shadow-sm);
+	--shadow-lg: 0 8px 24px -6px rgba(43, 33, 23, 0.12);
+
+	/* Floating layers — solid paper in P5, no blur */
+	--glass-fill: #ffffff;
+	--glass-border: rgba(45, 38, 30, 0.10);
+	--glass-shadow: var(--shadow-lg);
+
+	/* Layout constants */
+	--content-width: 50rem;
+	--content-gutter: 1.25rem;
+	--hairline: 1px;
+	--stroke-w: 168px;
+	--tip-w: 290px;
+
+	/* Motion: one easing for all transitions (was a mix of ease / two cubics). */
+	--ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+	--pad-card: var(--space-4);
+
+	--header-control-size: var(--h-md);
+	--header-inline-inset: var(--header-inset);
+	--header-panel-inset: var(--space-1);
+	--header-panel-padding: calc(var(--header-panel-inset) - var(--hairline));
+	--header-cluster-h: calc(var(--header-control-size) + 2 * var(--header-panel-inset));
+
+	--search-row-padding: var(--space-3);
+	--search-stack-gap: var(--section-gap);
+	--search-pair-opacity: 84%;
+	--search-key-opacity: 86%;
+	--search-submit-width: calc(var(--h-md) + var(--space-1));
+	--search-submit-inset: calc((var(--h-lg) - var(--h-md) - var(--lip)) / 2 - var(--hairline));
 
 	/* Z-index ladder — reuse, don't invent (see Design.md → Layering). */
 	--z-inline: 1; --z-stroke-art: 2; --z-replay: 10;
-	--z-popover: 40; --z-tooltip: 50; --z-card: 60; --z-search: 80;
-	--z-floating: 90; --z-wake: 95; --z-brand-kanji: 100;
-	--z-header: 200; --z-skip: 1000;
+	--z-popover: 40; --z-tooltip: 50; --z-card: 60;
+	--z-wake: 95; --z-brand-kanji: 100;
 
-	/* Motion durations — fast = colour/press fills, base = popover/tooltip open &
-	   colour transitions (the 150 ms default), slow = reserved, no current user. */
-	--dur-fast: 100ms; --dur-base: 150ms; --dur-slow: 250ms;
-
-	/* Z-index ladder (values as used in this file; see Design.md → Common →
-	   Layering for the canonical table): 1 inline, 2 stroke-art, 10 replay,
-	   40 popovers, 50 tooltips/stats, 60 hovered cards, 80 search row,
-	   90 floating buttons, 95 wake banner, 100 brand kanji tip, 200 header
-	   controls, 1000 skip link. */
-
-	/* Conjugation chip (same names as lite) and kanji meta badges */
-	--conj: #4338ca;
-	--conj-hover: #312e81;
-	--conj-border: rgba(99, 102, 241, 0.28);
-	--conj-border-hover: #4f46e5;
-	--conj-bg: rgba(99, 102, 241, 0.06);
-	--conj-bg-hover: rgba(99, 102, 241, 0.12);
-	--conj-count-bg: rgba(99, 102, 241, 0.12);
-	--badge-strokes-bg: rgba(31, 72, 116, 0.08);
-	--badge-strokes-border: rgba(31, 72, 116, 0.28);
-	--badge-strokes-fg: #1f4874;
-	--badge-strokes-bg-hover: rgba(31, 72, 116, 0.14);
-	--badge-strokes-border-hover: #1f4874;
-	--badge-strokes-fg-hover: #10273f;
-	--badge-grade-bg: rgba(180, 83, 9, 0.13);
-	--badge-grade-border: rgba(180, 83, 9, 0.45);
-	--badge-grade-fg: #9a3412;
-	--badge-grade-bg-hover: rgba(180, 83, 9, 0.21);
-	--badge-grade-border-hover: #b45309;
-	--badge-grade-fg-hover: #7c2d12;
-	--badge-jlpt-bg: rgba(38, 115, 79, 0.09);
-	--badge-jlpt-border: rgba(38, 115, 79, 0.28);
-	--badge-jlpt-fg: #206042;
-	--badge-jlpt-bg-hover: rgba(38, 115, 79, 0.15);
-	--badge-jlpt-border-hover: #26734f;
-	--badge-jlpt-fg-hover: #123e2a;
-	/* Type scale — every font-size below 1.5rem uses one of these steps
-	   (display and glyph sizes stay literal). Mirrored in app/static/lite.css. */
-	--fs-2xs: 0.72rem;
-	--fs-xs: 0.78rem;
-	--fs-sm: 0.85rem;
-	--fs-md: 0.9rem;
-	--fs-base: 0.95rem;
-	--fs-body: 1rem;
-	--fs-lg: 1.05rem;
-	--fs-xl: 1.15rem;
-	--fs-2xl: 1.25rem;
+	/* Type scale — nine role steps. Legacy names are aliases so components
+	   migrate without a sweep; new work uses the role names. */
+	--fs-2xs: 0.6875rem;
+	--fs-xs: 0.75rem;
+	--fs-sm: 0.875rem;
+	--fs-base: 1rem;
+	--fs-lg: 1.125rem;
+	--fs-xl: 1.375rem;
+	--fs-2xl: 1.75rem;
+	--fs-3xl: 2.125rem;
+	--fs-display: 3.5rem;
+	--fs-md: var(--fs-sm);
+	--fs-body: var(--fs-base);
 
 	/* Icon size scale (px, passed to Icon.svelte's size prop). Keep icons on
 	   these four rungs so both variants stay in step:
@@ -162,79 +213,88 @@
 }
 
 [data-theme='dark'] {
-	/* Canvas & Surfaces — Neutral graphite (OLED-adjacent; replaced midnight-indigo 2026-11-16) */
-	--bg: #141414;
-	--surface: #1f1f1f;
-	--surface-soft: #292929;
-	--surface-active: #333333;
+	/* P5 dark twin — D5 · Lacquer Night palette, P5 geometry and 2 px lip */
+	--bg: #0c0c0d;
+	--surface: #161618;
+	--surface-soft: #1e1e21;
+	--surface-active: #28282c;
 	--hover-bg: rgba(255, 255, 255, 0.06);
 
 	/* Text hierarchy — Neutral off-white / grays */
-	--text: #ededed;
-	--text-muted: #a8a8a8;
-	--text-faint: #858585;
+	--text: #f2f0ea;
+	--text-muted: #a7a198;
+	--text-faint: #97918a;
 
 	/* Brand & Semantic Accents — Sky indigo */
-	--primary: #7cb3f0;
-	--primary-hover: #9cc7f8;
-	--primary-light: rgba(124, 179, 240, 0.15);
-	--btn-primary-bg: #223b5c;
-	--btn-primary-hover: #2b4a73;
-	--btn-primary-text: #eef6ff;
-	--btn-primary-border: rgba(124, 179, 240, 0.32);
-	--ok: #4fd6a0;
-	--ok-soft: rgba(79, 214, 160, 0.15);
-	--err: #fb8a8a;
-	--err-soft: rgba(251, 138, 138, 0.15);
+	--primary: #8fb5e6;
+	--primary-hover: #a6c6ee;
+	--primary-light: rgba(143, 181, 230, 0.14);
+	--btn-primary-bg: #8fb5e6;
+	--btn-primary-hover: #a6c6ee;
+	--btn-primary-text: #0b1726;
+	--btn-primary-border: transparent;
+	--brand: #e0244a;
+	--ok: #8fd3ae;
+	--ok-soft: rgba(143, 211, 174, 0.15);
+	--err: #f0a391;
+	--err-soft: rgba(240, 163, 145, 0.15);
 	--warn: #f0b24e;
 	--warn-soft: rgba(240, 178, 78, 0.15);
 	--warn-border: rgba(240, 178, 78, 0.25);
 
-	/* Palette chips in dark mode */
-	--coral: #fb8496;
-	--coral-soft: rgba(251, 132, 150, 0.15);
+	/* Tint family */
+	--tint-blue-bg: #18263a; --tint-blue-fg: #9ec0ec;
+	--tint-coral-bg: #33191a; --tint-coral-fg: #f0a391;
+	--tint-green-bg: #152a21; --tint-green-fg: #8fd3ae;
+	--tint-indigo-bg: #1f1d38; --tint-indigo-fg: #b2abf5;
+	--tint-neutral-bg: #1e1e21; --tint-neutral-fg: #a7a198;
+
+	--coral: #f0a391;
+	--coral-soft: var(--tint-coral-bg);
 
 	/* Hairline borders — Neutral */
-	--border: rgba(237, 237, 237, 0.11);
-	--border-soft: rgba(237, 237, 237, 0.05);
-	--border-hover: rgba(237, 237, 237, 0.18);
+	--border: rgba(255, 255, 255, 0.09);
+	--border-soft: rgba(255, 255, 255, 0.05);
+	--border-hover: rgba(255, 255, 255, 0.18);
+
+	/* Key depth */
+	--key-bg: #26262a;
+	--key-bg-hover: #2e2e33;
+	--key-bg-press: #1a1a1d;
+	--key-border: rgba(255, 255, 255, 0.09);
+	--key-text: #f2f0ea;
+	--key-lip: #000000;
+	--key-primary-bg: #8fb5e6;
+	--key-primary-hover: #a6c6ee;
+	--key-primary-press: #7fa8de;
+	--key-primary-text: #0b1726;
+	--key-primary-lip: #2e4e78;
+	--key-on-bg: #24364d;
+	--key-on-hover: #2a3f59;
+	--key-on-press: #1c2b3d;
+	--key-on-border: rgba(143, 181, 230, 0.35);
+	--key-on-text: #b9d2f2;
+	--key-on-lip: #101c2c;
+	--key-ghost-text: #a7a198;
+	--key-ghost-hover: rgba(255, 255, 255, 0.06);
+	--key-ghost-press: rgba(255, 255, 255, 0.10);
+	--key-press-inner: rgba(0, 0, 0, 0.5);
 
 	/* Shadows — neutral */
-	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
-	--shadow-md: 0 4px 18px rgba(0, 0, 0, 0.55);
-	--shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.7);
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+	--shadow-md: var(--shadow-sm);
+	--shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
 
-	/* Conjugation chip (same names as lite) and kanji meta badges */
-	--conj: #c7d2fe;
-	--conj-hover: #e0e7ff;
-	--conj-border: rgba(165, 180, 252, 0.25);
-	--conj-border-hover: #818cf8;
-	--conj-bg: rgba(165, 180, 252, 0.09);
-	--conj-bg-hover: rgba(165, 180, 252, 0.16);
-	--conj-count-bg: rgba(165, 180, 252, 0.18);
-	--badge-strokes-bg: rgba(124, 179, 240, 0.12);
-	--badge-strokes-border: rgba(124, 179, 240, 0.30);
-	--badge-strokes-fg: #9cc7f8;
-	--badge-strokes-bg-hover: rgba(124, 179, 240, 0.20);
-	--badge-strokes-border-hover: #7cb3f0;
-	--badge-strokes-fg-hover: #eef3fa;
-	--badge-grade-bg: rgba(240, 181, 96, 0.12);
-	--badge-grade-border: rgba(240, 181, 96, 0.30);
-	--badge-grade-fg: #f0b560;
-	--badge-grade-bg-hover: rgba(240, 181, 96, 0.20);
-	--badge-grade-border-hover: #f5c47f;
-	--badge-grade-fg-hover: #fff2df;
-	--badge-jlpt-bg: rgba(94, 203, 147, 0.12);
-	--badge-jlpt-border: rgba(94, 203, 147, 0.28);
-	--badge-jlpt-fg: #7de0aa;
-	--badge-jlpt-bg-hover: rgba(94, 203, 147, 0.20);
-	--badge-jlpt-border-hover: #5ecb93;
-	--badge-jlpt-fg-hover: #e6faf1;
+	/* Floating layers — smoked paper, no blur */
+	--glass-fill: #1c1c1f;
+	--glass-border: rgba(255, 255, 255, 0.10);
+	--glass-shadow: var(--shadow-lg);
+
 	color-scheme: dark;
 }
 
 [data-theme='oled'] {
-	/* Canvas & Surfaces — Pure OLED Black #000000 with crisp elevated stone steps */
+	/* P5 OLED twin — pure black canvas, same geometry and 2 px lip */
 	--bg: #000000;
 	--surface: #111111;
 	--surface-soft: #1a1a1a;
@@ -250,10 +310,11 @@
 	--primary: #85b8ea;
 	--primary-hover: #a5ccf2;
 	--primary-light: rgba(133, 184, 234, 0.16);
-	--btn-primary-bg: #1c2633;
-	--btn-primary-hover: #263445;
-	--btn-primary-text: #ffffff;
-	--btn-primary-border: rgba(133, 184, 234, 0.35);
+	--btn-primary-bg: #85b8ea;
+	--btn-primary-hover: #a5ccf2;
+	--btn-primary-text: #07121f;
+	--btn-primary-border: transparent;
+	--brand: #e0244a;
 	--ok: #4ade80;
 	--ok-soft: rgba(74, 222, 128, 0.16);
 	--err: #f87171;
@@ -262,46 +323,54 @@
 	--warn-soft: rgba(251, 146, 60, 0.16);
 	--warn-border: rgba(251, 146, 60, 0.25);
 
-	/* Palette chips in OLED mode */
-	--coral: #fb7185;
-	--coral-soft: rgba(251, 113, 133, 0.16);
+	/* Tint family */
+	--tint-blue-bg: #14202f; --tint-blue-fg: #a9cdf5;
+	--tint-coral-bg: #2f1715; --tint-coral-fg: #f5ab99;
+	--tint-green-bg: #122318; --tint-green-fg: #8fe3b2;
+	--tint-indigo-bg: #1b1933; --tint-indigo-fg: #c0baff;
+	--tint-neutral-bg: #1a1a1a; --tint-neutral-fg: #b5b5b5;
+
+	--coral: #f5ab99;
+	--coral-soft: var(--tint-coral-bg);
 
 	/* Hairline borders — Subtle silver/white hairlines against black */
 	--border: rgba(255, 255, 255, 0.14);
 	--border-soft: rgba(255, 255, 255, 0.08);
 	--border-hover: rgba(255, 255, 255, 0.28);
 
-	/* Shadows */
-	--shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.6);
-	--shadow-md: 0 4px 18px rgba(0, 0, 0, 0.8);
-	--shadow-lg: 0 12px 36px rgba(0, 0, 0, 0.95);
+	/* Key depth */
+	--key-bg: #1c1c1c;
+	--key-bg-hover: #242424;
+	--key-bg-press: #121212;
+	--key-border: rgba(255, 255, 255, 0.14);
+	--key-text: #ffffff;
+	--key-lip: #000000;
+	--key-primary-bg: #85b8ea;
+	--key-primary-hover: #a5ccf2;
+	--key-primary-press: #6ea6dd;
+	--key-primary-text: #07121f;
+	--key-primary-lip: #2a4b70;
+	--key-on-bg: #1f3248;
+	--key-on-hover: #263d58;
+	--key-on-press: #182739;
+	--key-on-border: rgba(133, 184, 234, 0.38);
+	--key-on-text: #bcd9fc;
+	--key-on-lip: #0d1926;
+	--key-ghost-text: #b5b5b5;
+	--key-ghost-hover: rgba(255, 255, 255, 0.08);
+	--key-ghost-press: rgba(255, 255, 255, 0.12);
+	--key-press-inner: rgba(0, 0, 0, 0.55);
 
-	/* Conjugation chip (same names as lite) and kanji meta badges */
-	--conj: #c7d2fe;
-	--conj-hover: #ffffff;
-	--conj-border: rgba(165, 180, 252, 0.35);
-	--conj-border-hover: #a5b4fc;
-	--conj-bg: rgba(165, 180, 252, 0.12);
-	--conj-bg-hover: rgba(165, 180, 252, 0.22);
-	--conj-count-bg: rgba(165, 180, 252, 0.18);
-	--badge-strokes-bg: rgba(124, 179, 240, 0.15);
-	--badge-strokes-border: rgba(124, 179, 240, 0.38);
-	--badge-strokes-fg: #bcd9fc;
-	--badge-strokes-bg-hover: rgba(124, 179, 240, 0.22);
-	--badge-strokes-border-hover: #85b8ea;
-	--badge-strokes-fg-hover: #ffffff;
-	--badge-grade-bg: rgba(240, 181, 96, 0.16);
-	--badge-grade-border: rgba(240, 181, 96, 0.38);
-	--badge-grade-fg: #ffd085;
-	--badge-grade-bg-hover: rgba(240, 181, 96, 0.24);
-	--badge-grade-border-hover: #f5c47f;
-	--badge-grade-fg-hover: #ffffff;
-	--badge-jlpt-bg: rgba(94, 203, 147, 0.15);
-	--badge-jlpt-border: rgba(94, 203, 147, 0.35);
-	--badge-jlpt-fg: #9bf0c2;
-	--badge-jlpt-bg-hover: rgba(94, 203, 147, 0.23);
-	--badge-jlpt-border-hover: #5ecb93;
-	--badge-jlpt-fg-hover: #ffffff;
+	/* Shadows */
+	--shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 18px -10px rgba(0, 0, 0, 0.7);
+	--shadow-md: var(--shadow-sm);
+	--shadow-lg: 0 12px 32px -8px rgba(0, 0, 0, 0.75);
+
+	/* Floating layers — solid near-black, no blur */
+	--glass-fill: #141414;
+	--glass-border: rgba(255, 255, 255, 0.12);
+	--glass-shadow: var(--shadow-lg);
+
 	color-scheme: dark;
 }
 
@@ -364,15 +433,16 @@ main {
 	   above the rule, matched by the footer's own --rule-gap padding. */
 	flex: 0 0 auto;
 	width: 100%;
-	max-width: 50rem;
+	max-width: var(--content-width);
 	margin: 0 auto;
-	padding: 0 1.25rem var(--rule-gap);
+	padding: 0 var(--content-gutter) var(--rule-gap);
 	position: relative;
 	z-index: var(--z-inline);
 }
 
-/* Page-level bottom margins must not stack on top of --rule-gap. */
-main > :last-child {
+/* The fixed back-to-top button does not count as page content. */
+main > :nth-last-child(1 of :not(.floating-buttons)),
+.kanji-detail-wrap > .kanji-card:last-child {
 	margin-bottom: 0;
 }
 
@@ -380,8 +450,9 @@ main > :last-child {
    search page stops looking pinched on laptops/desktops. Line length stays
    ~95 chars — still inside the readable range. */
 @media (min-width: 1024px) {
-	main {
-		max-width: 60rem;
+	:root {
+		--content-width: 60rem;
+		--pad-card: var(--space-5);
 	}
 }
 
@@ -403,24 +474,24 @@ ruby rt {
 .header-brand-chip,
 .header-controls {
 	position: fixed;
-	top: var(--header-top);
+	top: var(--header-inset);
 	z-index: var(--z-header);
 }
 
 .header-brand-chip {
-	left: var(--header-inset);
+	left: var(--header-inline-inset);
 	display: flex;
 	align-items: center;
 	gap: var(--space-1);
 }
 
 .header-brand-chip .brand-icon {
-	width: var(--header-mark-size);
-	height: var(--header-mark-size);
+	width: var(--header-cluster-h);
+	height: var(--header-cluster-h);
 }
 
 .header-controls {
-	right: var(--header-inset);
+	right: var(--header-inline-inset);
 }
 
 .hero {
@@ -443,7 +514,7 @@ ruby rt {
 	gap: var(--space-2);
 	font-family: var(--font-display);
 	font-size: clamp(1.8rem, 7vw, 3.8rem);
-	font-size: clamp(1.8rem, 10cqw, 3.8rem);
+	font-size: clamp(1.8rem, 10cqw, var(--fs-display));
 	font-weight: 500;
 	line-height: 1.08;
 }
@@ -517,21 +588,17 @@ ruby rt {
 	white-space: nowrap;
 }
 
-/* The compact chip has no wordmark inside the link, so the alpha keeps its
-   own bottom row and rides up to the emblem's top edge. */
+/* Keep the Spanish edition marker at the top of the corner emblem. */
 .header-tags {
-	display: flex;
-	align-items: flex-end;
-	height: var(--header-mark-size);
+	align-self: flex-start;
 	line-height: 1;
 }
 
 .header-brand-chip .alpha-glyph {
 	font-size: 0.5rem;
 	margin-left: 0;
-	/* The glyph's box hangs from the chip's baseline (flex-end, zero
-	   line-height); this lift sets the alpha's cap at the emblem's top. */
-	top: -1.78em;
+	line-height: 1;
+	top: auto;
 }
 
 .title-home:hover {
@@ -581,7 +648,7 @@ ruby rt {
 	content: url('/icons/emblem-dark.svg');
 }
 
-/* Floating controls share one hit area: 2rem circle, neutral hover */
+/* Floating controls share one hit area: a 36 px square key, 10 px radius */
 .header-controls .status-dot,
 .header-controls .btn {
 	display: inline-flex;
@@ -590,7 +657,7 @@ ruby rt {
 	width: var(--header-control-width);
 	height: var(--header-control-size);
 	padding: 0;
-	border-radius: var(--radius-pill);
+	border-radius: var(--r-control);
 }
 
 .header-actions {
@@ -606,16 +673,19 @@ ruby rt {
 
 .header-more {
 	position: relative;
-	min-height: var(--header-control-size);
-	/* 4px inset keeps the summary's box-shadow inside the viewport edge. */
-	padding-right: calc(var(--header-control-width) + var(--space-1));
-	border-radius: var(--radius-pill);
+	min-height: var(--header-cluster-h);
+	padding: var(--header-panel-padding);
+	padding-inline-end: calc(var(--header-control-width) + var(--header-panel-padding));
+	border: var(--hairline) solid var(--glass-border);
+	border-radius: var(--r-container);
+	background: var(--glass-fill);
+	box-shadow: var(--glass-shadow);
 }
 
 .header-more > summary {
 	position: absolute;
-	top: 0;
-	right: var(--space-1);
+	top: var(--header-panel-padding);
+	right: var(--header-panel-padding);
 	list-style: none;
 	cursor: pointer;
 }
@@ -624,12 +694,6 @@ ruby rt {
 	display: none;
 }
 
-.header-more[open] {
-	background: var(--surface);
-	box-shadow: var(--shadow-md);
-}
-
-.header-more[open] > summary,
 .header-controls .btn[aria-current='page'] {
 	background: var(--surface-soft);
 	color: var(--text);
@@ -757,16 +821,14 @@ ruby rt {
 
 /* ---------- Sticky Search Row (Command Palette Style) ---------- */
 .search-row {
-	--utility-w: 3.25rem;
+	--key-face-opacity: var(--search-key-opacity);
 	display: flex;
 	gap: var(--space-2);
 	align-items: stretch;
 	position: sticky;
 	/* Clear the corner controls unless the viewport leaves room beside main. */
 	top: var(--topbar-h);
-	padding: var(--space-3) 0;
-	background: color-mix(in srgb, var(--bg) 48%, transparent);
-	backdrop-filter: blur(8px);
+	padding: var(--search-row-padding) 0;
 	/* Hovered cards raise to --z-card (60) to avoid clipping their tooltips;
 	   the sticky search row must paint above them, or they cover its input
 	   while scrolling. Brand tooltip (100) and top bar (200) stay higher. */
@@ -777,14 +839,19 @@ ruby rt {
 	display: flex;
 	flex: 1;
 	min-width: 0;
+	min-height: var(--h-lg);
+	padding: 0 var(--search-submit-inset) 0 var(--space-4);
+	align-items: center;
 	position: relative;
-	background: color-mix(in srgb, var(--surface) 70%, transparent);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
+	background: var(--surface);
+	border: var(--hairline) solid var(--border);
+	border-radius: var(--r-container);
 	box-shadow: var(--shadow-sm);
 	transition: border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease);
+}
+
+.search-row .search-pair {
+	background: color-mix(in srgb, var(--surface) var(--search-pair-opacity), transparent);
 }
 
 .search-pair:hover {
@@ -801,7 +868,7 @@ ruby rt {
 	min-width: 0;
 	font: inherit;
 	font-size: var(--fs-lg);
-	padding: 0.7rem 2.6rem 0.7rem 0.9rem;
+	padding: 0;
 	border: none;
 	background: transparent;
 	color: var(--text);
@@ -874,8 +941,8 @@ ruby rt {
    the same square footprint so the strip stays visually even. */
 .search-row > .btn-3d,
 .search-row > .popover-wrap {
-	flex: 0 0 var(--utility-w);
-	width: var(--utility-w);
+	flex: 0 0 var(--h-lg);
+	width: var(--h-lg);
 }
 
 .search-row > .popover-wrap {
@@ -889,18 +956,19 @@ ruby rt {
 
 /* JLPT trigger: just the level code, no icon and no nested badge chrome */
 .search-row .popover-wrap > .btn.jlpt-trigger {
-	--px: 0;
 	gap: 0;
 }
 
+/* The level code is the key's own label, not a tag inside a key. */
 .jlpt-trigger .level-indicator {
-	background: transparent;
-	border: 0;
 	padding: 0;
+	border: none;
+	background: transparent;
+	color: currentColor;
 	font-size: var(--fs-sm);
-	color: inherit;
+	font-weight: 600;
+	letter-spacing: 0;
 }
-
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -920,17 +988,20 @@ ruby rt {
 	user-select: none;
 }
 
-
 .btn.tertiary {
 	background: transparent;
-	color: var(--text-muted);
+	color: var(--key-ghost-text);
 	border: none;
 	padding: 0.45rem 0.65rem;
 }
 
 .btn.tertiary:hover {
 	color: var(--text);
-	background: var(--hover-bg);
+	background: var(--key-ghost-hover);
+}
+
+.btn.tertiary:active {
+	background: var(--key-ghost-press);
 }
 
 .btn.pill-btn {
@@ -976,8 +1047,8 @@ ruby rt {
 	transform: rotate(45deg);
 }
 
-/* An open popover keeps its trigger visibly pressed. */
-.popover-wrap > .btn[aria-expanded='true'] {
+/* Ghost triggers use a wash while open. */
+.popover-wrap > .tertiary[aria-expanded='true'] {
 	background: var(--surface-soft);
 	color: var(--text);
 }
@@ -1016,29 +1087,6 @@ ruby rt {
 
 .segmented button {
 	flex: 1;
-	font: inherit;
-	font-family: var(--font-mono);
-	font-size: var(--fs-sm);
-	font-weight: 500;
-	border: none;
-	background: transparent;
-	color: var(--text-muted);
-	padding: 0.35rem 0.6rem;
-	border-radius: calc(var(--radius-sm) - 3px);
-	cursor: pointer;
-	text-align: center;
-	transition: color var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
-}
-
-.segmented button:hover:not(.sel) {
-	color: var(--text);
-}
-
-.segmented button.sel {
-	background: var(--surface);
-	color: var(--text);
-	font-weight: 500;
-	box-shadow: var(--shadow-sm);
 }
 
 /* Popover segmented buttons never wrap their labels: Japanese theme names
@@ -1136,7 +1184,6 @@ ruby rt {
 
 /* Romaji transliteration + Furigana toggles in the search row */
 .search-row .translit-toggle {
-	--px: 0;
 	gap: 0;
 }
 
@@ -1163,9 +1210,10 @@ ruby rt {
 	line-height: 1;
 }
 
+/* Off is a normal secondary key, not a dimmed disabled one. */
 .furi-toggle.off,
 .translit-toggle.off {
-	opacity: 0.55;
+	opacity: 1;
 }
 
 /* Level badge indicator inside buttons */
@@ -1214,17 +1262,6 @@ ruby rt {
 
 .pill svg {
 	flex-shrink: 0;
-}
-
-.pill:hover {
-	background: var(--surface-soft);
-	color: var(--text);
-	border-color: var(--border-hover);
-	transform: translateY(-1px);
-}
-
-.pill:active {
-	transform: translateY(0);
 }
 
 /* ---------- Parsed Sentence Chips (SegChips) ---------- */
@@ -1282,7 +1319,6 @@ ruby rt {
 .seg.open {
 	border-color: var(--border-hover);
 	background: var(--surface-active);
-	transform: translateY(-1px);
 }
 
 /* Raised above sibling chips so .seg-tip isn't painted under them —
@@ -1494,7 +1530,7 @@ a.kanji-tip {
 .result-card {
 	border: 1px solid var(--border-soft);
 	border-radius: var(--radius-lg);
-	padding: var(--space-5);
+	padding: var(--pad-card);
 	margin: var(--section-gap) 0;
 	background: var(--surface);
 	box-shadow: var(--shadow-sm);
@@ -1503,7 +1539,7 @@ a.kanji-tip {
 	/* Entrance: a short fade-up softens the skeleton→results handoff. The
 	   search page staggers siblings with an animation-delay; `backwards` fills
 	   only the delay (so a delayed card starts hidden) and never pins
-	   transform after the run — :hover's -1px lift must stay reachable. */
+	   transform after the run, so tooltips can overlap adjacent cards. */
 	animation: card-in 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
 }
 
@@ -1518,12 +1554,6 @@ a.kanji-tip {
 	.result-card {
 		animation: none;
 	}
-}
-
-.result-card:hover {
-	border-color: var(--border-hover);
-	box-shadow: var(--shadow-md);
-	transform: translateY(-1px);
 }
 
 /* Hover/focus raises the card above siblings so .kanji-tip tooltips that
@@ -1547,7 +1577,7 @@ a.kanji-tip {
 
 .result-head .headword {
 	font-family: var(--font-japanese);
-	font-size: 1.65rem;
+	font-size: var(--fs-3xl);
 	font-weight: 500;
 	letter-spacing: 0.02em;
 	color: var(--text);
@@ -1757,7 +1787,8 @@ a.kanji-tip {
 /* Etymology language tag — links to the borrowed-words browse for that
    source language (/loanwords?lang=…). */
 .etym-link {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
 	padding: 0.05rem var(--space-2);
 	border: 1px solid var(--border-soft);
 	border-radius: var(--radius-pill, 999px);
@@ -1802,9 +1833,7 @@ a.kanji-tip {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.45rem;
-	border: 1px solid var(--conj-border);
-	background: var(--conj-bg);
-	color: var(--conj);
+
 	border-radius: var(--radius-xs);
 	padding: 0.24rem 0.65rem;
 	font: inherit;
@@ -1816,9 +1845,7 @@ a.kanji-tip {
 }
 
 .conj-toggle:hover {
-	border-color: var(--conj-border-hover);
-	background: var(--conj-bg-hover);
-	color: var(--conj-hover);
+
 }
 
 .conj-toggle svg:first-child {
@@ -1839,7 +1866,7 @@ a.kanji-tip {
 	font-size: var(--fs-2xs);
 	font-weight: 600;
 	color: inherit;
-	background: var(--conj-count-bg);
+
 	padding: 0.05rem 0.35rem;
 	border-radius: var(--radius-pill);
 }
@@ -2004,6 +2031,7 @@ a.kanji-tip {
 	align-items: center;
 	gap: 0.4rem;
 	flex-wrap: wrap;
+	margin-top: 0.35rem;
 }
 
 .feedback-row {
@@ -2137,12 +2165,12 @@ a.kanji-tip {
 
 .kanji-card {
 	display: flex;
-	gap: 1.75rem;
+	gap: var(--space-5);
 	border: 1px solid var(--border-soft);
 	border-radius: var(--radius-xl);
 	background: var(--surface);
-	padding: var(--space-5);
-	margin: 1.25rem 0 1.75rem;
+	padding: var(--pad-card);
+	margin: var(--section-gap) 0;
 	box-shadow: var(--shadow-md);
 	animation: fade-in var(--dur-base) var(--ease);
 	/* Reserve approximate height while the card data loads, so the page does
@@ -2245,45 +2273,6 @@ a.kanji-tip {
 	transform: translateX(1.5px);
 }
 
-/* Strokes badge — character stroke count: subtle ink/slate indigo tint */
-.meta-badge-strokes {
-	background: var(--badge-strokes-bg);
-	border-color: var(--badge-strokes-border);
-	color: var(--badge-strokes-fg);
-}
-
-.meta-badge-strokes:hover {
-	background: var(--badge-strokes-bg-hover);
-	border-color: var(--badge-strokes-border-hover);
-	color: var(--badge-strokes-fg-hover);
-}
-
-/* Grade badge — school grade level: warm academic amber / ochre tint */
-.meta-badge-grade {
-	background: var(--badge-grade-bg);
-	border-color: var(--badge-grade-border);
-	color: var(--badge-grade-fg);
-}
-
-.meta-badge-grade:hover {
-	background: var(--badge-grade-bg-hover);
-	border-color: var(--badge-grade-border-hover);
-	color: var(--badge-grade-fg-hover);
-}
-
-/* JLPT badge — proficiency level: matcha / jade green tint */
-.meta-badge-jlpt {
-	background: var(--badge-jlpt-bg);
-	border-color: var(--badge-jlpt-border);
-	color: var(--badge-jlpt-fg);
-}
-
-.meta-badge-jlpt:hover {
-	background: var(--badge-jlpt-bg-hover);
-	border-color: var(--badge-jlpt-border-hover);
-	color: var(--badge-jlpt-fg-hover);
-}
-
 /* ---------- Kanji group browse page (/kanji-group?by=&value=&page=) ---------- */
 .kgroup-wrap {
 	max-width: 60rem;
@@ -2316,6 +2305,68 @@ a.kanji-tip {
 	padding: var(--space-7) 0;
 }
 
+/* Wind streaks — ambient page loader. Thin lines drift across a wide field;
+   one carries the primary accent. Reduced-motion users get the arc spinner. */
+.wind-loader {
+	position: relative;
+	width: min(34rem, 100%);
+	height: 6.5rem;
+	color: var(--text-muted);
+}
+.wind-loader i {
+	position: absolute;
+	height: 2px;
+	border-radius: 999px;
+	background: currentColor;
+	opacity: 0.4;
+	animation: wind-drift linear infinite;
+}
+.wind-loader i:nth-child(1) { top: 22%; width: 36%; animation-duration: 8s; }
+.wind-loader i:nth-child(2) { top: 38%; width: 22%; opacity: 0.28; animation-duration: 11s; animation-delay: -3s; }
+.wind-loader i:nth-child(3) { top: 52%; width: 46%; background: var(--primary); opacity: 0.55; animation-duration: 9.5s; animation-delay: -5s; }
+.wind-loader i:nth-child(4) { top: 68%; width: 28%; opacity: 0.28; animation-duration: 12s; animation-delay: -1.5s; }
+.wind-loader i:nth-child(5) { top: 84%; width: 17%; opacity: 0.22; animation-duration: 7s; animation-delay: -6s; }
+@keyframes wind-drift {
+	from { left: -45%; }
+	to { left: 108%; }
+}
+.spinner.wind-fallback { display: none; }
+@media (prefers-reduced-motion: reduce) {
+	.wind-loader { display: none; }
+	.spinner.wind-fallback { display: inline-block; }
+}
+
+/* Orbit dot — small-box loader (grammar explain stream, kanji card).
+   A sun/primary dot circling a thin ring; theme-aware via current vars. */
+.orbit-loader {
+	position: relative;
+	display: inline-block;
+	width: 22px;
+	height: 22px;
+	flex-shrink: 0;
+}
+.orbit-loader::before {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 50%;
+	border: 1.5px solid var(--border-soft);
+}
+.orbit-loader::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 50%;
+	width: 6px;
+	height: 6px;
+	margin-left: -3px;
+	border-radius: 50%;
+	background: var(--primary);
+	transform-origin: 3px 11px;
+	animation: orbit-spin 1.4s linear infinite;
+}
+@keyframes orbit-spin { to { transform: rotate(360deg); } }
+
 .kg-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -2343,8 +2394,6 @@ a.kanji-tip {
 
 .kg-card:hover {
 	border-color: var(--border-hover);
-	transform: translateY(-2px);
-	box-shadow: var(--shadow-sm);
 }
 
 .kg-glyph {
@@ -2423,12 +2472,6 @@ a.kanji-tip {
 	color: var(--text-muted);
 	text-decoration: none;
 	transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-}
-
-.kana-tab.sel {
-	background: var(--surface);
-	color: var(--text);
-	box-shadow: var(--shadow-sm);
 }
 
 .kana-section {
@@ -2537,7 +2580,6 @@ a.kanji-tip {
 	padding: 0.2rem 0.65rem;
 	border-radius: var(--radius-sm);
 	background: var(--surface-soft);
-	border: 1px solid var(--border-soft);
 	color: var(--text);
 	display: inline-flex;
 	align-items: baseline;
@@ -2558,20 +2600,18 @@ a.kanji-tip {
 }
 
 .kanji-word-row {
+	min-width: 0;
 	display: flex;
 	flex-direction: column;
 	text-decoration: none;
 	padding: 0.4rem 0.65rem;
 	border-radius: var(--radius-sm);
 	background: var(--surface-soft);
-	border: 1px solid var(--border-soft);
 	transition: color var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
 }
 
 .kanji-word-row:hover {
 	background: var(--surface-active);
-	border-color: var(--border-hover);
-	transform: translateY(-1px);
 }
 
 .kanji-word-head {
@@ -2600,8 +2640,11 @@ a.kanji-tip {
 }
 
 .kanji-detail-wrap {
-	max-width: 60rem;
-	margin: 0 auto;
+	margin-block-start: calc(var(--search-stack-gap) - var(--search-row-padding));
+}
+
+.kanji-detail-wrap > .kanji-card {
+	margin-block-start: 0;
 }
 
 .conj-page-title {
@@ -2707,7 +2750,7 @@ a.kanji-tip {
 	border-left: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
 }
 
-.stroke-svg svg {
+.stroke-svg > svg {
 	position: relative;
 	z-index: var(--z-stroke-art);
 	display: block;
@@ -2715,7 +2758,7 @@ a.kanji-tip {
 	height: 100%;
 }
 
-.stroke-svg path {
+.stroke-svg > svg path {
 	fill: none;
 	stroke: var(--text);
 	stroke-width: 3.2;
@@ -2740,8 +2783,8 @@ a.kanji-tip {
 	animation-fill-mode: forwards;
 }
 
-.stroke-svg.pa path { animation-name: kvg-draw; }
-.stroke-svg.pb path { animation-name: kvg-draw2; }
+.stroke-svg.pa > svg path { animation-name: kvg-draw; }
+.stroke-svg.pb > svg path { animation-name: kvg-draw2; }
 .stroke-svg.pa text { animation-name: kvg-fade; }
 .stroke-svg.pb text { animation-name: kvg-fade2; }
 
@@ -2749,6 +2792,22 @@ a.kanji-tip {
 @keyframes kvg-draw2 { to { stroke-dashoffset: 0; } }
 @keyframes kvg-fade { to { opacity: 0.75; } }
 @keyframes kvg-fade2 { to { opacity: 0.75; } }
+
+@media (prefers-reduced-motion: reduce) {
+	.stroke-svg .stroke-replay {
+		display: none;
+	}
+
+	.stroke-svg > svg path {
+		animation: none !important;
+		stroke-dashoffset: 0;
+	}
+
+	.stroke-svg text {
+		animation: none !important;
+		opacity: 0.75;
+	}
+}
 
 .stroke-replay {
 	position: absolute;
@@ -2763,42 +2822,81 @@ a.kanji-tip {
 	display: inline-flex;
 	z-index: var(--z-replay);
 	box-shadow: var(--shadow-sm);
-	transition: color var(--dur-base) var(--ease), background-color var(--dur-base) var(--ease), background var(--dur-base) var(--ease), border-color var(--dur-base) var(--ease), box-shadow var(--dur-base) var(--ease), opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease);
+	transition:
+		color var(--dur-base) var(--ease),
+		background-color var(--dur-base) var(--ease),
+		border-color var(--dur-base) var(--ease),
+		transform var(--dur-base) var(--ease);
 }
 
-.stroke-replay:hover {
-	color: var(--text);
-	border-color: var(--border-hover);
+@media (hover: hover) {
+	.stroke-replay:hover {
+		color: var(--text);
+		border-color: var(--border-hover);
+		background-color: var(--key-bg-hover);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.stroke-replay:active {
+		transform: translateY(1px);
+	}
+}
+
+/* Each replay draws the arc once, then reveals the arrowhead. */
+.stroke-replay .replay-arc {
+	stroke-dasharray: 100;
+	stroke-dashoffset: 0;
+}
+
+.stroke-replay .replay-head {
+	opacity: 1;
+}
+
+.stroke-replay .replay-icon.draw .replay-arc {
+	animation: replay-arc-draw 1.1s ease-in-out 1;
+}
+
+.stroke-replay .replay-icon.draw .replay-head {
+	animation: replay-head-in 1.1s ease-in-out 1;
+}
+
+@keyframes replay-arc-draw {
+	0% { stroke-dashoffset: 100; }
+	50%, 85% { stroke-dashoffset: 0; }
+	100% { stroke-dashoffset: 0; }
+}
+
+@keyframes replay-head-in {
+	0%, 40% { opacity: 0; }
+	55%, 100% { opacity: 1; }
 }
 
 /* ---------- Alerts & Notices ---------- */
 .notice, .warning, .error-banner {
-	border-radius: var(--radius-md);
-	padding: 0.9rem 1.15rem;
+	border-radius: var(--r-control);
+	padding: 0.75rem 1rem;
 	margin: 1.25rem 0;
 	font-size: var(--fs-base);
 	display: flex;
 	gap: 0.65rem;
 	align-items: baseline;
-	border: 1px solid transparent;
+	border: none;
 }
 
 .notice {
 	background: var(--primary-light);
 	color: var(--text);
-	border-color: color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
 .warning {
 	background: var(--warn-soft);
 	color: var(--text);
-	border-color: var(--warn-border);
 }
 
 .error-banner {
 	background: var(--err-soft);
 	color: var(--err);
-	border-color: color-mix(in srgb, var(--err) 25%, transparent);
 }
 
 .notice svg, .warning svg, .error-banner svg {
@@ -2849,16 +2947,10 @@ a.kanji-tip {
 	   above and below the border comes from --rule-gap on both sides. */
 	flex-shrink: 0;
 	width: 100%;
-	max-width: 50rem;
+	max-width: var(--content-width);
 	margin: 0 auto;
-	padding: var(--rule-gap) 1.25rem;
+	padding: var(--rule-gap) var(--content-gutter);
 	border-top: 1px solid var(--border-soft);
-}
-
-@media (min-width: 1024px) {
-	.footer {
-		max-width: 60rem;
-	}
 }
 
 .footer-content {
@@ -2903,13 +2995,8 @@ a.kanji-tip {
 
 /* Responsive adjustments */
 @media (max-width: 680px) {
-	main {
-		padding: 0 var(--space-4) var(--space-7);
-	}
-
-	/* Match main's tighter side padding on small screens */
-	.footer {
-		padding-inline: var(--space-4);
+	:root {
+		--content-gutter: var(--space-4);
 	}
 
 	/* Keep the same copy as desktop; shrink the badge/tagline instead of
@@ -2929,8 +3016,7 @@ a.kanji-tip {
 
 	.kanji-card {
 		flex-direction: column;
-		gap: 1.25rem;
-		padding: 1.25rem;
+		gap: var(--space-4);
 	}
 
 	.kanji-card-left {
@@ -2966,6 +3052,11 @@ a.kanji-tip {
 		font-size: var(--fs-body);
 	}
 
+	/* The hint mirrors the input's mobile type size. */
+	.search-hint {
+		font-size: var(--fs-base);
+	}
+
 	.search-row > .btn-3d:not(.furi-toggle):not(.translit-toggle) {
 		margin-left: auto;
 	}
@@ -2976,35 +3067,51 @@ a.kanji-tip {
 	}
 
 	.common-words {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
-/* Touch targets beyond the compact header controls. */
+/* Touch targets: keep the visual height, extend the hit box. Search-row keys
+   are already 48 px, so only the small chips/tags need a pad. */
 @media (pointer: coarse) {
+	/* Reserve the extra hit area between wrapped rows so adjacent targets
+	   never overlap. */
+	.pills {
+		row-gap: max(var(--pill-gap), calc(var(--hit-min) - var(--h-sm)));
+	}
+
+	.meta-badges {
+		row-gap: calc(var(--hit-min) - var(--h-xs));
+	}
+
+	.pill,
 	.meta-badge.clickable {
-		min-height: 2.75rem;
-		padding-block: 0.3rem;
+		position: relative;
 	}
 
-	.pill {
-		min-height: 2.75rem;
+	.pill::after,
+	.meta-badge.clickable::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: calc((var(--hit-min) - var(--h-sm)) / -2);
+		bottom: calc((var(--hit-min) - var(--h-sm)) / -2);
 	}
 
-	.search-row > .btn.tertiary,
-	.search-row > .btn-3d,
-	.search-row > .popover-wrap {
-		min-height: 2.75rem;
+	.meta-badge.clickable::after {
+		top: calc((var(--hit-min) - var(--h-xs)) / -2);
+		bottom: calc((var(--hit-min) - var(--h-xs)) / -2);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	*, *::before, *::after {
 		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 	}
 }
-
 
 /* ---------- Cold-start banner (WakeBanner.svelte) ---------- */
 .wake-host {
@@ -3097,23 +3204,6 @@ a.kanji-tip {
 	z-index: var(--z-floating);
 }
 
-
-/* Random-kanji button: no press dip — clicking it triggers a full page
-   transition (hero collapse + results), so the 3px translateY reads as a
-   jitter on top of that. */
-.btn-3d.no-press:active {
-	transform: none;
-	box-shadow: 0 var(--lip) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-.btn-3d .spinner {
-	width: 17px;
-	height: 17px;
-	vertical-align: middle;
-	border-color: color-mix(in srgb, currentColor 25%, transparent);
-	border-top-color: currentColor;
-}
-
 /* ---------- Helix Loader ---------- */
 .helix-loader {
 	width: 2em;
@@ -3156,348 +3246,137 @@ a.kanji-tip {
 	100% { transform: rotate(-360deg); }
 }
 
-/* ---------- Layered glass buttons ----------
-   Three stacked layers, all inside the button's own box (so a stretched button
-   is exactly as tall as the search bar):
-     1. back   = the button background — a plate in the THEME's own colour
-                 (warm beige / midnight navy / graphite), see --btn-base*
-     2. glass  = ::before, a translucent white gradient sitting --lip higher,
-                 so the plate shows through it and a lip peeks out below
-     3. sheen  = ::after, a diagonal highlight on the glass
-   Press = glass and label slide down by --press. No 3D transforms and no
-   backdrop-filter (backdrop-filter forces transform-style: flat, which is
-   what made the old back layer paint over the labels). Glass layers sit at
-   z-index:-1 inside an isolated stacking context, so labels are always on top. */
-:root {
-	--lip: 4px;
-	--btn-base: #cfc2ad;
-	--btn-base-2: #e8ddcd;
-	--btn-base-shadow: #a89880;
-	--glass-hi: rgba(255, 255, 255, 0.88);
-	--glass-lo: rgba(255, 255, 255, 0.52);
-	--glass-edge: rgba(255, 255, 255, 0.96);
-	--glass-shade: rgba(70, 52, 20, 0.14);
-	--glass-border: rgba(45, 38, 30, 0.22);
-
-	--primary-btn-base: #2a5a8a;
-	--primary-btn-base-2: #3a75a8;
-	--primary-btn-shadow: #1a3d5f;
-	--primary-glass-hi: rgba(255, 255, 255, 0.42);
-	--primary-glass-lo: rgba(255, 255, 255, 0.15);
-	--primary-glass-edge: rgba(255, 255, 255, 0.62);
-	--primary-glass-shade: rgba(0, 0, 0, 0.28);
-	--primary-glass-border: rgba(255, 255, 255, 0.28);
-}
-
-[data-theme='dark'] {
-	--lip: 4px;
-	--btn-base: #242424;
-	--btn-base-2: #2e2e2e;
-	--btn-base-shadow: #1a1a1a;
-	--glass-hi: rgba(255, 255, 255, 0.14);
-	--glass-lo: rgba(255, 255, 255, 0.06);
-	--glass-edge: rgba(255, 255, 255, 0.24);
-	--glass-shade: rgba(0, 0, 0, 0.45);
-	--glass-border: rgba(255, 255, 255, 0.14);
-
-	--primary-btn-base: #3a6a9a;
-	--primary-btn-base-2: #4a85b8;
-	--primary-btn-shadow: #1a3d5f;
-	--primary-glass-hi: rgba(255, 255, 255, 0.38);
-	--primary-glass-lo: rgba(255, 255, 255, 0.12);
-	--primary-glass-edge: rgba(255, 255, 255, 0.58);
-	--primary-glass-shade: rgba(0, 0, 0, 0.32);
-	--primary-glass-border: rgba(140, 195, 255, 0.48);
-}
-
-[data-theme='oled'] {
-	--lip: 4px;
-	--btn-base: #141414;
-	--btn-base-2: #242424;
-	--btn-base-shadow: #000000;
-	--glass-hi: rgba(255, 255, 255, 0.22);
-	--glass-lo: rgba(255, 255, 255, 0.08);
-	--glass-edge: rgba(255, 255, 255, 0.40);
-	--glass-shade: rgba(0, 0, 0, 0.58);
-	--glass-border: rgba(255, 255, 255, 0.26);
-
-	--primary-btn-base: #1a4a7a;
-	--primary-btn-base-2: #2a6a9a;
-	--primary-btn-shadow: #0a1a2a;
-	--primary-glass-hi: rgba(150, 200, 255, 0.42);
-	--primary-glass-lo: rgba(100, 165, 235, 0.12);
-	--primary-glass-edge: rgba(200, 230, 255, 0.62);
-	--primary-glass-shade: rgba(0, 0, 0, 0.45);
-	--primary-glass-border: rgba(140, 195, 255, 0.52);
-}
-
-.btn-3d,
-.btn-3d-primary,
-.btn.primary,
-.btn.secondary,
-.floating-btn,
-.search-row .btn,
-.search-row .btn-3d,
-.search-row .btn-3d-primary,
-.search-row .popover-wrap > .btn {
-	--py: 0.55rem;
-	--px: 1.15rem;
-	--fg: var(--text);
-
+/* Paper keys share a fixed bottom edge: as the face moves down, its lip shrinks. */
+.btn-3d, .btn-3d-primary, .btn.primary, .btn.secondary,
+.floating-btn, .search-submit, .pill, .kana-tab, .segmented button {
 	position: relative;
-	isolation: isolate;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 0.5em;
 	font: inherit;
-	font-size: var(--fs-md);
-	font-weight: 600;
+	font-size: var(--fs-sm);
+	font-weight: 500;
+	line-height: 1;
 	white-space: nowrap;
-	color: var(--fg);
-	/* Back plate — full button shape; bottom shadow is the raised lip */
-	background: linear-gradient(180deg, var(--btn-base-2), var(--btn-base));
-	border: 0;
-	border-radius: var(--radius-md);
-	box-shadow: 0 var(--lip) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-	/* Extra bottom padding reserves space for the lip so content doesn't overlap it */
-	padding: var(--py) var(--px) calc(var(--py) + var(--lip));
+	color: var(--key-text);
+	background: color-mix(in srgb, var(--key-bg) var(--key-face-opacity, 100%), transparent);
+	border: 1px solid var(--key-border);
+	border-radius: var(--r-control);
+	min-height: var(--h-md);
+	padding: 0 14px;
+	box-shadow: 0 var(--lip) 0 0 var(--key-lip);
 	cursor: pointer;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
-	transition: transform 120ms var(--ease), box-shadow 120ms var(--ease), color 120ms var(--ease);
+	transition:
+		transform var(--dur-fast) var(--ease),
+		box-shadow var(--dur-fast) var(--ease),
+		background-color var(--dur-base) var(--ease),
+		border-color var(--dur-base) var(--ease),
+		color var(--dur-base) var(--ease);
+
+	@media (hover: hover) {
+		&:hover {
+			background: color-mix(in srgb, var(--key-bg-hover) var(--key-face-opacity, 100%), transparent);
+			transform: translateY(1px);
+			box-shadow: 0 1px var(--key-lip);
+		}
+	}
+
+	&:active {
+		background: color-mix(in srgb, var(--key-bg-press) var(--key-face-opacity, 100%), transparent);
+		transform: translateY(var(--lip));
+		box-shadow: inset 0 2px 4px var(--key-press-inner);
+	}
+
+	&:disabled {
+		opacity: .55;
+		cursor: progress;
+		background: var(--surface-soft);
+		color: var(--text-faint);
+		border-color: var(--border);
+		transform: none;
+		box-shadow: none;
+	}
 }
 
-/* Glass face — same width & border-radius as back plate, but its bottom
-   edge stops --lip px above the button's own bottom, leaving the plate lip
-   visible below it. */
-.btn-3d::before,
-.btn-3d-primary::before,
-.btn.primary::before,
-.btn.secondary::before,
-.floating-btn::before,
-.search-row .btn::before,
-.search-row .btn-3d::before,
-.search-row .btn-3d-primary::before,
-.search-row .popover-wrap > .btn::before {
-	content: '';
-	position: absolute;
-	z-index: -1;
-	inset: 0 0 var(--lip) 0;
-	border-radius: inherit;
-	background:
-		linear-gradient(180deg, var(--glass-hi), var(--glass-lo)),
-		url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
-	background-blend-mode: overlay;
-	border: 1px solid var(--glass-border);
-	box-shadow: inset 0 1px 2px var(--glass-edge), inset 0 -1px 2px var(--glass-shade);
-	pointer-events: none;
-	transition: background 120ms var(--ease), border-color 120ms var(--ease), box-shadow 120ms var(--ease), transform 120ms var(--ease);
+.btn-3d-primary, .btn.primary, .search-submit {
+	--key-bg: var(--key-primary-bg);
+	--key-bg-hover: var(--key-primary-hover);
+	--key-bg-press: var(--key-primary-press);
+	--key-text: var(--key-primary-text);
+	--key-lip: var(--key-primary-lip);
+	--key-border: transparent;
 }
 
-/* Sheen effect — diagonal highlight on the glass */
-.btn-3d::after,
-.btn-3d-primary::after,
-.btn.primary::after,
-.btn.secondary::after,
-.floating-btn::after,
-.search-row .btn::after,
-.search-row .btn-3d::after,
-.search-row .btn-3d-primary::after,
-.search-row .popover-wrap > .btn::after {
-	content: '';
-	position: absolute;
-	z-index: -1;
-	inset: 0 0 var(--lip) 0;
-	border-radius: inherit;
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, transparent 30%, transparent 100%);
-	pointer-events: none;
-	transition: opacity 120ms var(--ease);
-	opacity: 0.6;
+.btn-3d[aria-pressed='true'], .btn-3d[aria-expanded='true'],
+.kana-tab.sel, .segmented button:where(.sel) {
+	--key-bg: var(--key-on-bg);
+	--key-bg-hover: var(--key-on-hover);
+	--key-bg-press: var(--key-on-press);
+	--key-text: var(--key-on-text);
+	--key-lip: var(--key-on-lip);
+	--key-border: var(--key-on-border);
+	transform: translateY(1px);
+	box-shadow: 0 1px var(--key-lip);
 }
 
-/* Search row: all buttons stretch to the bar height */
-.search-row .btn,
-.search-row .btn-3d,
-.search-row .btn-3d-primary,
-.search-row .popover-wrap > .btn {
-	align-self: stretch;
-	/* Match search bar input padding exactly */
-	--py: 0.7rem;
-	padding: var(--py) var(--px) calc(var(--py) + var(--lip));
-	min-height: calc(0.7rem * 2 + 1.05rem + var(--lip));
-}
-
-/* Ensure search button specifically stretches */
-.search-row > .btn-3d-primary {
-	align-self: stretch;
-	--py: 0.7rem;
-	padding: var(--py) var(--px) calc(var(--py) + var(--lip));
-	min-height: calc(0.7rem * 2 + 1.05rem + var(--lip));
-}
-
-/* Primary actions */
-.btn-3d-primary,
-.btn.primary {
-	--fg: #ffffff;
-	background: linear-gradient(180deg, var(--primary-btn-base-2), var(--primary-btn-base));
-	box-shadow: 0 var(--lip) 0 0 var(--primary-btn-shadow), var(--shadow-sm);
-}
-
-.btn-3d-primary::before,
-.btn.primary::before {
-	background: linear-gradient(180deg, var(--primary-glass-hi), var(--primary-glass-lo));
-	border-color: var(--primary-glass-border);
-	box-shadow: inset 0 2px 4px var(--primary-glass-edge), inset 0 -2px 4px var(--primary-glass-shade);
-}
-
-/* States — hover never happens on touch; sinks half a lip at rest-hover, fully on :active */
-@media (hover: hover) {
-.btn-3d:hover,
-.btn-3d-primary:hover,
-.btn.primary:hover,
-.btn.secondary:hover,
-.floating-btn:hover,
-.search-row .btn:hover,
-.search-row .btn-3d:hover,
-.search-row .btn-3d-primary:hover,
-.search-row .popover-wrap > .btn:hover {
-	transform: translateY(calc(var(--lip) / 2));
-	box-shadow: 0 calc(var(--lip) / 2) 0 0 var(--btn-base-shadow, var(--btn-base)), var(--shadow-sm);
-}
-
-.btn-3d-primary:hover,
-.btn.primary:hover {
-	box-shadow: 0 calc(var(--lip) / 2) 0 0 var(--primary-btn-shadow, var(--primary-btn-base)), var(--shadow-sm);
-}
-}
-
-@media (hover: hover) {
-.btn-3d:hover::before,
-.btn-3d-primary:hover::before,
-.btn.primary:hover::before,
-.btn.secondary:hover::before,
-.floating-btn:hover::before,
-.search-row .btn:hover::before,
-.search-row .btn-3d:hover::before,
-.search-row .btn-3d-primary:hover::before,
-.search-row .popover-wrap > .btn:hover::before {
-	transform: translateY(calc(var(--lip) / 2));
-	border-color: var(--border-hover);
-}
-}
-
-@media (hover: hover) {
-.btn-3d:hover::after,
-.btn-3d-primary:hover::after,
-.btn.primary:hover::after,
-.btn.secondary:hover::after,
-.floating-btn:hover::after,
-.search-row .btn:hover::after,
-.search-row .btn-3d:hover::after,
-.search-row .btn-3d-primary:hover::after,
-.search-row .popover-wrap > .btn:hover::after {
-	opacity: 0.8;
-}
-}
-
-@media (hover: hover) {
-.btn-3d-primary:hover::before,
-.btn.primary:hover::before {
-	border-color: var(--primary-glass-edge);
-}
-
-.btn-3d-primary:hover::after,
-.btn.primary:hover::after {
-	opacity: 0.9;
-}
-}
-
-.btn-3d:active,
-.btn-3d-primary:active,
-.btn.primary:active,
-.btn.secondary:active,
-.floating-btn:active,
-.search-row .btn:active,
-.search-row .btn-3d:active,
-.search-row .btn-3d-primary:active,
-.search-row .popover-wrap > .btn:active {
-	transform: translateY(var(--lip));
-	box-shadow: 0 0 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-.btn-3d:active::before,
-.btn-3d-primary:active::before,
-.btn.primary:active::before,
-.btn.secondary:active::before,
-.floating-btn:active::before,
-.search-row .btn:active::before,
-.search-row .btn-3d:active::before,
-.search-row .btn-3d-primary:active::before,
-.search-row .popover-wrap > .btn:active::before {
-	transform: translateY(var(--lip));
-}
-
-.btn-3d:active::after,
-.btn-3d-primary:active::after,
-.btn.primary:active::after,
-.btn.secondary:active::after,
-.floating-btn:active::after,
-.search-row .btn:active::after,
-.search-row .btn-3d:active::after,
-.search-row .btn-3d-primary:active::after,
-.search-row .popover-wrap > .btn:active::after {
-	opacity: 0.3;
-}
-
-.btn-3d-primary:active,
-.btn.primary:active {
-	box-shadow: 0 0 0 0 var(--primary-btn-shadow), var(--shadow-sm);
-}
-
-.btn.secondary:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
+/* The random-kanji key navigates immediately. */
+.search-row .no-press:active:enabled {
 	transform: none;
+	box-shadow: 0 var(--lip) var(--key-lip);
 }
 
-/* Floating buttons keep their reveal behaviour */
-.floating-btn {
-	--py: 0.5em;
-	--px: 0.6em;
-	--fg: var(--text-muted);
+.btn-3d .spinner,
+.search-submit .spinner {
+	width: 17px;
+	height: 17px;
+	border-color: color-mix(in srgb, currentColor 25%, transparent);
+	border-top-color: currentColor;
+}
+
+/* Random-kanji button: the dice tumbles in place while a kanji is picked,
+   keeping the random metaphor instead of swapping to a generic spinner. */
+.dice-tumble {
+	display: inline-flex;
+	animation: dice-tumble 0.7s ease-in-out infinite;
+}
+
+@keyframes dice-tumble {
+	0%   { transform: rotate(0deg) scale(1); }
+	25%  { transform: rotate(-14deg) scale(1.08); }
+	50%  { transform: rotate(10deg) scale(0.96); }
+	75%  { transform: rotate(-8deg) scale(1.04); }
+	100% { transform: rotate(0deg) scale(1); }
+}
+
+/* Sizes — sm keys for pager rows, lg for the search row */
+.search-row > .btn-3d,
+.search-row > .popover-wrap,
+.search-row > .btn {
+	min-height: var(--h-lg);
+}
+
+.search-row > .btn-3d,
+.search-row .popover-wrap > .btn {
+	min-width: var(--h-lg);
+	padding: 0 12px;
 	font-size: var(--fs-sm);
-	opacity: 0;
-	pointer-events: none;
-	transition: transform 120ms var(--ease), box-shadow 120ms var(--ease), color 120ms var(--ease), opacity 200ms var(--ease);
 }
 
-@media (hover: hover) {
-.floating-btn:hover {
-	--fg: var(--text);
-}
+.search-row .furi-kana {
+	font-size: 1.125rem;
 }
 
-.floating-btn.visible {
-	opacity: 1;
-	pointer-events: auto;
+/* Center the submit's face and lip together within the field. */
+.search-submit {
+	align-self: center;
+	min-width: var(--search-submit-width);
+	margin-block-end: var(--lip);
+	padding: 0;
+	border-radius: calc(var(--r-control) - var(--space-1));
 }
-
-/* Windows high-contrast: layers vanish, keep a visible edge */
-@media (forced-colors: active) {
-	.btn-3d, .btn-3d-primary, .btn.primary, .btn.secondary, .floating-btn, .search-row .btn, .search-row .btn-3d, .search-row .btn-3d-primary, .search-row .popover-wrap > .btn {
-		border: 1px solid ButtonText;
-	}
-
-	.search-pair {
-		border: 1px solid ButtonText;
-	}
-	.btn-3d::before, .btn-3d-primary::before, .btn.primary::before, .btn.secondary::before, .floating-btn::before, .search-row .btn::before, .search-row .btn-3d::before, .search-row .btn-3d-primary::before, .search-row .popover-wrap > .btn::before,
-	.btn-3d::after, .btn-3d-primary::after, .btn.primary::after, .btn.secondary::after, .floating-btn::after, .search-row .btn::after, .search-row .btn-3d::after, .search-row .btn-3d-primary::after, .search-row .popover-wrap > .btn::after {
-		display: none;
-	}
-}
-
 
 /* ---------- Share button (results header) ---------- */
 .copy-link-btn {
@@ -3583,17 +3462,10 @@ button, a, input, summary {
 	:root, [data-theme] {
 		--border: color-mix(in srgb, var(--text) 45%, transparent);
 		--border-hover: var(--text);
-		--text-muted: color-mix(in srgb, var(--text) 50%, var(--text-muted));
-		--text-faint: color-mix(in srgb, var(--text) 60%, var(--text-faint));
+		--text-muted: color-mix(in srgb, var(--text) 70%, var(--bg));
+		--text-faint: color-mix(in srgb, var(--text) 65%, var(--bg));
+		--key-border: color-mix(in srgb, var(--text) 45%, transparent);
 	}
-	/* CTA flattens: solid primary, no gradient/glow (plain borders, AA) */
-	.search-submit {
-		background: var(--primary);
-		color: var(--btn-primary-text);
-		box-shadow: none;
-	}
-	.search-submit::before, .search-submit::after { display: none; }
-	.search-submit:hover { filter: none; }
 }
 
 /* ---------- Search feel & reading flow ---------- */
@@ -3626,9 +3498,10 @@ button, a, input, summary {
 }
 
 .skeleton-card {
+	background: var(--surface);
 	border: 1px solid var(--border-soft);
 	border-radius: var(--radius-lg);
-	padding: var(--space-5);
+	padding: var(--pad-card);
 	margin: var(--section-gap) 0;
 	display: flex;
 	flex-direction: column;
@@ -3640,18 +3513,17 @@ button, a, input, summary {
 	display: block;
 	height: 0.8rem;
 	border-radius: var(--radius-sm);
-	background: linear-gradient(90deg, var(--surface-soft), var(--surface-active), var(--surface-soft));
-	background-size: 200% 100%;
-	animation: sk-shimmer 1.4s ease-in-out infinite;
+	background: var(--surface-soft);
+	animation: sk-pulse 1.4s ease-in-out infinite;
 }
 
 .sk-head { width: 28%; height: 1.6rem; }
 .sk-line { width: 90%; }
 .sk-line.short { width: 55%; }
 
-@keyframes sk-shimmer {
-	from { background-position: 100% 0; }
-	to { background-position: -100% 0; }
+@keyframes sk-pulse {
+	0%, 100% { opacity: 0.55; }
+	50% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3709,8 +3581,6 @@ button, a, input, summary {
 
 .browse-tile:hover {
 	border-color: var(--border-hover);
-	transform: translateY(-2px);
-	box-shadow: var(--shadow-sm);
 }
 
 .browse-icon {
@@ -3726,7 +3596,7 @@ button, a, input, summary {
 }
 
 .browse-name {
-	font-size: var(--fs-md);
+	font-size: var(--fs-base);
 	font-weight: 600;
 	color: var(--text);
 }
@@ -3737,333 +3607,367 @@ button, a, input, summary {
 	line-height: 1.4;
 }
 
-:root {
-	--row-h: 3rem;     /* one height for the bar and every button beside it */
-	--bar-pad: 4px;    /* gap between the bar's edge and the button inside it */
-
-	/* Search button: deeper and more saturated than the neutral plates.
-	   Label contrast (white on plate + glass) is ~5:1 in light and ~4.4:1+
-	   in dark/OLED by my estimate — confirm in DevTools. */
-	--cta-top: #2f6399;
-	--cta-bottom: #1a3f68;
-	--cta-lip: #12304f;
-	--cta-glow: rgba(31, 72, 116, 0.45);
-
-	--cta-glass-hi: rgba(255, 255, 255, 0.30);
-	--cta-glass-lo: rgba(255, 255, 255, 0.06);
-	--cta-glass-edge: rgba(255, 255, 255, 0.55);
-	--cta-glass-shade: rgba(0, 0, 0, 0.25);
-	--cta-glass-border: rgba(255, 255, 255, 0.26);
+/* ---------- P5 floating layers & large surfaces ---------- */
+.popover-panel,
+.kanji-tip-body,
+.seg-tip,
+.stats-pop,
+.status-pop,
+.wake-banner {
+	background: var(--glass-fill);
+	border: 1px solid var(--glass-border);
+	box-shadow: var(--glass-shadow);
 }
 
-[data-theme='dark'] {
-	--cta-top: #3874c4;
-	--cta-bottom: #2352a0;
-	--cta-lip: #173a73;
-	--cta-glow: rgba(88, 150, 235, 0.45);
+.popover-panel {
+	border-radius: var(--r-container);
+	padding: 6px;
 }
 
-[data-theme='oled'] {
-	--cta-top: #3b7ccc;
-	--cta-bottom: #2557ab;
-	--cta-lip: #153a75;
-	--cta-glow: rgba(100, 160, 240, 0.5);
+.popover-panel .popover-title {
+	margin: 6px 10px 4px;
 }
 
-/* ---------- 1. One height for everything on the row ---------- */
-.search-row > * {
-	min-height: var(--row-h);
+.popover-panel::after {
+	background: var(--glass-fill);
+	border-color: var(--glass-border);
 }
 
-/* Padding creates the inset the button sits in; input fills the rest */
-.search-pair {
-	padding: var(--bar-pad);
-	align-items: stretch;
+.kanji-tip-body,
+.seg-tip,
+.stats-pop,
+.status-pop {
+	border-radius: var(--r-control);
 }
 
-.search-pair input[type='search'] {
-	padding: 0 var(--space-3);
+.result-card,
+.seg-card,
+.kanji-card,
+.kg-card,
+.browse-tile,
+.skeleton-card {
+	border-radius: var(--r-container);
+	box-shadow: var(--shadow-sm);
 }
 
-/* ---------- 2. Search button: plate + glass face + sheen, inside the bar ---------- */
-.search-submit {
-	--lip: 3px;
-	position: relative;
-	isolation: isolate;
-	align-self: stretch;
-	flex-shrink: 0;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.45em;
-	min-width: 2.6rem;
-	margin: 0;
-	padding: 0 0.8rem var(--lip);       /* bottom pad keeps the icon centred on the glass */
-	font: inherit;
-	font-size: var(--fs-md);
-	font-weight: 600;
-	letter-spacing: 0.01em;
-	color: #ffffff;
-	text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-	background: linear-gradient(180deg, var(--cta-top), var(--cta-bottom));
-	border: 0;
-	/* concentric with the bar: bar radius - padding - border */
-	border-radius: calc(var(--radius-md) - var(--bar-pad) - 1px);
-	/* lip is painted INSIDE the box, so nothing pokes out of the bar */
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--cta-lip), 0 2px 10px -3px var(--cta-glow);
-	cursor: pointer;
-	user-select: none;
-	-webkit-tap-highlight-color: transparent;
-	transition: filter 120ms var(--ease), box-shadow 120ms var(--ease);
-}
-
-.search-submit::before,
-.search-submit::after {
-	content: '';
-	display: block;
-	position: absolute;
-	z-index: -1;
-	inset: 0 0 var(--lip) 0;
-	border-radius: inherit;
-	pointer-events: none;
-}
-
-/* Glass face */
-.search-submit::before {
-	background: linear-gradient(180deg, var(--cta-glass-hi), var(--cta-glass-lo));
-	border: 1px solid var(--cta-glass-border);
-	box-shadow: inset 0 1px 1px var(--cta-glass-edge), inset 0 -1px 2px var(--cta-glass-shade);
-	transition: transform 120ms var(--ease);
-}
-
-/* Sheen */
-.search-submit::after {
-	background: linear-gradient(135deg, rgba(255, 255, 255, 0.4) 0%, transparent 32%);
-	opacity: 0.6;
-	transition: opacity 120ms var(--ease);
-}
-
-/* Hover: brighten and let the glass settle 1px. The button itself never moves. */
-@media (hover: hover) {
-.search-submit:hover {
-	filter: brightness(1.1) saturate(1.05);
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--cta-lip), 0 3px 14px -3px var(--cta-glow);
-}
-.search-submit:hover::before { transform: translateY(1px); }
-.search-submit:hover::after  { opacity: 0.8; }
-}
-
-/* Press: glass and label sink by one lip */
-.search-submit:active {
-	filter: brightness(0.96);
-	padding: var(--lip) 0.8rem 0;
-}
-.search-submit:active::before { transform: translateY(var(--lip)); }
-.search-submit:active::after  { opacity: 0.3; }
-
-.search-submit:focus-visible {
-	outline: 2px solid var(--text);
-	outline-offset: 2px;
-}
-
-/* ---------- 3. Shuffle + JLPT buttons: same height, lip inside the box ---------- */
-.search-row .btn-3d,
-.search-row .popover-wrap > .btn {
-	min-height: var(--row-h);                  /* replaces the calc() guess */
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-/* No translateY on hover/press — the old drop-by-lip is what pushed the lip
-   outside the bar's bottom edge. The glass layer does the moving instead. */
-@media (hover: hover) {
-.search-row .btn-3d:hover,
-.search-row .popover-wrap > .btn:hover {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-}
-.search-row .btn-3d:active,
-.search-row .popover-wrap > .btn:active {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-@media (hover: hover) {
-.search-row .btn-3d:hover,
-.search-row .popover-wrap > .btn:hover {
-	filter: brightness(1.06);
-}
-}
-
-@media (hover: hover) {
-.search-row .btn-3d:hover::before,
-.search-row .popover-wrap > .btn:hover::before {
-	transform: translateY(1px);
-	border-color: var(--border-hover);
-}
-}
-
-@media (hover: hover) {
-.search-row .btn-3d:hover::after,
-.search-row .popover-wrap > .btn:hover::after {
-	opacity: 0.8;
-}
-}
-
-/* :active rules stay AFTER :hover so a pressed button wins */
-.search-row .btn-3d:active::before,
-.search-row .popover-wrap > .btn:active::before {
-	transform: translateY(var(--lip));
-}
-
-.search-row .btn-3d:active::after,
-.search-row .popover-wrap > .btn:active::after {
-	opacity: 0.3;
-}
-
-/* ---------- Example row buttons: same behavior as search row (no translateY) ---------- */
-@media (hover: hover) {
-.example-actions .btn-3d:hover {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-}
-.example-actions .btn-3d:active {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-@media (hover: hover) {
-.example-actions .btn-3d:hover {
-	filter: brightness(1.06);
-}
-.example-actions .btn-3d:hover::before {
-	transform: translateY(1px);
-	border-color: var(--border-hover);
-}
-.example-actions .btn-3d:hover::after {
-	opacity: 0.8;
-}
-}
-
-.example-actions .btn-3d:active::before {
-	transform: translateY(var(--lip));
-}
-
-.example-actions .btn-3d:active::after {
-	opacity: 0.3;
-}
-
-/* ---------- Show more button: same behavior as search row (no translateY) ---------- */
-@media (hover: hover) {
-main .btn-3d:hover {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-}
-main .btn-3d:active {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-@media (hover: hover) {
-main .btn-3d:hover {
-	filter: brightness(1.06);
-}
-main .btn-3d:hover::before {
-	transform: translateY(1px);
-	border-color: var(--border-hover);
-}
-main .btn-3d:hover::after {
-	opacity: 0.8;
-}
-}
-
-main .btn-3d:active::before {
-	transform: translateY(var(--lip));
-}
-
-main .btn-3d:active::after {
-	opacity: 0.3;
-}
-
-/* ---------- Floating buttons: same behavior as search row (no translateY) ---------- */
-@media (hover: hover) {
-.floating-buttons .floating-btn:hover {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-}
-.floating-buttons .floating-btn:active {
-	transform: none;
-	box-shadow: inset 0 calc(var(--lip) * -1) 0 0 var(--btn-base-shadow), var(--shadow-sm);
-}
-
-@media (hover: hover) {
-.floating-buttons .floating-btn:hover {
-	filter: brightness(1.06);
-}
-.floating-buttons .floating-btn:hover::before {
-	transform: translateY(1px);
-	border-color: var(--border-hover);
-}
-.floating-buttons .floating-btn:hover::after {
-	opacity: 0.8;
-}
-}
-
-.floating-buttons .floating-btn:active::before {
-	transform: translateY(var(--lip));
-}
-
-.floating-buttons .floating-btn:active::after {
-	opacity: 0.3;
-}
-
-/* ---------- 4. Windows high-contrast ---------- */
-@media (forced-colors: active) {
-	.search-submit {
-		border: 1px solid ButtonText;
-		box-shadow: none;
-	}
-	.search-submit::before,
-	.search-submit::after {
-		display: none;
-	}
-}
-
-
-/* Disabled/busy 3D buttons — dead: flat gray placeholder, no glass, no sink */
-.btn-3d:disabled,
-.btn-3d-primary:disabled,
-.search-submit:disabled,
-.search-row .btn-3d:disabled,
-.search-row .btn-3d-primary:disabled,
-.search-row .popover-wrap > .btn:disabled,
-.example-actions .btn-3d:disabled,
-main .btn-3d:disabled,
-.floating-buttons .floating-btn:disabled {
-	opacity: 0.5;
-	cursor: progress;
-	transform: none;
-	filter: saturate(.7);
+/* Kana cells are tiles, not links: soft block, no shadow, no lift. */
+.kg-card.kana-cell {
+	border: none;
+	border-radius: var(--r-control);
 	background: var(--surface-soft);
-	background-image: none;
-	border: 1px solid var(--border-soft);
-	color: var(--text-muted);
 	box-shadow: none;
 }
 
-.btn-3d:disabled::before, .btn-3d:disabled::after,
-.btn-3d-primary:disabled::before, .btn-3d-primary:disabled::after,
-.search-submit:disabled::before, .search-submit:disabled::after,
-.search-row .btn-3d:disabled::before, .search-row .btn-3d:disabled::after,
-.search-row .btn-3d-primary:disabled::before, .search-row .btn-3d-primary:disabled::after,
-.search-row .popover-wrap > .btn:disabled::before, .search-row .popover-wrap > .btn:disabled::after,
-.example-actions .btn-3d:disabled::before, .example-actions .btn-3d:disabled::after,
-main .btn-3d:disabled::before, main .btn-3d:disabled::after,
-.floating-buttons .floating-btn:disabled::before, .floating-buttons .floating-btn:disabled::after {
-	display: none;
+.kg-card.kana-cell:hover {
+	border: none;
+	background: var(--surface-soft);
+	box-shadow: none;
+}
+
+/* Cards lift slightly on pointer hover. */
+.seg-card,
+.kanji-card {
+	transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+}
+
+.related-pill,
+.variant-chip,
+.etym-link,
+.conj-toggle,
+.meta-badge.clickable {
+	transition: transform var(--dur-fast) var(--ease), background-color var(--dur-base) var(--ease);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.result-card:hover,
+	.seg-card:hover,
+	.kanji-card:hover,
+	a.browse-tile:hover,
+	a.kg-card:hover {
+		transform: translateY(-1px);
+		box-shadow: var(--shadow-lg);
+	}
+
+	.related-pill:hover,
+	.variant-chip:hover,
+	.etym-link:hover,
+	.conj-toggle:hover,
+	.meta-badge.clickable:hover,
+	.kanji-word-row:hover,
+	.seg:hover {
+		transform: translateY(-1px);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	a.browse-tile:active,
+	a.kg-card:active,
+	.related-pill:active,
+	.variant-chip:active,
+	.etym-link:active,
+	.conj-toggle:active,
+	.meta-badge.clickable:active,
+	.kanji-word-row:active,
+	.seg:active {
+		transform: translateY(1px);
+		box-shadow: inset 0 1px 3px var(--key-press-inner);
+	}
+}
+
+/* A sense is a divider block, not a card inside a card */
+.sense-block {
+	border-left: none;
+	border-radius: 0;
+	padding: var(--space-2) 0;
+}
+
+.sense-block + .sense-block {
+	border-top: 1px solid var(--border-soft);
+	padding-top: var(--space-3);
+}
+
+.sense-focus {
+	border-left: none;
+}
+
+/* The explanation is a flat control-radius block, not a one-sided card */
+.explain-out {
+	border: 1px solid var(--border-soft);
+	border-radius: var(--r-control);
+	margin-left: 0;
+	background: var(--surface-soft);
+}
+
+.explain-failed {
+	border-color: color-mix(in srgb, var(--err) 45%, transparent);
+}
+
+/* Variant rows are tiles */
+.variants {
+	border: none;
+	border-radius: var(--r-control);
+	background: var(--surface-soft);
+}
+
+/* ---------- P5 chips & tags ---------- */
+.pill {
+	min-height: var(--h-sm);
+	padding: 0 12px;
+	border-radius: var(--r-chip);
+	white-space: normal;
+}
+
+.related-pill,
+.variant-chip,
+.etym-link,
+.conj-toggle {
+	min-height: var(--h-sm);
+	padding: 0 10px;
+	border: none;
+	background: var(--tint-neutral-bg);
+	color: var(--tint-neutral-fg);
+}
+
+.related-pill,
+.variant-chip,
+.etym-link {
+	border-radius: var(--r-chip);
+}
+
+.related-pill:hover,
+.variant-chip:hover,
+.etym-link:hover {
+	background: var(--surface-active);
+	border: none;
+	color: var(--text);
+}
+
+.conj-toggle {
+	background: var(--tint-indigo-bg);
+	color: var(--tint-indigo-fg);
+}
+
+.conj-toggle:hover {
+	background: color-mix(in srgb, var(--tint-indigo-bg) 82%, var(--tint-indigo-fg));
+	color: var(--tint-indigo-fg);
+	border: none;
+}
+
+.conj-count {
+	background: color-mix(in srgb, var(--tint-indigo-fg) 14%, transparent);
+}
+
+.conj-toggle,
+.meta-badge.clickable {
+	border-radius: var(--radius-xs);
+}
+
+.badge,
+.meta-badge,
+.hero-badge-tag,
+.level-indicator,
+.conj-count {
+	border-radius: var(--r-chip);
+}
+
+.badge,
+.meta-badge,
+.hero-badge-tag,
+.level-indicator {
+	border: none;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--h-xs);
+	padding: 0 9px;
+	font-size: var(--fs-2xs);
+	font-weight: 600;
+	line-height: 1;
+	background: var(--tint-green-bg);
+	color: var(--tint-green-fg);
+}
+
+.meta-badge {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--h-xs);
+	padding: 0 9px;
+	font-size: var(--fs-2xs);
+	font-weight: 600;
+	line-height: 1;
+	background: var(--tint-neutral-bg);
+	color: var(--tint-neutral-fg);
+}
+
+.meta-badge:hover {
+	color: var(--text);
+	background: var(--surface-active);
+}
+
+.meta-badge-strokes {
+	background: var(--tint-blue-bg);
+	color: var(--tint-blue-fg);
+}
+
+.meta-badge-grade {
+	background: var(--tint-coral-bg);
+	color: var(--tint-coral-fg);
+}
+
+.meta-badge-jlpt {
+	background: var(--tint-green-bg);
+	color: var(--tint-green-fg);
+}
+
+.meta-badge-strokes:hover,
+.meta-badge-grade:hover,
+.meta-badge-jlpt:hover {
+	filter: brightness(0.97);
+}
+
+.hero-badge-tag {
+	background: var(--surface-soft);
+	color: var(--text-muted);
+	font-size: var(--fs-2xs);
+}
+
+.badge.pos,
+.badge.misc {
+	background: var(--tint-neutral-bg);
+	color: var(--tint-neutral-fg);
+}
+
+.badge.primary,
+.badge.dial {
+	background: var(--tint-blue-bg);
+	color: var(--tint-blue-fg);
+}
+
+.badge.coral {
+	background: var(--tint-coral-bg);
+	color: var(--tint-coral-fg);
+}
+
+/* ---------- P5 segmented / option lists ---------- */
+.segmented,
+.kana-tabs {
+	background: var(--surface-soft);
+	border: 1px solid var(--border-soft);
+	border-radius: var(--r-track);
+	padding: 4px;
+	gap: 2px;
+	box-shadow: inset 0 1px 3px color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+/* The popover is already inset; rows sit straight in the panel. */
+.opt-list {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	background: transparent;
+	border: none;
+	border-radius: 0;
+	padding: 0;
+}
+
+.segmented button, .kana-tab, .kg-pager .btn-3d {
+	min-height: var(--h-sm);
+	padding: 0 10px;
+	border-radius: var(--r-control);
+}
+
+.opt-list button {
+	min-height: var(--h-md);
+	padding: 0 10px;
+	border-radius: var(--r-inset);
+	border: 1px solid transparent;
+	font-size: var(--fs-sm);
+	color: var(--text-muted);
+}
+
+.opt-list button:hover:not(.sel) {
+	background: var(--key-ghost-hover);
+	color: var(--text);
+}
+
+.opt-list button.sel {
+	background: var(--primary-light);
+	color: var(--primary);
+	font-weight: 500;
+	box-shadow: none;
+	border-color: transparent;
+}
+
+.opt-list button.sel .opt-check {
+	color: var(--primary);
+}
+
+/* The sticky search can use the top edge once the corner panel fits beside it. */
+@media (min-width: 96rem) {
+	.search-row {
+		top: 0;
+	}
+}
+
+/* ---------- P5 high-contrast ---------- */
+@media (forced-colors: active) {
+	.btn-3d,
+	.btn-3d-primary,
+	.btn.primary,
+	.btn.secondary,
+	.search-submit,
+	.floating-btn,
+	.search-row .btn,
+	.search-row .popover-wrap > .btn {
+		border: 1px solid ButtonText;
+		box-shadow: none;
+	}
+
+	.search-pair {
+		border: 1px solid ButtonText;
+	}
 }
 
 /* ---------- Devanagari: no tracking ----------
@@ -4081,38 +3985,21 @@ main .btn-3d:disabled::before, main .btn-3d:disabled::after,
 	margin-bottom: 0;
 }
 
-/* Corner controls stay independently fixed on desktop. On smaller screens
-   the bar supplies a backplate because the content spans nearly full width. */
 @media (width < 64rem) {
 	:root {
-		--topbar-h: 3.25rem;
-		--header-control-size: 2.25rem;
+		--header-inline-inset: max(var(--content-gutter), calc((100% - var(--content-width)) / 2 + var(--content-gutter)));
 		--header-control-gap: 0.1rem;
-	}
-
-	.top-bar {
-		position: fixed;
-		inset: 0 0 auto;
-		height: var(--topbar-h);
-		z-index: var(--z-header);
-		background: var(--bg);
-	}
-
-	.search-row {
-		padding: var(--space-1) 0;
+		--search-stack-gap: var(--space-3);
+		--search-row-padding: var(--space-1);
+		--topbar-h: calc(var(--header-inset) + var(--header-cluster-h) + var(--search-stack-gap) - var(--search-row-padding));
 	}
 }
 
-@media (max-width: 22rem) {
+@media (max-width: 24rem) {
 	:root {
-		/* Leave room for the logo, badges and scrollbar gutter. */
-		--header-control-width: clamp(1.5rem, (100vw - 6rem) / 7, var(--header-control-size));
+		/* Share the remaining width among seven controls after reserving
+		   space for the emblem, edition badge, gutters and scrollbar. */
+		--header-control-width: clamp(var(--space-5), (100vw - 8rem) / 7, var(--header-control-size));
 		--header-control-gap: 0rem;
-	}
-}
-
-@media (min-width: 92rem) {
-	.search-row {
-		top: 0;
 	}
 }

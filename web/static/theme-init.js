@@ -31,7 +31,7 @@
 				}
 				document.documentElement.dataset.theme = resolved;
 				// Keep in sync with --bg in app.css and CHROME_COLOR in theme.svelte.ts.
-				var bg = { light: '#fcfaf6', dark: '#0f1620', oled: '#000000' }[resolved] || '#fcfaf6';
+				var bg = { light: '#f8f5ef', dark: '#0c0c0d', oled: '#000000' }[resolved] || '#f8f5ef';
 				var meta = document.getElementById('theme-color');
 				if (meta) meta.setAttribute('content', bg);
 				// Spanish routes (/es, /es/…) swap the brand artwork for the

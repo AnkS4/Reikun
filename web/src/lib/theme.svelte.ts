@@ -73,7 +73,7 @@ function resolved(): 'light' | 'dark' | 'oled' {
 
 // Browser-UI colour per resolved theme — keep in sync with --bg in app.css and
 // the inline script in app.html.
-const CHROME_COLOR = { light: '#fcfaf6', dark: '#0f1620', oled: '#000000' } as const;
+const CHROME_COLOR = { light: '#f8f5ef', dark: '#0c0c0d', oled: '#000000' } as const;
 
 function apply(): void {
 	if (!browser) return;

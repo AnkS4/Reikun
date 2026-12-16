@@ -33,7 +33,7 @@
 	"translitToggle": "Activar o desactivar la transliteración romaji",
 	"translitPlaceholder": "Busca en romaji o con caracteres japoneses",
 	"translitHint": "Busca en romaji o con caracteres japoneses, o haz clic en un ejemplo de abajo",
-	"translitSearchNotice": "La entrada en romaji está activada. Desactívala para buscar en inglés.",
+	"translitSearchNotice": "La entrada en romaji está activada. Desactívala para buscar con palabras o frases en inglés.",
 	"jlptTitle": "Nivel JLPT para las explicaciones gramaticales",
 	"jlptLevel": "Nivel JLPT",
 	"browseFreq": "Kanji frecuentes",

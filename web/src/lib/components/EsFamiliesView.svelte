@@ -3,6 +3,7 @@
 	import { esFamilies, type EsFamily, type EsFamiliesResponse } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
@@ -58,7 +59,7 @@
 	{#if error}
 		<p class="error-banner" role="alert">{error}</p>
 	{:else if !data}
-		<div class="kgroup-loading" role="status" aria-label={t('searching')}><span class="spinner"></span></div>
+		<div class="kgroup-loading" role="status" aria-label={t('searching')}><WindLoader /></div>
 	{:else if family}
 		<div class="kg-grid">
 			{#each family.members as member (member.word)}

@@ -117,7 +117,7 @@
 </div>
 {#if streaming}
 	<div class="explain-out" role="status" aria-live="polite" aria-busy="true">
-		<pre class="stream-text">{streamText}</pre><span class="spinner" aria-hidden="true"></span>
+		<pre class="stream-text">{streamText}</pre><span class="orbit-loader" aria-hidden="true"></span>
 	</div>
 {:else if failed}
 	<div class="explain-out explain-failed" role="alert">

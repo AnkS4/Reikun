@@ -4,8 +4,8 @@
   "description": "Semantic Japanese dictionary — JLPT-aware reading assistant",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#fcfaf6",
-  "theme_color": "#fcfaf6",
+  "background_color": "#f8f5ef",
+  "theme_color": "#f8f5ef",
   "icons": [
     {
       "src": "/icons/icon-192.png",

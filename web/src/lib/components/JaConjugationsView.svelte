@@ -3,6 +3,7 @@
 	import { apiSearch, type SearchResult } from '#lib/api.ts';
 	import Header from '#lib/components/Header.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import WindLoader from '#lib/components/WindLoader.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	// Japanese conjugation data can arrive two ways:
@@ -128,7 +129,7 @@
 		{/if}
 
 		{#if busy}
-			<div class="kgroup-loading"><span class="spinner"></span></div>
+			<div class="kgroup-loading"><WindLoader /></div>
 		{:else if error}
 			<p class="error-banner"><Icon name="warning" size={18} /> {error}</p>
 		{:else if rows.length}
