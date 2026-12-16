@@ -14,10 +14,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
-    UV_CACHE_DIR=/home/app/.cache/uv
+    UV_CACHE_DIR=/home/app/.cache/uv \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# DEBIAN_FRONTEND is set for this command only: debconf has no terminal in a
+# build and otherwise prints a screenful of "unable to initialize frontend".
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends rsync \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends rsync \
     && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 1000 app \
     && mkdir /app && chown app:app /app

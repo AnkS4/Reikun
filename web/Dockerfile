@@ -17,6 +17,8 @@ COPY web/package*.json ./
 # platform-specific rolldown native binding on musl (npm/cli#4828), so install
 # it explicitly at the version rolldown declares — for the build host's
 # architecture (x64 or arm64), or npm refuses it with EBADPLATFORM.
+# No "new npm version available" banner in build logs.
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
 RUN npm ci \
     && binding="@rolldown/binding-linux-$(node -p process.arch)-musl" \
     && npm install --no-save \
