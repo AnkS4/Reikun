@@ -3335,7 +3335,7 @@ a.kanji-tip {
 
 /* Paper keys share a fixed bottom edge: as the face moves down, its lip shrinks. */
 .btn-3d, .btn-3d-primary, .btn.primary, .btn.secondary,
-.floating-btn, .search-submit, .pill, .kana-tab, .segmented button {
+.floating-btn, .search-submit, .pill {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
@@ -3397,8 +3397,7 @@ a.kanji-tip {
 	--key-border: transparent;
 }
 
-.btn-3d[aria-pressed='true'], .btn-3d[aria-expanded='true'],
-.kana-tab.sel, .segmented button:where(.sel) {
+.btn-3d[aria-pressed='true'], .btn-3d[aria-expanded='true'] {
 	--key-bg: var(--key-on-bg);
 	--key-bg-hover: var(--key-on-hover);
 	--key-bg-press: var(--key-on-press);
@@ -3999,10 +3998,66 @@ button, a, input, summary {
 	padding: 0;
 }
 
-.segmented button, .kana-tab, .kg-pager .btn-3d {
+.kg-pager .btn-3d {
 	min-height: var(--h-sm);
 	padding: 0 10px;
 	border-radius: var(--r-control);
+}
+/* Tabs and level choosers (/kana script tabs, the JLPT level selector) are
+   flat: no key lip, no press travel, only a colour change, so a click answers
+   at once and nothing moves under the pointer. The selected option is a
+   primary-tinted chip, in the family of the selected row in the option lists. */
+.segmented button,
+.kana-tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5em;
+	min-height: var(--h-sm);
+	padding: 0 12px;
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+	text-decoration: none;
+	color: var(--text-muted);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: var(--r-control);
+	box-shadow: none;
+	cursor: pointer;
+	user-select: none;
+	-webkit-tap-highlight-color: transparent;
+	transition: color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease);
+}
+@media (hover: hover) {
+	.segmented button:hover:not(.sel),
+	.kana-tab:hover:not(.sel) {
+		color: var(--text);
+		background: var(--key-ghost-hover);
+	}
+}
+.segmented button:active:not(.sel),
+.kana-tab:active:not(.sel) {
+	background: var(--key-ghost-press);
+}
+.segmented button.sel,
+.kana-tab.sel {
+	color: var(--primary);
+	background: color-mix(in srgb, var(--primary) 14%, var(--surface));
+	border-color: color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.segmented button:disabled {
+	opacity: 0.55;
+	cursor: default;
+}
+@media (forced-colors: active) {
+	.segmented button.sel,
+	.kana-tab.sel {
+		border-color: Highlight;
+	}
 }
 
 .opt-list button {
