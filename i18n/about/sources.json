@@ -1,0 +1,65 @@
+{
+	"ja": [
+		{
+			"label": "aboutDictionaryData",
+			"links": [{"name": "JMdict", "url": "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"}],
+			"detail": "Jim Breen and EDRDG · CC BY-SA 4.0"
+		},
+		{
+			"label": "kanjiBold",
+			"links": [{"name": "KANJIDIC2", "url": "https://www.edrdg.org/wiki/KANJIDIC_Project.html"}],
+			"detail": "Jim Breen and EDRDG · CC BY-SA 4.0"
+		},
+		{
+			"label": "esExamples",
+			"links": [
+				{"name": "Tanaka Corpus", "url": "https://www.edrdg.org/wiki/Tanaka_Corpus.html"},
+				{"name": "Tatoeba", "url": "https://tatoeba.org/"}
+			],
+			"detail": "Via JMdict · CC BY 2.0 FR"
+		},
+		{
+			"label": "aboutStrokeOrder",
+			"links": [{"name": "KanjiVG", "url": "https://kanjivg.tagaini.net/"}],
+			"detail": "Ulrich Apel · CC BY-SA 3.0"
+		},
+		{
+			"label": "aboutPronunciation",
+			"links": [{"name": "VOICEVOX Nemo", "url": "https://voicevox.hiroshiba.jp/nemo/term"}],
+			"detail": "Synthetic headword audio for the full Japanese edition · Nemo Female 6. The clips follow the VOICEVOX Nemo terms and are separate from the Apache-licensed source code."
+		}
+	],
+	"es": [
+		{
+			"label": "aboutDictionaryData",
+			"links": [
+				{"name": "Spanish Wiktionary", "url": "https://es.wiktionary.org/"},
+				{"name": "English Wiktionary", "url": "https://en.wiktionary.org/"},
+				{"name": "wiktextract", "url": "https://github.com/tatuylonen/wiktextract"},
+				{"name": "Kaikki.org", "url": "https://kaikki.org/"}
+			],
+			"detail": "Wiktionary contributors · CC BY-SA 4.0. Extracted with wiktextract; English glosses via Kaikki.org."
+		},
+		{
+			"label": "esExamples",
+			"links": [{"name": "Tatoeba", "url": "https://tatoeba.org/"}],
+			"detail": "Linked Spanish–English examples · CC BY 2.0 FR"
+		},
+		{
+			"label": "aboutFrequency",
+			"links": [{"name": "wordfreq", "url": "https://github.com/rspeer/wordfreq#license"}],
+			"detail": "Robyn Speer · Apache-2.0 software and CC BY-SA 4.0 frequency data"
+		},
+		{
+			"label": "aboutPronunciation",
+			"links": [{"name": "Wikimedia Commons", "url": "https://commons.wikimedia.org/"}],
+			"detail": "Creator credits and license terms are listed on each recording’s file page."
+		}
+	],
+	"licenses": [
+		{"label": "aboutSourceLicense", "full": "/licenses/reikun.txt", "lite": "/lite/licenses/reikun.txt"},
+		{"label": "aboutThirdParty", "full": "/licenses/third-party.txt", "lite": "/lite/licenses/third-party.txt"},
+		{"label": "aboutFontLicense", "full": "/fonts/OFL.txt", "lite": "/lite/licenses/fonts.txt"},
+		{"label": "aboutBrowserLicenses", "full": "/licenses/browser.txt", "lite": ""}
+	]
+}

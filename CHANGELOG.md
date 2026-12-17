@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Japanese headword audio**: 20,108 common headwords now show a Listen button in the full Japanese edition, backed by 18,225 reviewed synthetic clips on `audio.reikun.app`. Clips load only on press, play one at a time, and carry a “Synthetic voice · VOICEVOX Nemo” credit. Lite and the Spanish edition add no playback control. The clips are hosted separately from the Apache-2.0 source and are not offered for reuse.
+
 ## [1.6.1] - 2026-12-17
 
 ### Changed

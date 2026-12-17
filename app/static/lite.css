@@ -503,8 +503,11 @@ font-weight:500;margin:0 0 var(--space-4)}
 .about h2{font-family:var(--font-mono);font-size:var(--fs-xs);
 font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-faint);
 margin:2.25rem 0 var(--space-3)}
+.about h3{font-size:var(--fs-base);margin:var(--space-4) 0 var(--space-2)}
 .about ul{padding-left:1.25rem;margin:0}
 .about li+li{margin-top:.4rem}
+.about-sources .source-detail{display:block;font-size:var(--fs-sm)}
+.about .version{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--text-faint)}
 /* Sticky footer: main grows to fill short pages so the footer rests at the
    bottom of the viewport instead of floating under the content. */
 /* Same global footer rhythm as the SPA: --rule-gap above the rule, and the

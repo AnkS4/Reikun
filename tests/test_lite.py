@@ -743,6 +743,10 @@ def test_about_page() -> None:
     # SPA-parity sections and type treatment (mono labels, muted body).
     assert 'class="about"' in r.text
     assert "Data and sources" in r.text and "Privacy" in r.text and "Source" in r.text
+    assert 'class="about-sources"' in r.text
+    assert "VOICEVOX Nemo" in r.text and "full Japanese edition" in r.text
+    assert "<audio" not in r.text
+    assert "static stroke-order diagrams" in r.text and "animated stroke-order diagrams" not in r.text
     # Release version, server-rendered from pyproject.toml (no extra request).
     assert f"Reikun v{APP_VERSION}" in r.text
     # The privacy section links the dedicated policy page.
@@ -1223,6 +1227,8 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     assert 'class="about"' in page.text and 'id="lite"' in page.text
     assert "Reikun v" in page.text
     assert "Wiktionary" in page.text and "Tatoeba" in page.text
+    assert 'class="about-sources"' in page.text and "Wikimedia Commons" in page.text
+    assert "VOICEVOX Nemo" not in page.text
     assert "JMdict" not in page.text and "KanjiVG" not in page.text
     assert 'content="Diccionario abierto de español' in page.text
     assert "reconoce lemas y formas flexionadas" in page.text

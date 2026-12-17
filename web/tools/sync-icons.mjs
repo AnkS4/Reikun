@@ -53,6 +53,8 @@ const MAP = {
 	'pen-line': 'pen-line',
 	'book-open-text': 'book-open-text',
 	zap: 'zap',
+	'volume-2': 'volume-2',
+	pause: 'pause',
 };
 
 const HEADER = `/**

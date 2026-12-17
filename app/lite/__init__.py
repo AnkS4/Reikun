@@ -92,7 +92,7 @@ from .assets import (
     _LITE_FONT_BYTES,
     _LITE_FONT_HASH,
 )
-from .i18n import _fmt_count, _t
+from .i18n import _I18N_DIR, _fmt_count, _t
 from .kana import HIRAGANA, KATAKANA, kana_meta_label
 
 logger = logging.getLogger("reikun.lite")
@@ -2391,6 +2391,9 @@ def lite_kana(request: Request, variant: str = "") -> Response:
 # Sections and copy mirror web/src/routes/about/+page.svelte (which pulls its
 # text from i18n.svelte.ts), adapted to what Lite itself does.
 
+_ABOUT_SOURCES = json.loads((_I18N_DIR / "about" / "sources.json").read_text(encoding="utf-8"))
+
+
 @router.get("/lite/about", response_class=HTMLResponse)
 def lite_about(request: Request) -> HTMLResponse:
     return _about_page(request)
@@ -2404,31 +2407,25 @@ def _about_page(
     footer_markup: str | None = None,
     canonical: str = "/lite/about",
 ) -> HTMLResponse:
-    # One About document for both editions/variants: the same structure, with
-    # the data-source and feature paragraphs swapped for the active pack.
-    # Follows the interface language like the SPA's About page; the footer and
-    # /lite/privacy stay English (legal/credit lines).
+    # Match the SPA's sections and source rows, with Lite-specific feature links.
     es_pack = _is_es_pack(request)
     lang = _controls_lang(request) if es_pack else _read_lang(request)
-    if es_pack:
-        # English-only credits, with more detail than the footer.
-        data_para = (
-            'Dictionary data from <a href="https://es.wiktionary.org/"'
-            ' target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> and'
-            ' <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a>'
-            ' (Wiktionary contributors, CC BY-SA 4.0), extracted with'
-            ' <a href="https://github.com/tatuylonen/wiktextract"'
-            ' target="_blank" rel="noopener noreferrer">wiktextract</a>; the English glosses are sourced through'
-            ' <a href="https://kaikki.org/" target="_blank" rel="noopener noreferrer">Kaikki.org</a>.'
-            ' Sentences from <a href="https://tatoeba.org/"'
-            ' target="_blank" rel="noopener noreferrer">Tatoeba</a> (CC BY 2.0 FR).'
-            ' Frequency estimates use <a href="https://github.com/rspeer/wordfreq#license"'
-            ' target="_blank" rel="noopener noreferrer">wordfreq</a>'
-            ' (Apache-2.0 software, CC BY-SA 4.0 frequency data).'
-            ' Pronunciation recordings are available on <a href="https://commons.wikimedia.org/"'
-            ' target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>,'
-            ' with creator and licence details on each file page.'
+    pack = "es" if es_pack else "ja"
+    source_rows = []
+    for credit in _ABOUT_SOURCES[pack]:
+        links = ", ".join(
+            f'<a href="{esc(link["url"])}" target="_blank" rel="noopener noreferrer">{esc(link["name"])}</a>'
+            for link in credit["links"]
         )
+        source_rows.append(
+            f'<li><strong>{esc(_t(lang, credit["label"]))}</strong> — {links}'
+            f'<span class="source-detail" lang="en">{esc(credit["detail"])}</span></li>'
+        )
+    license_rows = [
+        f'<li><a href="{esc(license_doc["lite"])}">{esc(_t(lang, license_doc["label"]))}</a></li>'
+        for license_doc in _ABOUT_SOURCES["licenses"] if license_doc["lite"]
+    ]
+    if es_pack:
         heading = esc(_t(lang, "aboutTitle"))
         lede = esc(_t(lang, "es_lite_about_text"))
         features = (
@@ -2446,31 +2443,17 @@ def _about_page(
         extra_sections = ""
         how = esc(_t(lang, "es_about_how"))
     else:
-        data_para = (
-            f'{esc(_t(lang, "dataBefore"))}'
-            '<a href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"'
-            ' target="_blank" rel="noopener noreferrer">JMdict</a>'
-            f'{esc(_t(lang, "dataAnd"))}'
-            '<a href="https://www.edrdg.org/wiki/KANJIDIC_Project.html"'
-            ' target="_blank" rel="noopener noreferrer">KANJIDIC2</a>'
-            f'{esc(_t(lang, "dataAfter"))}'
-            '<a href="https://www.edrdg.org/wiki/Tanaka_Corpus.html"'
-            ' target="_blank" rel="noopener noreferrer">Tanaka Corpus</a>'
-            f'{esc(_t(lang, "dataAfter2"))}'
-            '<a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener noreferrer">KanjiVG</a>'
-            f'{esc(_t(lang, "dataAfter3"))}'
-        )
         heading = f'{esc(_t(lang, "aboutTitle"))} <span lang="ja">(例訓)</span>'
         lede = esc(_t(lang, "aboutLede"))
         features = (
             f'<li><b>{esc(_t(lang, "search"))}</b> — {esc(_t(lang, "searchText"))}</li>'
-            f'<li><b>{esc(_t(lang, "breakdownBold"))}</b> — {esc(_t(lang, "breakdownText"))}</li>'
-            f'<li><b>{esc(_t(lang, "kanjiBold"))}</b> — {esc(_t(lang, "kanjiText"))}</li>'
+            f'<li><b>{esc(_t(lang, "breakdownBold"))}</b> — {esc(_t(lang, "lite_aboutBreakdown"))}</li>'
+            f'<li><b>{esc(_t(lang, "kanjiBold"))}</b> — {esc(_t(lang, "lite_aboutKanji"))}</li>'
         )
         extra_sections = (
-            f'<h2>{esc(_t(lang, "loanwordsTitle"))}</h2>'
+            f'<section><h2>{esc(_t(lang, "loanwordsTitle"))}</h2>'
             f'<p>{esc(_t(lang, "loanwordsAboutText"))} '
-            f'<a href="/lite/loanwords">{esc(_t(lang, "loanwordsBrowse"))}</a></p>'
+            f'<a href="/lite/loanwords">{esc(_t(lang, "loanwordsBrowse"))}</a></p></section>'
         )
         how = esc(_t(lang, "lite_howTextLite"))
     source_para = (
@@ -2482,29 +2465,41 @@ def _about_page(
     body = f"""<article class="about">
 <h1>{heading}</h1>
 <p class="lede">{lede}</p>
+<section>
 <h2>{esc(_t(lang, "whatItDoes"))}</h2>
 <ul>
 {features}
 </ul>
+</section>
+<section>
 <h2 id="lite">{esc(_t(lang, "liteVsFull"))}</h2>
 <p>{esc(_t(lang, "es_about_lite" if es_pack else "liteVsFullText"))}</p>
 <p>{esc(_t(lang, "litePreferenceForms"))}</p>
+</section>
+<section>
 <h2>{esc(_t(lang, "howItWorks"))}</h2>
 <p>{how}</p>
+</section>
+<section>
 <h2 id="data-sources">{esc(_t(lang, "dataSources"))}</h2>
-<p>{data_para}</p>
+<ul class="about-sources">{"".join(source_rows)}</ul>
 <h3>{esc(_t(lang, "credits"))}</h3>
-<p><a href="/lite/licenses/reikun.txt">Apache License 2.0 (Reikun source code)</a> ·
-<a href="/lite/licenses/third-party.txt">Third-party notices</a> ·
-<a href="/lite/licenses/fonts.txt">Font license (OFL-1.1)</a></p>
+<ul>{"".join(license_rows)}</ul>
+</section>
 {extra_sections}
+<section>
 <h2>{esc(_t(lang, "privacy"))}</h2>
 <p>{esc(_t(lang, "es_about_privacy" if es_pack else "privacyText"))}</p>
 <p><a href="{'/es' if es_pack else ''}/lite/privacy">{esc(_t(lang, "privacyMore"))}</a></p>
+</section>
+<section>
 <h2>{esc(_t(lang, "source"))}</h2>
 <p>{source_para}</p>
+</section>
+<section>
 <h2>{esc(_t(lang, "version"))}</h2>
-<p class="muted">Reikun v{esc(APP_VERSION)}</p>
+<p class="version">Reikun v{esc(APP_VERSION)}</p>
+</section>
 </article>"""
     return _page(
         _t(lang, "aboutTitle"),
@@ -2513,8 +2508,8 @@ def _about_page(
         controls=_controls(request),
         theme=_read_theme(request),
         lang=lang,
-        status_pack="es" if es_pack else "ja",
-        pack="es" if es_pack else "ja",
+        status_pack=pack,
+        pack=pack,
         header_markup=header_markup,
         brand_markup=brand_markup,
         footer_markup=footer_markup,

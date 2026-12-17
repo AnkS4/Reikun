@@ -3,6 +3,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
 import pkg from './package.json' with { type: 'json' };
+import { normalizeAudioBase } from './src/lib/audio.ts';
 
 export default defineConfig(({ mode }) => {
 	// VITE_* values from the environment or a .env file (host default: local API).
@@ -45,11 +46,18 @@ export default defineConfig(({ mode }) => {
 	// allows ActionSource on script-src but not connect-src), so the
 	// conditional pushes stay inside kit's Source union instead of widening
 	// the lists to plain string[] (which the directives field rejects).
-	type CspList<K extends 'script-src' | 'connect-src'> = NonNullable<
-		NonNullable<NonNullable<import('@sveltejs/kit/vite').Config['csp']>['directives']>[K]
-	>;
+	type CspList<K extends 'script-src' | 'connect-src' | 'media-src'> =
+		NonNullable<NonNullable<NonNullable<import('@sveltejs/kit/vite').Config['csp']>['directives']>[K]>;
 	const scriptSrc: CspList<'script-src'> = ['self', 'sha256-NxW5I8ou86vfi3r35+vU9wpgb+QNtMs6LSowCZooXYg='];
 	const connectSrc: CspList<'connect-src'> = ['self'];
+	// Headword clips are served from a separate R2 custom domain. The browser
+	// fetches them through <audio> only after a press, so media-src (not
+	// connect-src) is the directive that must admit the configured origin.
+	const mediaSrc: CspList<'media-src'> = ['self'];
+	const audioBase = normalizeAudioBase(publicEnv.PUBLIC_AUDIO_BASE);
+	if (/^https?:\/\//.test(audioBase)) {
+		mediaSrc.push(new URL(audioBase).origin as CspList<'media-src'>[number]);
+	}
 	if (publicEnv.PUBLIC_CF_ANALYTICS_TOKEN) {
 		scriptSrc.push('https://static.cloudflareinsights.com');
 		connectSrc.push('https://cloudflareinsights.com');
@@ -69,7 +77,13 @@ export default defineConfig(({ mode }) => {
 	}
 
 	return {
-	build: { license: { fileName: 'licenses/browser.txt' } },
+	build: {
+		license: { fileName: 'licenses/browser.txt' },
+		// Svelte compilation and large prerender-data imports predictably
+		// trigger Rolldown's timing advisories, especially inside Docker.
+		// Omit these profiling reports, not actionable build warnings.
+		rolldownOptions: { checks: { bundlerTimings: false } }
+	},
 	// Build-time app version for the About page (`__APP_VERSION__` global,
 	// declared in src/app.d.ts). The release checklist keeps web/package.json
 	// equal to pyproject.toml, so this is the same version the API reports —
@@ -100,6 +114,7 @@ export default defineConfig(({ mode }) => {
 					'style-src': ['self', 'unsafe-inline'],
 					'img-src': ['self', 'data:'],
 					'font-src': ['self'],
+					'media-src': mediaSrc,
 					'connect-src': connectSrc,
 					'object-src': ['none'],
 					'base-uri': ['none'],

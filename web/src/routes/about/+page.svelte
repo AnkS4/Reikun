@@ -1,8 +1,9 @@
 <script lang="ts">
-	import { t } from '#lib/i18n.svelte.ts';
+	import { t, type MessageKey } from '#lib/i18n.svelte.ts';
 	import Header from '#lib/components/Header.svelte';
 	import { page } from '$app/state';
 	import { packForPath } from '#lib/lang/pack.ts';
+	import sources from '../../../../i18n/about/sources.json';
 
 	// Build-time version, inlined by Vite from web/package.json (vite.config.ts
 	// `define`, declared in src/app.d.ts) — no runtime API call, works offline.
@@ -56,60 +57,27 @@
 
 	<section id="data-sources">
 		<h2>{t('dataSources')}</h2>
-		{#if pack === 'es'}
-			<!-- Legal/data-credit lines stay in English (same convention as the
-			     footer) — only the paragraph switches per edition. -->
-			<p>
-				Dictionary data from <a
-					href="https://es.wiktionary.org/"
-					target="_blank"
-					rel="noopener noreferrer">Spanish Wiktionary</a
-				> and <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a
-				> (Wiktionary contributors, CC BY-SA 4.0), extracted with <a
-					href="https://github.com/tatuylonen/wiktextract"
-					target="_blank"
-					rel="noopener noreferrer">wiktextract</a
-				>; the English glosses are sourced through <a href="https://kaikki.org/" target="_blank" rel="noopener noreferrer">Kaikki.org</a
-				>. Sentences from <a
-					href="https://tatoeba.org/"
-					target="_blank"
-					rel="noopener noreferrer">Tatoeba</a
-				> (CC BY 2.0 FR). Frequency estimates use <a
-					href="https://github.com/rspeer/wordfreq#license"
-					target="_blank"
-					rel="noopener noreferrer">wordfreq</a
-				> (Apache-2.0 software, CC BY-SA 4.0 frequency data). Pronunciation recordings are available on
-				<a href="https://commons.wikimedia.org/" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>,
-				with creator and licence details on each file page.
-			</p>
-		{:else}
-			<p>
-				{t('dataBefore')}<a
-					href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
-					target="_blank"
-					rel="noopener noreferrer">JMdict</a
-				>{t('dataAnd')}<a
-					href="https://www.edrdg.org/wiki/KANJIDIC_Project.html"
-					target="_blank"
-					rel="noopener noreferrer">KANJIDIC2</a
-				>{t('dataAfter')}<a
-					href="https://www.edrdg.org/wiki/Tanaka_Corpus.html"
-					target="_blank"
-					rel="noopener noreferrer">Tanaka Corpus</a
-				>{t('dataAfter2')}<a
-					href="https://kanjivg.tagaini.net/"
-					target="_blank"
-					rel="noopener noreferrer">KanjiVG</a
-				>{t('dataAfter3')}
-			</p>
-		{/if}
+		<ul class="about-sources">
+			{#each sources[pack] as source (source.label)}
+				<li>
+					<strong>{t(source.label as MessageKey)}</strong> —
+					{#each source.links as link, i (link.url)}{#if i > 0}, {/if}<a
+						href={link.url}
+						target="_blank"
+						rel="noopener noreferrer">{link.name}</a
+					>{/each}
+					<span class="source-detail" lang="en">{source.detail}</span>
+				</li>
+			{/each}
+		</ul>
 		<h3>{t('credits')}</h3>
-		<p>
-			<a href="/licenses/reikun.txt">Apache License 2.0 (Reikun source code)</a> ·
-			<a href="/licenses/third-party.txt">Third-party notices</a> ·
-			<a href="/fonts/OFL.txt">Font license (OFL-1.1)</a>
-			{#if import.meta.env.PROD} · <a href="/licenses/browser.txt">Browser dependency licenses</a>{/if}
-		</p>
+		<ul>
+			{#each sources.licenses as license (license.label)}
+				{#if license.lite || import.meta.env.PROD}
+					<li><a href={license.full}>{t(license.label as MessageKey)}</a></li>
+				{/if}
+			{/each}
+		</ul>
 	</section>
 
 	{#if pack === 'ja'}
@@ -205,8 +173,8 @@
 	}
 
 	.about h3 {
-		font-size: var(--fs-sm);
-		margin: 1rem 0 0.25rem;
+		font-size: var(--fs-base);
+		margin: var(--space-4) 0 var(--space-2);
 	}
 
 	:global(html:lang(ja)) .about h2,
@@ -231,6 +199,11 @@
 		margin-top: 0.4rem;
 	}
 
+	.about-sources .source-detail {
+		display: block;
+		font-size: var(--fs-sm);
+	}
+
 	.about a {
 		color: var(--primary);
 		text-decoration: underline;
@@ -241,7 +214,7 @@
 		text-decoration-color: var(--text);
 	}
 
-	.version {
+	.about .version {
 		font-family: var(--font-mono);
 		font-size: var(--fs-xs);
 		color: var(--text-faint);

@@ -63,6 +63,8 @@ services:
         # the same shape as production (Worker proxy). VITE_API_PROXY_TARGET
         # moves the upstream if the API port is remapped.
         PUBLIC_API_BASE: /api
+        # Optional external clip bucket origin; empty keeps the Listen button hidden.
+        PUBLIC_AUDIO_BASE: ${PUBLIC_AUDIO_BASE:-}
     image: reikun-web:latest
     environment:
       # The preview proxy runs inside this container: point it at the app

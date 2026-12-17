@@ -1601,6 +1601,51 @@ a.kanji-tip {
 	color: var(--text);
 }
 
+/* Pre-rendered headword pronunciation: same quiet chip grammar as the card's
+   copy key, tinted indigo so it reads as the primary action next to the word. */
+.btn.tertiary.listen-btn {
+	align-self: center;
+	gap: 0.35rem;
+	padding: 0.3rem 0.68rem;
+	border-radius: var(--radius-pill);
+	background: var(--primary-light);
+	color: var(--primary);
+	font-size: var(--fs-sm);
+	font-weight: 500;
+}
+
+.btn.tertiary.listen-btn:hover {
+	background: color-mix(in srgb, var(--primary) 14%, transparent);
+	color: var(--primary-hover);
+}
+
+.btn.tertiary.listen-btn.playing {
+	background: var(--primary);
+	color: var(--btn-primary-text);
+}
+
+.audio-credit {
+	margin: 0.3rem 0 0;
+	font-size: var(--fs-2xs);
+	color: var(--text-faint);
+}
+
+.audio-credit a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 0.12em;
+}
+
+.audio-credit a:hover {
+	color: var(--primary);
+}
+
+.audio-error {
+	align-self: center;
+	font-size: var(--fs-xs);
+	color: var(--coral);
+}
+
 .badge {
 	font-family: var(--font-mono);
 	font-size: var(--fs-2xs);

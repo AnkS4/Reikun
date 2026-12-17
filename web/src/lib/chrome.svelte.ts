@@ -19,9 +19,12 @@ function flag(open: boolean): void {
 	if (open) delete document.documentElement.dataset.chrome;
 	else document.documentElement.dataset.chrome = 'collapsed';
 }
-let open = $state(browser ? stored() : true);
+// The initial DOM flag is a one-time snapshot; subsequent updates are
+// explicitly handled by the setter and cross-tab storage listener below.
+const initialOpen = browser ? stored() : true;
+let open = $state(initialOpen);
 if (browser) {
-	flag(open);
+	flag(initialOpen);
 	// Another tab changed the preference.
 	addEventListener('storage', (e) => {
 		if (e.key !== KEY) return;

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import type { Level, SearchResult } from '#lib/api.ts';
+	import { audioForEntry, loadAudioIndex } from '#lib/audio.svelte.ts';
+	import ListenButton from './ListenButton.svelte';
 	import Ruby from './Ruby.svelte';
 	import ExampleRow from './ExampleRow.svelte';
 	import Icon from './Icon.svelte';
@@ -55,6 +58,11 @@
 
 	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	// Re-run once the lazily loaded clip index arrives; an entry only gets a
+	// Listen control when its reading passed the audio gate.
+	const audioSrc = $derived(audioForEntry(result.id));
+	onMount(loadAudioIndex);
 
 	function posTags(s: Sense): string[] {
 		return (s.pos ?? []).slice(0, 3);
@@ -119,6 +127,7 @@
 	<div class="result-head">
 		<span class="headword" lang="ja"><Ruby parts={result.ruby} /></span>
 		{#if result.is_common}<span class="badge">{t('common')}</span>{/if}
+		{#if audioSrc}<ListenButton src={audioSrc} />{/if}
 		<button
 			type="button"
 			class="btn tertiary copy-word"
@@ -129,6 +138,12 @@
 			<Icon name={copied ? 'check' : 'copy'} size={18} />
 		</button>
 	</div>
+	{#if audioSrc}
+		<p class="audio-credit">
+			{t('audioSynthetic')} ·
+			<a href="https://voicevox.hiroshiba.jp/nemo/term" target="_blank" rel="noopener noreferrer">VOICEVOX Nemo</a>
+		</p>
+	{/if}
 	{#if result.lsource?.length}
 		<!-- Etymology ("From Portuguese — espada"): JMdict-authored English like
 		     the glosses; the source form carries its BCP-47 lang tag. -->

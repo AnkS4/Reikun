@@ -32,11 +32,14 @@ COPY i18n/ /i18n/
 # The server-side kanji prerender and the kana page import these.
 COPY data/processed/ja/kanji_table.json data/processed/ja/strokes.json data/processed/ja/kana.json /data/processed/ja/
 
-# PUBLIC_API_BASE is baked into the static bundle ($app/env/public declares it
-# `static: true`) — pass it as a build arg (docker-compose's web service does)
-# or the empty value falls back to the schema default in src/env.ts.
+# PUBLIC_API_BASE and PUBLIC_AUDIO_BASE are baked into the static bundle
+# ($app/env/public declares both `static: true`) — pass them as build args
+# (docker-compose's web service does) or the empty values fall back to the
+# defaults in src/env.ts.
 ARG PUBLIC_API_BASE=""
 ENV PUBLIC_API_BASE="${PUBLIC_API_BASE}"
+ARG PUBLIC_AUDIO_BASE=""
+ENV PUBLIC_AUDIO_BASE="${PUBLIC_AUDIO_BASE}"
 
 # Build the app
 RUN npm run build

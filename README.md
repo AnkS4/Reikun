@@ -247,6 +247,7 @@ Single-run scores; one-query gaps are within the paraphrase suite's ±1 jitter. 
 - **Spanish and English Wiktionary**: Spanish definitions, forms, etymologies and English glosses (CC BY-SA 4.0)
 - **Spanish–English Tatoeba**: Linked examples with source IDs and contributor credits (CC BY 2.0 FR)
 - **wordfreq**: Spanish frequency estimates (Apache-2.0 software; CC BY-SA 4.0 frequency data)
+- **Synthetic headword audio**: [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/term) (synthetic voice; the separately hosted clips follow its output terms)
 
 Reikun's original code is licensed under [Apache-2.0](LICENSE). The
 [third-party notices](NOTICE) list the separate terms for the data,

@@ -5,6 +5,7 @@
  * same-origin default when the API is served elsewhere.
  */
 import { defineEnvVars } from '@sveltejs/kit/env';
+import { normalizeAudioBase } from './lib/audio.ts';
 
 export const variables = defineEnvVars({
 	PUBLIC_API_BASE: {
@@ -20,5 +21,13 @@ export const variables = defineEnvVars({
 		description:
 			'Cloudflare Web Analytics beacon token — optional; get it from the CF dashboard ' +
 			'(Web Analytics → enable reikun.app → copy the JS snippet token). Empty string disables the beacon.'
+	},
+	PUBLIC_AUDIO_BASE: {
+		public: true,
+		static: true,
+		schema: normalizeAudioBase,
+		description:
+			'Origin serving the pre-rendered audio clips (for example https://audio.reikun.app). ' +
+			'Empty hides the Listen button; a relative path such as /audio is same-origin.'
 	}
 });

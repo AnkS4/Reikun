@@ -18,6 +18,11 @@
 /licenses/*.txt
   Content-Type: text/plain; charset=utf-8
 
+# Audio clip index: updated as phases ship, so revalidate instead of pinning.
+/audio/v1/headwords.json
+  Cache-Control: no-cache
+  Content-Type: application/json; charset=utf-8
+
 /theme-init.js
   Cache-Control: no-cache
 

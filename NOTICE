@@ -56,6 +56,18 @@ Fonts — IBM Plex Sans, IBM Plex Sans JP, IBM Plex Sans Devanagari
     and Reikun Sans Devanagari. They are distributed with the OFL
     at web/static/fonts/OFL.txt. Some brand artwork uses outlines from the fonts.
 
+Synthetic voice audio — VOICEVOX Nemo
+    https://voicevox.hiroshiba.jp/nemo/term
+    https://github.com/VOICEVOX/voicevox_nemo_engine
+    Headword audio clips are synthetic speech generated with VOICEVOX Nemo
+    (engine 0.26.0, speaker Nemo Female 6). The clips are hosted separately
+    from this repository and are not part of the Apache-2.0-licensed source
+    distribution. VOICEVOX Nemo output terms require credit and prohibit
+    machine-learning use, alongside the other restrictions in the terms
+    linked above. Reikun labels the clips as synthetic speech and does not
+    offer them for reuse; these are Reikun's distribution choices, not
+    additional restrictions attributed to VOICEVOX Nemo.
+
 Japanese data
 -------------
 
