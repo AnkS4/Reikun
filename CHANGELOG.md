@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Japanese result cards align the Common badge with Listen.
-- About pages use the same heading style for Licenses & credits as the other sections, and the linked notices clarify data provenance and include credits for code bundled inside DOMPurify.
+- About pages use the same heading style for Licenses & credits as the other sections, and the linked notices clarify data provenance and credit code bundled inside DOMPurify in production and local preview.
 
 ## [1.6.1] - 2026-12-17
 

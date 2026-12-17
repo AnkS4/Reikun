@@ -45,6 +45,9 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 `;
 
-const reportFile = new URL('../build/licenses/browser.txt', import.meta.url);
-const report = readFileSync(reportFile, 'utf8');
-writeFileSync(reportFile, `${notices}\n${report}`);
+// The Worker serves the adapter output; Vite preview serves the client output.
+for (const directory of ['build', '.svelte-kit/output/client']) {
+	const reportFile = new URL(`../${directory}/licenses/browser.txt`, import.meta.url);
+	const report = readFileSync(reportFile, 'utf8');
+	writeFileSync(reportFile, `${notices}\n${report}`);
+}
