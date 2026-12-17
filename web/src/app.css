@@ -1601,10 +1601,12 @@ a.kanji-tip {
 	color: var(--text);
 }
 
-/* Pre-rendered headword pronunciation: same quiet chip grammar as the card's
-   copy key, tinted indigo so it reads as the primary action next to the word. */
-.btn.tertiary.listen-btn {
+.result-head > .common-badge,
+.result-head > .listen-btn {
 	align-self: center;
+}
+
+.btn.tertiary.listen-btn {
 	gap: 0.35rem;
 	padding: 0.3rem 0.68rem;
 	border-radius: var(--radius-pill);

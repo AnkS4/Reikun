@@ -126,7 +126,7 @@
 <div class="result-card" {style} class:kbd-active={active}>
 	<div class="result-head">
 		<span class="headword" lang="ja"><Ruby parts={result.ruby} /></span>
-		{#if result.is_common}<span class="badge">{t('common')}</span>{/if}
+		{#if result.is_common}<span class="badge common-badge">{t('common')}</span>{/if}
 		{#if audioSrc}<ListenButton src={audioSrc} />{/if}
 		<button
 			type="button"
