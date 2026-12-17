@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-17
+
 ### Changed
 - Docker builds no longer pull `docker/dockerfile:1`: the `# syntax` directive is removed from both Dockerfiles, which use only classic instructions. CI image builds stop failing on Docker Hub's 429 rate limit.
 
 ### Fixed
 - Toggling romaji on the Japanese SPA home page no longer clears text typed in the search box; the box is reset only when the `?q=` query changes.
+- Versions: API 1.6.1 (pyproject + openapi), web 1.6.1
 
 ## [1.6.0] - 2026-12-16
 
