@@ -2480,10 +2480,12 @@ def _about_page(
 <h2>{esc(_t(lang, "howItWorks"))}</h2>
 <p>{how}</p>
 </section>
-<section>
-<h2 id="data-sources">{esc(_t(lang, "dataSources"))}</h2>
+<section id="data-sources">
+<h2>{esc(_t(lang, "dataSources"))}</h2>
 <ul class="about-sources">{"".join(source_rows)}</ul>
-<h3>{esc(_t(lang, "credits"))}</h3>
+</section>
+<section id="licenses">
+<h2>{esc(_t(lang, "credits"))}</h2>
 <ul>{"".join(license_rows)}</ul>
 </section>
 {extra_sections}

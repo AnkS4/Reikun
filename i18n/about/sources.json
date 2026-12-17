@@ -2,26 +2,34 @@
 	"ja": [
 		{
 			"label": "aboutDictionaryData",
-			"links": [{"name": "JMdict", "url": "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"}],
-			"detail": "Jim Breen and EDRDG · CC BY-SA 4.0"
+			"links": [
+				{"name": "JMdict", "url": "https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"},
+				{"name": "EDRDG licence statement", "url": "https://www.edrdg.org/edrdg/licence.html"}
+			],
+			"detail": "James William Breen and EDRDG · CC BY-SA 4.0"
 		},
 		{
 			"label": "kanjiBold",
 			"links": [{"name": "KANJIDIC2", "url": "https://www.edrdg.org/wiki/KANJIDIC_Project.html"}],
-			"detail": "Jim Breen and EDRDG · CC BY-SA 4.0"
+			"detail": "James William Breen and EDRDG · CC BY-SA 4.0"
 		},
 		{
 			"label": "esExamples",
 			"links": [
-				{"name": "Tanaka Corpus", "url": "https://www.edrdg.org/wiki/Tanaka_Corpus.html"},
-				{"name": "Tatoeba", "url": "https://tatoeba.org/"}
+				{"name": "Tatoeba", "url": "https://tatoeba.org/en/downloads"},
+				{"name": "Tanaka Corpus", "url": "https://www.edrdg.org/wiki/Tanaka_Corpus.html"}
 			],
-			"detail": "Via JMdict · CC BY 2.0 FR"
+			"detail": "Examples via JMdict from Tatoeba (CC BY 2.0 FR), including material from the original public-domain Tanaka Corpus."
 		},
 		{
 			"label": "aboutStrokeOrder",
 			"links": [{"name": "KanjiVG", "url": "https://kanjivg.tagaini.net/"}],
 			"detail": "Ulrich Apel · CC BY-SA 3.0"
+		},
+		{
+			"label": "aboutFrequency",
+			"links": [{"name": "wordfreq", "url": "https://github.com/rspeer/wordfreq#license"}],
+			"detail": "Robyn Speer · Apache-2.0 software and CC BY-SA 4.0 frequency data"
 		},
 		{
 			"label": "aboutPronunciation",
@@ -36,14 +44,14 @@
 				{"name": "Spanish Wiktionary", "url": "https://es.wiktionary.org/"},
 				{"name": "English Wiktionary", "url": "https://en.wiktionary.org/"},
 				{"name": "wiktextract", "url": "https://github.com/tatuylonen/wiktextract"},
-				{"name": "Kaikki.org", "url": "https://kaikki.org/"}
+				{"name": "Kaikki.org", "url": "https://kaikki.org/dictionary/Spanish/index.html"}
 			],
 			"detail": "Wiktionary contributors · CC BY-SA 4.0. Extracted with wiktextract; English glosses via Kaikki.org."
 		},
 		{
 			"label": "esExamples",
-			"links": [{"name": "Tatoeba", "url": "https://tatoeba.org/"}],
-			"detail": "Linked Spanish–English examples · CC BY 2.0 FR"
+			"links": [{"name": "Tatoeba", "url": "https://tatoeba.org/en/downloads"}],
+			"detail": "Linked Spanish–English examples from the CC BY 2.0 FR exports. Some sentences are also available under CC0 1.0."
 		},
 		{
 			"label": "aboutFrequency",

@@ -9,6 +9,7 @@ hero are verified without them).
 import json
 import re
 import time
+from pathlib import Path
 from urllib.parse import quote, unquote
 
 import pytest
@@ -936,17 +937,20 @@ def _bare_result(**extra) -> dict:
 
 def test_lite_license_documents_are_available_from_about() -> None:
     page = client.get("/lite/about")
-    for name, expected in (
-        ("reikun.txt", "Apache License"),
-        ("third-party.txt", "Cole Bemis"),
-        ("fonts.txt", 'Reserved Font Name "Plex"'),
+    section = page.text.split('<section id="licenses">', 1)[1].split("</section>", 1)[0]
+    assert "<h2>Licenses &amp; credits</h2>" in section
+    root = Path(__file__).resolve().parents[1]
+    for name, source in (
+        ("reikun.txt", "LICENSE"),
+        ("third-party.txt", "NOTICE"),
+        ("fonts.txt", "web/static/fonts/OFL.txt"),
     ):
         url = f"/lite/licenses/{name}"
-        assert f'href="{url}"' in page.text
+        assert f'href="{url}"' in section
         document = client.get(url)
         assert document.status_code == 200
         assert document.headers["content-type"].startswith("text/plain")
-        assert expected in document.text
+        assert document.text == (root / source).read_text(encoding="utf-8")
     assert client.get("/lite/licenses/LICENSE").status_code == 404
 
 

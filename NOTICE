@@ -1,5 +1,6 @@
 Reikun — NOTICE
 
+Copyright 2026 Aniket Satbhai
 Reikun's original code is licensed under Apache-2.0 (see LICENSE).
 The third-party software, data and media below retain their own licences.
 
@@ -8,7 +9,9 @@ Interface assets
 
 Icons — Lucide Icons
     https://github.com/lucide-icons/lucide (package: lucide-static)
-    ISC License; Feather-derived icons (including search and moon) are MIT.
+    Lucide is ISC-licensed; see the upstream LICENSE for the full list of
+    Feather-derived icons covered by the MIT notice below (including search
+    and moon).
     Inline SVG bodies in web/src/lib/icons.ts; a compiled subset ships in
     app/static/lite-icons.woff2. Both trace the same 24×24, 2px-stroke
     glyph outlines.
@@ -51,7 +54,7 @@ Icons — Lucide Icons
 
 Fonts — IBM Plex Sans, IBM Plex Sans JP, IBM Plex Sans Devanagari
     https://github.com/IBM/plex
-    SIL Open Font License 1.1 — Copyright © IBM Corp. with Reserved Font Name "Plex"
+    SIL Open Font License 1.1 — Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
     Reikun's modified WOFF2 subsets are named Reikun Sans, Reikun Sans JP,
     and Reikun Sans Devanagari. They are distributed with the OFL
     at web/static/fonts/OFL.txt. Some brand artwork uses outlines from the fonts.
@@ -62,11 +65,11 @@ Synthetic voice audio — VOICEVOX Nemo
     Headword audio clips are synthetic speech generated with VOICEVOX Nemo
     (engine 0.26.0, speaker Nemo Female 6). The clips are hosted separately
     from this repository and are not part of the Apache-2.0-licensed source
-    distribution. VOICEVOX Nemo output terms require credit and prohibit
-    machine-learning use, alongside the other restrictions in the terms
-    linked above. Reikun labels the clips as synthetic speech and does not
-    offer them for reuse; these are Reikun's distribution choices, not
-    additional restrictions attributed to VOICEVOX Nemo.
+    distribution. The VOICEVOX Nemo output terms allow commercial and
+    noncommercial use with credit, subject to their restrictions, which
+    include a prohibition on machine-learning use. Reikun labels the clips
+    as synthetic speech and does not offer a separate licence to reuse them.
+    See the linked VOICEVOX Nemo terms for the full conditions.
 
 Japanese data
 -------------
@@ -75,26 +78,31 @@ Dictionary data — JMdict and KANJIDIC2
     https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html
     https://www.edrdg.org/wiki/KANJIDIC_Project.html
     https://www.edrdg.org/edrdg/licence.html
+    https://creativecommons.org/licenses/by-sa/4.0/
     Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0) —
     James William Breen and the Electronic Dictionary Research and Development
     Group (EDRDG). Reikun extracts and indexes this data in its Japanese search
-    collection, headword index and kanji table. See the EDRDG licence statement
-    above for attribution and update requirements.
+    collection, headword index and kanji table. The JMdict- and KANJIDIC2-derived
+    data is distributed under CC BY-SA 4.0. See the EDRDG licence statement
+    above for its attribution and regular update requirements.
 
 Japanese examples — Tatoeba / Tanaka Corpus via JMdict
     https://www.edrdg.org/wiki/Tanaka_Corpus.html
     https://tatoeba.org/en/downloads
     https://creativecommons.org/licenses/by/2.0/fr/
-    Creative Commons Attribution 2.0 France (CC BY 2.0 FR) — Tatoeba / Tanaka Corpus
-    Reikun selects bilingual pairs from the JMdict example edition and links
-    to the source sentence when JMdict supplies its Tatoeba ID.
+    Tatoeba's exports are released under Creative Commons Attribution 2.0
+    France (CC BY 2.0 FR). Some Japanese–English pairs originate in the
+    public-domain Tanaka Corpus, compiled by Yasuhito Tanaka and his students.
+    Reikun selects pairs from the JMdict example edition and links to the
+    Tatoeba sentence when JMdict supplies its ID.
 
 Stroke-order diagrams — KanjiVG
     https://kanjivg.tagaini.net/
     Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0) — Ulrich Apel
     https://creativecommons.org/licenses/by-sa/3.0/
-    Reikun extracts stroke paths and labels into data/processed/ja/strokes.json
-    and restyles and animates them in the UI.
+    Reikun extracts stroke paths and labels into data/processed/ja/strokes.json,
+    restyles the diagrams in Lite and adds animation in the full web app.
+    The extracted paths and adapted diagrams are distributed under CC BY-SA 3.0.
 
 Spanish data
 ------------
@@ -122,9 +130,19 @@ Spanish examples — Tatoeba
     https://creativecommons.org/licenses/by/2.0/fr/
     Creative Commons Attribution 2.0 France (CC BY 2.0 FR) —
     Tatoeba sentence contributors. Reikun selects linked Spanish–English
-    examples and retains source sentence IDs and available contributor names.
+    examples from the exports and retains source sentence IDs and available
+    contributor names. Tatoeba also makes some sentences available under
+    CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
-Spanish frequency estimates — wordfreq
+Spanish pronunciation recordings — Wikimedia Commons
+    https://commons.wikimedia.org/
+    Reikun links to the Commons file page for each recording, where the
+    recording, creator credit and applicable licence are available.
+
+Frequency data
+--------------
+
+Japanese and Spanish frequency estimates — wordfreq
     https://github.com/rspeer/wordfreq#license
     Copyright 2022 Robyn Speer; Apache License 2.0 for the software and
     CC BY-SA 4.0 for the included frequency data. Reikun uses the estimates
@@ -134,11 +152,6 @@ Spanish frequency estimates — wordfreq
     the Leeds Internet Corpus, Wikipedia, ParaCrawl, and OPUS/OpenSubtitles.
     The SUBTLEX lists by Marc Brysbaert and co-authors are freely available:
     https://crr.ugent.be/programs-data/subtitle-frequencies
-
-Spanish pronunciation recordings — Wikimedia Commons
-    https://commons.wikimedia.org/
-    Reikun links to the Commons file page for each recording, where the
-    recording, creator credit and applicable licence are available.
 
 Software and local model artifacts
 ----------------------------------
@@ -160,6 +173,7 @@ FastEmbed and Qdrant — Apache-2.0
     included in Reikun's distribution.
 
 Snowball algorithms (via FastEmbed's py-rust-stemmers dependency)
+    The py-rust-stemmers bindings are MIT-licensed (Copyright (c) 2024 qdrant).
     https://github.com/qdrant/rust-stemmers/blob/master/algorithms/LICENSE
     Copyright (c) 2001, Dr Martin Porter
     Copyright (c) 2004,2005, Richard Boulton
@@ -190,8 +204,9 @@ Snowball algorithms (via FastEmbed's py-rust-stemmers dependency)
     SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Bundled browser dependencies
-    The frontend build publishes the licences for bundled npm code in
-    /licenses/browser.txt. See web/package-lock.json for pinned versions.
+    The frontend build publishes upstream licence texts and supplemental
+    notices for bundled browser code in /licenses/browser.txt.
+    See web/package-lock.json for pinned npm versions.
     Python packages and container base tools retain their upstream licences
     and notices in their own distributions; see pyproject.toml and uv.lock
     for Python dependencies. The backend container also installs Debian's

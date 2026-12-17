@@ -242,11 +242,11 @@ Single-run scores; one-query gaps are within the paraphrase suite's ±1 jitter. 
 
 - **JMdict**: Japanese-English dictionary data © Jim Breen & EDRDG (CC BY-SA 4.0)
 - **KANJIDIC2**: Kanji dictionary data © Jim Breen & EDRDG (CC BY-SA 4.0)
-- **Tanaka Corpus / Tatoeba**: Example sentences (CC BY 2.0 FR)
+- **Tatoeba via JMdict**: Japanese–English examples (CC BY 2.0 FR), including material from the original public-domain Tanaka Corpus
 - **KanjiVG**: Kanji stroke order diagrams © Ulrich Apel (CC BY-SA 3.0)
 - **Spanish and English Wiktionary**: Spanish definitions, forms, etymologies and English glosses (CC BY-SA 4.0)
 - **Spanish–English Tatoeba**: Linked examples with source IDs and contributor credits (CC BY 2.0 FR)
-- **wordfreq**: Spanish frequency estimates (Apache-2.0 software; CC BY-SA 4.0 frequency data)
+- **wordfreq**: Japanese and Spanish frequency estimates (Apache-2.0 software; CC BY-SA 4.0 frequency data)
 - **Synthetic headword audio**: [VOICEVOX Nemo](https://voicevox.hiroshiba.jp/nemo/term) (synthetic voice; the separately hosted clips follow its output terms)
 
 Reikun's original code is licensed under [Apache-2.0](LICENSE). The

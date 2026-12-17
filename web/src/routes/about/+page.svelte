@@ -70,7 +70,10 @@
 				</li>
 			{/each}
 		</ul>
-		<h3>{t('credits')}</h3>
+	</section>
+
+	<section id="licenses">
+		<h2>{t('credits')}</h2>
 		<ul>
 			{#each sources.licenses as license (license.label)}
 				{#if license.lite || import.meta.env.PROD}
@@ -170,11 +173,6 @@
 		text-transform: uppercase;
 		color: var(--text-faint);
 		margin: 0 0 0.75rem;
-	}
-
-	.about h3 {
-		font-size: var(--fs-base);
-		margin: var(--space-4) 0 var(--space-2);
 	}
 
 	:global(html:lang(ja)) .about h2,
