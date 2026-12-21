@@ -248,13 +248,18 @@ def segment_chip(seg: dict) -> dict:
     """One segment_japanese() part → the chip JSON the frontend renders:
     text + ruby parts, a two-gloss summary, hover detail (options), and the
     approx flag marking fallback-segmenter guesses."""
+    if suffix := seg.get("_counter_suffix"):
+        text, reading = suffix
+        ruby = [{"text": seg["text"].removesuffix(text), "rt": None}, *chip_ruby(text, reading)]
+    else:
+        ruby = chip_ruby(seg["text"], seg.get("reading") or "")
     return {
         "text": seg["text"],
         "kanji_form": seg.get("kanji_form"),
         "reading": seg.get("reading") or "",
         "meanings": seg.get("meanings") or [],
         "gloss": "; ".join((seg.get("meanings") or [])[:2]),
-        "ruby": chip_ruby(seg["text"], seg.get("reading") or ""),
+        "ruby": ruby,
         "options": seg.get("options") or [],
         "approx": bool(seg.get("approx")),
     }

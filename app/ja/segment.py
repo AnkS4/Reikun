@@ -741,9 +741,14 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
             # (7人*です*) joins the tabled reading so ruby covers the chip.
             # Untabled combos keep reading "" — no furigana over one that
             # would be wrong.
-            base = _counter_reading(num_surf, (toks[p["_start"]].norm or toks[p["_start"]].surf)[:1])
-            tail_reading = ("".join(toks[i].reading for i in range(p["_start"] + 1, p["_end"] + 1))
-                            if base else "")
+            counter = toks[p["_start"]]
+            base = _counter_reading(num_surf, counter.norm or counter.surf)
+            tail_reading = "".join(toks[i].reading for i in range(p["_start"] + 1, p["_end"] + 1))
+            # The counter portion of 1ヶ月 and 12か月 is always かげつ,
+            # even when the numeral contracts or Sudachi reads it digit by
+            # digit. Keep that suffix reading separate from a whole-chip reading.
+            if counter.norm.startswith("箇") or counter.norm in {"週間", "時間", "年間"}:
+                prev["_counter_suffix"] = (p["text"], counter.reading + tail_reading)
             prev.update(text=num_surf + p["text"], kanji_form=prev["kanji_form"] + p["text"],
                         reading=base + tail_reading if base else "",
                         meanings=[f"{num_surf} · {gloss}", *tail], _end=p["_end"])
@@ -871,7 +876,9 @@ def _segment_bare(query: str) -> list[dict] | None:
     return parts if len(parts) >= 2 else None
 
 
-_JA_RUN = re.compile(f"[{JAPANESE_RANGES}]+")  # mixed text: the Japanese prefix
+# A digit run before Japanese text belongs to the phrase (もう4ヶ月前),
+# not to an English gloss. Half-width kana include the ｹ in 4ｹ月.
+_JA_RUN = re.compile(rf"(?:[0-9\uff10-\uff19]*[{JAPANESE_RANGES}\uff66-\uff9f])+")
 
 
 def _has_separate_japanese(text: str) -> bool:

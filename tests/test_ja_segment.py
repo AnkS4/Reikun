@@ -97,6 +97,41 @@ def test_counter_chip_in_sentence_and_alone() -> None:
 
 
 @pytest.mark.parametrize(
+    "sentence,number,counter,reading",
+    [
+        ("4ヶ月前", "4", "ヶ月", "かげつ"),
+        ("もう12ヵ月前です", "12", "ヵ月", "かげつ"),
+        ("約12カ月後", "12", "カ月", "かげつ"),
+        ("1ケ月間", "1", "ケ月", "かげつ"),
+        ("10か月", "10", "か月", "かげつ"),
+        ("6箇月前", "6", "箇月", "かげつ"),
+        ("もう4ｹ月前", "4", "ｹ月", "かげつ"),
+        ("3か所で", "3", "か所で", "かしょで"),
+        ("2カ国から", "2", "カ国", "かこく"),
+        ("4時間前", "4", "時間", "じかん"),
+    ],
+)
+def test_fused_counter_has_suffix_ruby(sentence, number, counter, reading) -> None:
+    from app.ja.render import segment_chip
+
+    segments = segment_japanese(sentence)
+    chip = segment_chip(next(s for s in segments if s["text"] == number + counter))
+    prefix, *suffix = chip["ruby"]
+    assert prefix == {"text": number, "rt": None}
+    assert "".join(p["text"] for p in chip["ruby"]) == number + counter
+    assert "".join(p["rt"] or p["text"] for p in suffix) == reading
+    assert chip["reading"] == ""  # The suffix isn't a pronunciation for the whole chip.
+
+
+def test_month_counter_after_fullwidth_digits() -> None:
+    from app.ja.render import segment_chip
+
+    segments = segment_japanese("約１２カ月後")
+    counter = next(s for s in segments if s["text"] == "カ月")
+    assert segment_chip(counter)["ruby"] == [{"text": "カ月", "rt": "かげつ"}]
+
+
+@pytest.mark.parametrize(
     "sentence,chips",
     [
         # Content word + terminal copula: the copula is its own chip.
