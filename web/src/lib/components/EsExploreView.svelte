@@ -7,7 +7,6 @@
 	import { formatNumber, i18n, t } from '#lib/i18n.svelte.ts';
 	import Pager from '#lib/components/Pager.svelte';
 	import WindLoader from '#lib/components/WindLoader.svelte';
-	import { wiktionaryEntryUrl } from '#lib/lang/es.ts';
 
 	let { section }: { section: EsExploreSection } = $props();
 	const endings = ['ar', 'er', 'ir', 'pronominal'];
@@ -169,18 +168,12 @@
 							<Icon name="arrow-right" size={16} />
 						</a>
 					</div>
-				{:else}
-					<p class="es-origin-credit">
+				{:else if entry.has_conjugations || entry.source === 'es'}
+					<p class="card-link">
 						{#if entry.has_conjugations}
-							<a href="/es/conjugations?{new URLSearchParams({ word: entry.word })}">{t('conjugations')}</a> ·
-						{:else if entry.source === 'es'}
-							<a href="/es?{new URLSearchParams({ q: entry.word })}">{t('es_explore_entry')}</a> ·
-						{/if}
-						{#if entry.source === 'es'}
-							<a href={wiktionaryEntryUrl(entry.word, 'es')}>{t('es_lite_wiktionary')}</a>
-						{/if}
-						{#if entry.source === 'en'}
-							<a href={wiktionaryEntryUrl(entry.word, 'en')}>{t('es_explore_english_source')}</a>
+							<a href="/es/conjugations?{new URLSearchParams({ word: entry.word })}">{t('conjugations')}</a>
+						{:else}
+							<a href="/es?{new URLSearchParams({ q: entry.word })}">{t('es_explore_entry')}</a>
 						{/if}
 					</p>
 				{/if}
@@ -208,6 +201,6 @@
 	.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 	article { overflow-wrap: anywhere; }
 	article p { margin: var(--space-2) 0 0; }
-	.es-origin-credit { color: var(--text-muted); font-size: var(--fs-sm); }
-	.es-origin-credit a { text-decoration: underline; }
+	.card-link { color: var(--text-muted); font-size: var(--fs-sm); }
+	.card-link a { text-decoration: underline; }
 </style>

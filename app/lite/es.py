@@ -103,11 +103,7 @@ _FOOTER = """<footer>
 <a href="/es/lite/privacy">Privacy</a> ·
 <a href="https://github.com/AnkS4/Reikun" target="_blank" rel="noopener noreferrer">GitHub</a> ·
 <a href="/es/lite/about#data-sources">Licenses &amp; sources</a></p>
-<p>Dictionary data from
-<a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> and
-<a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">English Wiktionary</a>
-(Wiktionary contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
-Sentences from <a href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a>
+<p>Sentences from <a href="https://tatoeba.org/" target="_blank" rel="noopener noreferrer">Tatoeba</a>
 (<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>).</p>
 </footer>"""
 
@@ -170,17 +166,6 @@ def _origin_links(origins: list[str]) -> str:
         f'<a class="pill" rel="nofollow" href="/es/lite/etymology?lang={quote(origin, safe="")}" '
         f'lang="es">{esc(origin)}</a>'
         for origin in origins
-    )
-
-
-def _wiktionary_sources(word: str, lang: str) -> str:
-    title = quote(word.replace(" ", "_"), safe="")
-    return (
-        '<p class="es-lite-credit">'
-        f'<a href="https://es.wiktionary.org/wiki/{title}#Español" '
-        f'target="_blank" rel="noopener noreferrer">{esc(_t(lang, "es_lite_wiktionary"))}</a> · '
-        f'<a href="https://en.wiktionary.org/wiki/{title}#Spanish" '
-        'target="_blank" rel="noopener noreferrer">English Wiktionary</a></p>'
     )
 
 
@@ -252,7 +237,7 @@ def _result_card(result: dict, lang: str = "es") -> str:
             f'{esc(_t(lang, "es_lite_etymology"))}</p>{etymology}{origin_html}</section>'
             if etymology or origins else ""
         )
-        + _wiktionary_sources(reading, lang) + '</article>'
+        + '</article>'
     )
 
 
@@ -319,13 +304,13 @@ def es_lite_search(request: Request, q: str = "") -> Response:
     else:
         body += f'<p class="notice">{esc(_t(lang, "es_lite_no_results"))}</p>'
     page = _render_page(request, _t(lang, "lite_resultsTitle", query=query), body)
-    return _remember(page, request, query)
+    return _remember(page, request, query, pack="es")
 
 
 @router.get("/es/lite/history", response_class=HTMLResponse)
 def es_lite_history(request: Request) -> HTMLResponse:
     lang = _controls_lang(request)
-    recent = _read_recent(request)
+    recent = _read_recent(request, pack="es")
     body = f'<h1>{esc(_t(lang, "recentSearches"))}</h1>'
     if recent:
         # Plain pills, matching the Spanish Lite home's pinned searches.
@@ -362,7 +347,7 @@ def es_lite_conjugations(request: Request, word: str = "") -> HTMLResponse:
         f'<h1 lang="es">{esc(table["word"])}</h1><p class="pills-label">'
         f'{esc(_t(lang, "conjugations"))} ({len(table["inflected_forms"])})</p>'
     )
-    body += _wiktionary_sources(table["word"], lang) + _conjugation_tables(table["inflected_forms"], lang)
+    body += _conjugation_tables(table["inflected_forms"], lang)
     return _render_page(request, f"{_t(lang, 'conjugations')} — {table['word']}", body)
 
 
@@ -506,7 +491,7 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
             f'<h1 class="kgroup-title"><span lang="es">{esc(chosen["word"])}</span> '
             f'<span class="kgroup-total">{count}</span></h1>'
             f'<p class="kgroup-sub">{label}</p>'
-            f'{_wiktionary_sources(chosen["word"], ui_lang)}<ul class="kg-grid">{cards}</ul>'
+            f'<ul class="kg-grid">{cards}</ul>'
         )
         return _render_page(request, f"{chosen['word']} — {title}", body)
     def _card(family: dict) -> str:
@@ -522,8 +507,7 @@ def es_lite_families(request: Request, word: str = "") -> HTMLResponse:
     body = (
         f'<h1 class="kgroup-title">{esc(title)} '
         f'<span class="kgroup-total">{_fmt_count(len(families), ui_lang)}</span></h1>'
-        f'<p class="kgroup-sub">{esc(_t(ui_lang, "familiesIntro"))} '
-        '<a href="https://es.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a>.</p>'
+        f'<p class="kgroup-sub">{esc(_t(ui_lang, "familiesIntro"))}</p>'
         f'<ul class="kg-grid">{cards}</ul>'
     )
     return _render_page(request, title, body)
@@ -558,19 +542,9 @@ def _explore_card(row: dict, section: ExploreSection, lang: str) -> str:
             f'<a href="{_href("/es/lite/search", q=word)}">{esc(_t(lang, "es_explore_entry"))}</a>'
         )
         parts.append(f'<p class="conj-link">{" ".join(actions)}</p>')
-    else:
-        title = quote(word.replace(" ", "_"), safe="")
-        source = row.get("source", "es")
-        sources = []
-        if source == "es":
-            sources.append((f"https://es.wiktionary.org/wiki/{title}#Español", "es_lite_wiktionary"))
-        if source == "en":
-            sources.append((f"https://en.wiktionary.org/wiki/{title}#Spanish", "es_explore_english_source"))
-        credits = " · ".join(f'<a href="{url}">{esc(_t(lang, label))}</a>' for url, label in sources)
-        if source == "es":
-            link = _href("/es/lite/search", q=word)
-            credits = f'<a href="{link}">{esc(_t(lang, "es_explore_entry"))}</a> · {credits}'
-        parts.append(f'<p class="es-lite-credit">{credits}</p>')
+    elif row.get("source", "es") == "es":
+        link = _href("/es/lite/search", q=word)
+        parts.append(f'<p class="es-lite-credit"><a href="{link}">{esc(_t(lang, "es_explore_entry"))}</a></p>')
     parts.append("</article>")
     return "".join(parts)
 

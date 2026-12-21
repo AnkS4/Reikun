@@ -2,7 +2,7 @@
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import EsSentenceExamples from '#lib/components/EsSentenceExamples.svelte';
-	import { esPosLabel, wiktionaryEntryUrl, type EsResult } from '#lib/lang/es.ts';
+	import { esPosLabel, type EsResult } from '#lib/lang/es.ts';
 
 	/**
 	 * One Spanish-pack result card. Same visual language as the ja
@@ -67,11 +67,6 @@
 			{/if}
 		</section>
 	{/if}
-
-	<p class="es-origin-credit">
-		<a href={wiktionaryEntryUrl(result.reading, 'es')} target="_blank" rel="noopener noreferrer">Spanish Wiktionary</a> ·
-		<a href={wiktionaryEntryUrl(result.reading, 'en')} target="_blank" rel="noopener noreferrer">English Wiktionary</a>
-	</p>
 
 	{#if result.conjugationCount}
 		<div class="conj-section">

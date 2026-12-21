@@ -24,15 +24,6 @@
 		</p>
 		{#if pack === 'es'}
 			<p class="footer-data">
-				Dictionary data from <a
-					href="https://es.wiktionary.org/"
-					target="_blank"
-					rel="noopener noreferrer">Spanish Wiktionary</a
-				> and <a
-					href="https://en.wiktionary.org/"
-					target="_blank"
-					rel="noopener noreferrer">English Wiktionary</a
-				> (Wiktionary contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>).
 				Sentences from <a
 					href="https://tatoeba.org/"
 					target="_blank"

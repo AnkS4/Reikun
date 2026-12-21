@@ -49,7 +49,7 @@ def test_spanish_lite_home_is_spanish_static_and_branded() -> None:
     assert "/es/lite/etymology" in page.text and "/es/lite/families" in page.text
     assert "/es/lite/conjugations" not in page.text.split("<main", 1)[1]
     assert "kanji" not in page.text.lower()
-    assert "About</a>" in page.text and "Dictionary data from" in page.text
+    assert "About</a>" in page.text and "Licenses &amp; sources" in page.text
     assert "Acerca de" not in page.text and "Wikcionario" not in page.text
     assert "<script" not in page.text.lower()
 
@@ -99,12 +99,15 @@ def test_spanish_lite_search_is_server_rendered_and_updates_shared_history(monke
     assert 'href="/es/lite/conjugations?word=hablar"' in page.text
     assert "Ayer hablé con Ana." in page.text
     assert 'href="https://tatoeba.org/en/sentences/show/101"' in page.text
-    assert "lite_recent=" in page.headers.get("set-cookie", "")
+    assert "lite_recent_es=" in page.headers.get("set-cookie", "")
+    assert "wiktionary.org" not in page.text
 
 
-def test_spanish_lite_history_reads_the_shared_cookie() -> None:
+def test_lite_history_is_separate_by_edition() -> None:
     client.cookies.clear()
-    client.cookies.set("lite_recent", quote(json.dumps(["sobremesa"]), safe=""))
+    client.cookies.set("lite_recent", quote(json.dumps(["old-mixed-search"]), safe=""))
+    client.cookies.set("lite_recent_es", quote(json.dumps(["sobremesa"]), safe=""), domain="testserver.local")
+    client.cookies.set("lite_recent_ja", quote(json.dumps(["走る"]), safe=""))
     try:
         history = client.get("/es/lite/history")
         assert history.status_code == 200
@@ -112,6 +115,14 @@ def test_spanish_lite_history_reads_the_shared_cookie() -> None:
         assert 'href="/es/lite/search?q=sobremesa"' in history.text
         assert '<a class="icon-link" href="/es/lite/history" title="Búsquedas recientes"' in history.text
         assert 'aria-current="page"><span class="icon icon-history"' in history.text
+        assert "走る" not in history.text and "old-mixed-search" not in history.text
+        japanese = client.get("/lite/history").text
+        assert ">走る</a>" in japanese and "sobremesa" not in japanese and "old-mixed-search" not in japanese
+
+        cleared = client.post("/lite/recent/clear", data={"next": "/es/lite/history"})
+        assert "sobremesa" not in cleared.text
+        assert 'lite_recent_es="[]"' in cleared.history[0].headers["set-cookie"]
+        assert ">走る</a>" in client.get("/lite/history").text
     finally:
         client.cookies.clear()
 
@@ -142,10 +153,11 @@ def test_spanish_lite_etymology_and_conjugations_use_pack_data(monkeypatch: pyte
     assert facets.status_code == 200
     assert 'href="/es/lite/etymology?lang=lat%C3%ADn"' in facets.text
     entries = client.get("/es/lite/etymology", params={"lang": "latín"}, headers=headers)
-    assert "Del latín casa (choza)." in entries.text and "Wikcionario en español" in entries.text
+    assert "Del latín casa (choza)." in entries.text and "wiktionary.org" not in entries.text
     conjugations = client.get("/es/lite/conjugations", params={"word": "hablar"}, headers=headers)
     assert conjugations.status_code == 200
     assert "hablo" in conjugations.text and 'lang="es"' in conjugations.text
+    assert "wiktionary.org" not in conjugations.text
 
 
 def test_kanji_group_freq_page_labels(monkeypatch) -> None:
@@ -494,7 +506,7 @@ def test_spanish_status_chip_probes_the_spanish_collection(monkeypatch: pytest.M
 
 def test_recent_cookie_is_only_displayed_on_the_private_history_page() -> None:
     value = quote(json.dumps(["走る"], separators=(",", ":")), safe="")
-    client.cookies.set("lite_recent", value)
+    client.cookies.set("lite_recent_ja", value)
     try:
         home = client.get("/lite")
         assert 'href="/lite/history"' in home.text
@@ -514,7 +526,7 @@ def test_recent_clear_redirects_and_writes_empty_shared_list() -> None:
     r = client.post("/lite/recent/clear", data={"next": "/lite/history"}, follow_redirects=False)
     assert r.status_code == 303
     assert r.headers["location"] == "/lite/history"
-    assert 'lite_recent="[]"' in r.headers.get("set-cookie", "")  # starlette quotes the value
+    assert 'lite_recent_ja="[]"' in r.headers.get("set-cookie", "")  # starlette quotes the value
 
 
 def test_recent_cookie_shared_shape_stays_within_browser_budget() -> None:
@@ -524,12 +536,12 @@ def test_recent_cookie_shared_shape_stays_within_browser_budget() -> None:
     # over-long entries dropped, and the count closes on the SPA's list cap.
     long_items = [f"通{'語' * 120}" for _ in range(4)]  # 4 items x ~121 chars
     value = quote(json.dumps(long_items, separators=(",", ":")), safe="")
-    client.cookies.set("lite_recent", value)
+    client.cookies.set("lite_recent_ja", value)
     try:
         r = client.get("/lite/search", params={"q": "日"}, follow_redirects=False)
         set_cookie = r.headers.get("set-cookie", "")
-        assert "lite_recent=" in set_cookie
-        encoded = set_cookie.split("lite_recent=")[1].split(";")[0]
+        assert "lite_recent_ja=" in set_cookie
+        encoded = set_cookie.split("lite_recent_ja=")[1].split(";")[0]
         assert len(encoded) <= 2400  # browsers cap a cookie near 4KB
         stored = json.loads(unquote(encoded))
         assert stored[0] == "日"  # newest entry always kept
@@ -545,7 +557,7 @@ def test_recent_cookie_dedupes_duplicate_entries() -> None:
     # may hold a duplicate, which would render twice in the pills. The newest
     # occurrence wins (the list is newest-first), order and cap otherwise.
     value = quote(json.dumps(["走る", "犬", "走る", "猫"], separators=(",", ":")), safe="")
-    client.cookies.set("lite_recent", value)
+    client.cookies.set("lite_recent_ja", value)
     try:
         history = client.get("/lite/history")
         assert history.text.count('>走る</a>') == 1
@@ -563,7 +575,7 @@ def test_recent_cookie_drops_lone_surrogates() -> None:
     # request until the cookie was cleared. The reader drops what can't survive
     # UTF-8; the valid entries still render.
     value = quote(json.dumps(["\ud83d", "走る", "犬"], separators=(",", ":")), safe="")
-    client.cookies.set("lite_recent", value)
+    client.cookies.set("lite_recent_ja", value)
     try:
         history = client.get("/lite/history")
         assert history.status_code == 200
@@ -695,9 +707,9 @@ def test_random_kanji_redirects_to_card() -> None:
     # The pick joins the shared recents cookie — the same channel the SPA
     # reads — so the homepage pills show it after the redirect.
     set_cookie = r.headers.get("set-cookie", "")
-    assert "lite_recent=" in set_cookie
+    assert "lite_recent_ja=" in set_cookie
     char = unquote(r.headers["location"].rsplit("/", 1)[-1].split("?")[0])
-    encoded = set_cookie.split("lite_recent=")[1].split(";")[0].strip('"')
+    encoded = set_cookie.split("lite_recent_ja=")[1].split(";")[0].strip('"')
     assert json.loads(unquote(encoded))[0] == char
 
 
@@ -1230,7 +1242,8 @@ def test_spanish_lite_about_reuses_the_shared_document() -> None:
     page = client.get("/es/lite/about", headers={"cookie": "lite_lang=es"})
     assert 'class="about"' in page.text and 'id="lite"' in page.text
     assert "Reikun v" in page.text
-    assert "Wiktionary" in page.text and "Tatoeba" in page.text
+    assert "Wiktionary" not in page.text and "Tatoeba" in page.text
+    assert 'href="/lite/licenses/third-party.txt"' in page.text
     assert 'class="about-sources"' in page.text and "Wikimedia Commons" in page.text
     assert "VOICEVOX Nemo" not in page.text
     assert "JMdict" not in page.text and "KanjiVG" not in page.text

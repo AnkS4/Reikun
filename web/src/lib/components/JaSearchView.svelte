@@ -240,7 +240,7 @@
 			error = '';
 			return;
 		}
-		if (changedQuery) pushRecent(q);
+		if (changedQuery) pushRecent('ja', q);
 		runSearch(q);
 	});
 
@@ -328,7 +328,7 @@
 		if (v === committed) {
 			if (isKanji(v)) scrollToKanji();
 			if (v) {
-				pushRecent(v);
+				pushRecent('ja', v);
 				runSearch(v);
 			}
 		} else setQuery(v);

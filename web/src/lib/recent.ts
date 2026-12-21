@@ -1,16 +1,11 @@
-// Last few searches. Two stores with one shared truth: the `lite_recent`
-// cookie is the cross-variant channel with the server-rendered lite UI
-// (app/lite.py reads and writes the same cookie; cookies are not port-scoped,
-// the same trick as the lite_theme sync — whichever variant searched last
-// wins). localStorage keeps this browser's copy around for when cookies are
-// blocked (in-app browsers, Safari "Block all cookies"): without the shared
-// channel those browsers still get per-browser history. Every cookie access
-// is best-effort — a blocked/oversized cookie degrades to the local copy.
-import { safeStorage } from '#lib/storage.ts';
+// Each edition shares its history cookie with Lite, with localStorage as a
+// fallback. The old unscoped history can't be assigned to either edition.
+import type { Pack } from '#lib/lang/pack.ts';
+import { safeCookie, safeStorage } from '#lib/storage.ts';
 
-const KEY = 'reikun:recent';
-// Must match app/lite.py: cookie name, cap, per-entry length and age.
-const COOKIE = 'lite_recent';
+const storageKey = (pack: Pack) => `reikun:recent:${pack}`;
+// Must match app/lite/__init__.py: cookie name, cap, per-entry length and age.
+const cookieName = (pack: Pack) => `lite_recent_${pack}`;
 const MAX = 8;
 const MAX_CHARS = 150; // matches the API's query cap — never render junk from a tampered entry
 const COOKIE_BUDGET = 2400; // encoded value must stay under the ~4KB browser cap (lite enforces the same)
@@ -45,14 +40,9 @@ function normalize(list: unknown): string[] | null {
 		.slice(0, MAX);
 }
 
-function readCookie(): string[] | null {
-	let raw: string | undefined;
-	try {
-		raw = document.cookie.match(/(?:^|;\s*)lite_recent=([^;]*)/)?.[1];
-	} catch {
-		return null;
-	}
-	if (raw === undefined) return null; // absent → caller falls back to localStorage
+function readCookie(pack: Pack): string[] | null {
+	let raw = safeCookie.get(cookieName(pack));
+	if (raw === null) return null; // absent → caller falls back to localStorage
 	try {
 		raw = decodeURIComponent(raw).replace(/^"|"$/g, ''); // servers may quote the value ("[]")
 	} catch {
@@ -69,49 +59,41 @@ function readCookie(): string[] | null {
 /** Write the shared cookie within the size budget (newest first; the oldest
  * entries fall off first). Best-effort: blocked storage throws and is
  * swallowed — the localStorage copy still records the history. */
-function writeCookie(list: string[]): void {
+function writeCookie(pack: Pack, list: string[]): void {
 	for (let n = list.length; n >= 1; n--) {
 		const encoded = encodeURIComponent(JSON.stringify(list.slice(0, n)));
 		// Percent-encoding emits ASCII only, so this .length is the byte count.
 		if (encoded.length > COOKIE_BUDGET && n > 1) continue;
-		try {
-			document.cookie = `${COOKIE}=${encoded}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax`;
-		} catch {
-			// cookie storage blocked — localStorage already has this entry
-		}
+		safeCookie.set(`${cookieName(pack)}=${encoded}; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax`);
 		return;
 	}
 }
 
-function readLocal(): string[] | null {
+function readLocal(pack: Pack): string[] | null {
 	let value: unknown;
 	try {
-		value = JSON.parse(safeStorage.get(KEY) ?? 'null');
+		value = JSON.parse(safeStorage.get(storageKey(pack)) ?? 'null');
 	} catch {
 		return null;
 	}
 	return normalize(value);
 }
 
-export function loadRecent(): string[] {
-	const shared = readCookie();
+export function loadRecent(pack: Pack): string[] {
+	const shared = readCookie(pack);
 	if (shared !== null) {
 		// The cookie is authoritative — keep this browser's fallback aligned.
-		try {
-			safeStorage.set(KEY, JSON.stringify(shared));
-		} catch {
-			// blocked storage
-		}
+		safeStorage.set(storageKey(pack), JSON.stringify(shared));
 		return shared;
 	}
 	// No (or unreadable) shared cookie: this browser's own list — and seed the
 	// shared channel from it so the other variant picks the history up.
-	const local = readLocal();
-	if (local !== null) writeCookie(local);
+	const local = readLocal(pack);
+	if (local !== null) writeCookie(pack, local);
 	return local ?? [];
 }
 
-export function pushRecent(raw: string): string[] {
+export function pushRecent(pack: Pack, raw: string): string[] {
 	// Enforce the per-entry cap at write time: the read path's normalize()
 	// drops over-long entries wholesale, so storing a long paste raw would
 	// bloat the shared cookie past lite's cap and then silently vanish on the
@@ -119,30 +101,18 @@ export function pushRecent(raw: string): string[] {
 	// whitespace shell would never dedupe against the trimmed queries
 	// already stored around it.
 	const q = cpTrunc(raw.trim(), MAX_CHARS);
-	if (!q) return loadRecent(); // nothing worth storing — keep the list as-is
-	const list = [q, ...loadRecent().filter((x) => x !== q)].slice(0, MAX);
-	try {
-		safeStorage.set(KEY, JSON.stringify(list));
-	} catch {
-		// blocked storage — cookie below still carries the shared record
-	}
-	writeCookie(list);
+	if (!q) return loadRecent(pack); // nothing worth storing — keep the list as-is
+	const list = [q, ...loadRecent(pack).filter((x) => x !== q)].slice(0, MAX);
+	safeStorage.set(storageKey(pack), JSON.stringify(list));
+	writeCookie(pack, list);
 	return list;
 }
 
-export function clearRecent(): void {
-	try {
-		safeStorage.remove(KEY);
-	} catch {
-		// blocked storage
-	}
+export function clearRecent(pack: Pack): void {
+	safeStorage.remove(storageKey(pack));
 	// Store the empty list in the shared cookie (don't just expire it): the
 	// lite UI reads this cookie server-side, and an *absent* cookie would tell
 	// both variants "unknown — fall back to local history", resurrecting the
 	// cleared list. An explicit [] is the cleared tombstone every reader honours.
-	try {
-		document.cookie = `${COOKIE}=[]; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax`;
-	} catch {
-		// blocked cookie storage
-	}
+	safeCookie.set(`${cookieName(pack)}=[]; Path=/; Max-Age=${MAX_AGE}; SameSite=Lax`);
 }

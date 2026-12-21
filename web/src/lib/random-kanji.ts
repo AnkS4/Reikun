@@ -10,7 +10,7 @@ export async function openRandomKanji(level: Level, stillHere: () => boolean): P
 	const char = await apiRandomKanji(level);
 	if (!stillHere()) return;
 	// Random lookups belong in the shared history, like a search.
-	pushRecent(char);
+	pushRecent('ja', char);
 	// Kanji pages are prerendered without client data sidecars — full navigation.
 	window.location.assign(`/kanji/${encodeURIComponent(char)}`);
 }

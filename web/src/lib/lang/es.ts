@@ -25,11 +25,6 @@ import { t, type MessageKey } from '#lib/i18n.svelte.ts';
 
 type ApiResult = components['schemas']['SearchResult'];
 
-export function wiktionaryEntryUrl(word: string, edition: 'es' | 'en'): string {
-	const title = encodeURIComponent(word.replaceAll(' ', '_'));
-	return `https://${edition}.wiktionary.org/wiki/${title}#${edition === 'es' ? 'Español' : 'Spanish'}`;
-}
-
 /** Conjugation rows bucketed by mood/non-finite group, payload order kept. */
 export interface EsInflectionGroup {
 	/** Group heading, e.g. "Indicative" (plain English — see esPosLabel). */

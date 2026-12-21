@@ -72,7 +72,7 @@
 			error = '';
 			return;
 		}
-		if (changedQuery) pushRecent(q);
+		if (changedQuery) pushRecent('es', q);
 		runSearch(q);
 	});
 
@@ -116,7 +116,7 @@
 		// through ?q= so history records it.
 		if (v === committed) {
 			if (v) {
-				pushRecent(v);
+				pushRecent('es', v);
 				runSearch(v);
 			}
 		} else setQuery(v);

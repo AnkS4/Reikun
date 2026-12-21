@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Header from '#lib/components/Header.svelte';
 	import { BRAND_SHORT } from '#lib/brand.ts';
@@ -6,8 +7,13 @@
 	import { packForPath } from '#lib/lang/pack.ts';
 	import { clearRecent, loadRecent } from '#lib/recent.ts';
 
-	let recent = $state.raw(loadRecent());
-	const homeUrl = $derived(packForPath(page.url.pathname) === 'es' ? '/es' : '/');
+	const pack = $derived(packForPath(page.url.pathname));
+	let recent = $state.raw<string[]>([]);
+	const homeUrl = $derived(pack === 'es' ? '/es' : '/');
+
+	afterNavigate(({ to }) => {
+		if (to) recent = loadRecent(packForPath(to.url.pathname));
+	});
 
 	function searchHref(query: string): string {
 		const params = new URLSearchParams({ q: query });
@@ -18,7 +24,7 @@
 
 	function clearHistory() {
 		if (!recent.length) return;
-		clearRecent();
+		clearRecent(pack);
 		recent = [];
 	}
 </script>

@@ -41,12 +41,9 @@
 		{
 			"label": "aboutDictionaryData",
 			"links": [
-				{"name": "Spanish Wiktionary", "url": "https://es.wiktionary.org/"},
-				{"name": "English Wiktionary", "url": "https://en.wiktionary.org/"},
-				{"name": "wiktextract", "url": "https://github.com/tatuylonen/wiktextract"},
-				{"name": "Kaikki.org", "url": "https://kaikki.org/dictionary/Spanish/index.html"}
+				{"name": "CC BY-SA 4.0", "url": "https://creativecommons.org/licenses/by-sa/4.0/"}
 			],
-			"detail": "Wiktionary contributors · CC BY-SA 4.0. Extracted with wiktextract; English glosses via Kaikki.org."
+			"detail": "See Third-party notices below for sources and contributor attribution."
 		},
 		{
 			"label": "esExamples",

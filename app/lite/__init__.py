@@ -189,7 +189,7 @@ _THEMES = ("light", "dark")
 _FURI_COOKIE = "lite_furi"
 _TRANSLIT_COOKIE = "lite_translit"
 _THEME_COOKIE = "lite_theme"
-_RECENT_COOKIE = "lite_recent"
+_RECENT_COOKIES = {"ja": "lite_recent_ja", "es": "lite_recent_es"}
 _LANG_COOKIE = "lite_lang"
 _LANGS = ("en", "es", "hi", "ja", "mr")
 # Endonyms — a language is always named in itself, never translated.
@@ -1039,7 +1039,7 @@ def lite_search(
             title, body, status_code=status, theme=theme, controls=_controls(request),
             lang=lang, translit=translit, noindex=True,
         )
-        return _remember(page, request, query)
+        return _remember(page, request, query, pack="ja")
 
     try:
         # Heuristic rewrite only: a Lite session is AI-free by construction,
@@ -1185,7 +1185,7 @@ def lite_history(request: Request) -> HTMLResponse:
     """Show cookie-specific queries on a dedicated, non-cacheable page."""
     lang = _read_lang(request)
     title = _t(lang, "recentSearches")
-    recent = _read_recent(request)
+    recent = _read_recent(request, pack="ja")
     body = f'<h1>{esc(title)}</h1>'
     if recent:
         # Plain pills, same as the pinned searches below the Lite search box.
@@ -1207,8 +1207,12 @@ def lite_history(request: Request) -> HTMLResponse:
 def lite_recent_clear(request: Request, fields: dict[str, str] = _preference_form) -> Response:
     """Write an empty list to the shared cookie. Deleting the cookie would
     make the SPA fall back to its localStorage copy and restore the history."""
-    response = RedirectResponse(_safe_next(fields.get("next")), status_code=303, headers={"Cache-Control": "no-store"})
-    response.set_cookie(_RECENT_COOKIE, "[]", max_age=_COOKIE_MAX_AGE, samesite="lax", secure=_secure_cookie(request))
+    next_url = _safe_next(fields.get("next"))
+    pack = "es" if urlsplit(next_url).path == "/es/lite/history" else "ja"
+    response = RedirectResponse(next_url, status_code=303, headers={"Cache-Control": "no-store"})
+    response.set_cookie(
+        _RECENT_COOKIES[pack], "[]", max_age=_COOKIE_MAX_AGE, samesite="lax", secure=_secure_cookie(request),
+    )
     return response
 
 
@@ -1222,11 +1226,12 @@ def _secure_cookie(request: Request) -> bool:
     return request.url.scheme == "https" or forwarded == "https"
 
 
-def _remember[R: Response](response: R, request: Request, term: str) -> R:
-    """Add `term` to the recent-searches cookie the SPA shares, then return the response."""
+def _remember[R: Response](response: R, request: Request, term: str, *, pack: str) -> R:
+    """Record the lookup in the edition's shared Full/Lite history."""
+    cookie = _RECENT_COOKIES[pack]
     response.set_cookie(
-        _RECENT_COOKIE,
-        _recent_cookie_value(request.cookies.get(_RECENT_COOKIE, ""), term),
+        cookie,
+        _recent_cookie_value(request.cookies.get(cookie, ""), term),
         max_age=_COOKIE_MAX_AGE,
         samesite="lax",
         secure=_secure_cookie(request),
@@ -1312,9 +1317,9 @@ def _utf8_safe(item: str) -> bool:
     return True
 
 
-def _read_recent(request: Request) -> list[str]:
+def _read_recent(request: Request, *, pack: str) -> list[str]:
     try:
-        value = json.loads(unquote(request.cookies.get(_RECENT_COOKIE, "") or "[]"))
+        value = json.loads(unquote(request.cookies.get(_RECENT_COOKIES[pack], "") or "[]"))
     except Exception:
         return []
     if not isinstance(value, list):
@@ -1863,7 +1868,7 @@ def lite_kanji_random(request: Request) -> RedirectResponse:
     # A random pick is a lookup too — record it in the shared recent-searches
     # cookie so the homepage pills (and the SPA, which reads the same cookie)
     # show it, matching the full version's pushRecent on shuffle.
-    return _remember(response, request, char)
+    return _remember(response, request, char, pack="ja")
 
 
 

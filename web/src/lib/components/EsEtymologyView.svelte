@@ -51,7 +51,7 @@
 
 <svelte:head>
 	<title>{listing ? `${listing.name} — ` : ''}Etymology — Reikun</title>
-	<meta name="description" content="Browse Spanish words by source language, using Spanish Wiktionary etymology categories." />
+	<meta name="description" content="Browse Spanish words by their language of origin." />
 </svelte:head>
 
 <Header />
@@ -60,7 +60,6 @@
 		{#if listing}<span lang="es">{listing.name}</span>{:else}Etymology{/if}
 		{#if listing}<span class="kgroup-total">{formatNumber(listing.total)}</span>{/if}
 	</h1>
-	<p class="kgroup-sub">Source-language categories from <a href="https://es.wiktionary.org/">Spanish Wiktionary</a>.</p>
 
 	{#if error}
 		<p class="error-banner" role="alert">{error}</p>
