@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Japanese headword audio**: 20,108 common headwords now show a Listen button in the full Japanese edition, backed by 18,225 reviewed synthetic clips on `audio.reikun.app`. Clips load only on press, play one at a time, and carry a “Synthetic voice · VOICEVOX Nemo” credit. Lite and the Spanish edition add no playback control. The clips are hosted separately from the Apache-2.0 source and are not offered for reuse.
 
 ### Fixed
+- Japanese counter breakdowns now handle sound changes such as `3本` (さんぼん) and `六匹` (ろっぴき), distinguish `23日` (にじゅうさんにち) from `24日` (にじゅうよっか), and gloss `目` after a count as an ordinal. Standalone counter searches recognize more dictionary spellings.
 - Japanese sentence breakdowns show `かげつ` over `ヶ月` in `4ヶ月前` and recognize alternate month-counter spellings. Counters with a known reading can show furigana even when the numeral's pronunciation is uncertain.
 - Japanese and Spanish now keep separate search histories. Full and Lite still share history within each edition.
 - Spanish pages remove inline Wiktionary credits and links; attribution is available in Third-party notices.

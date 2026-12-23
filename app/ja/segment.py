@@ -12,6 +12,7 @@ import logging
 import re
 import threading
 from functools import cache
+from typing import Any
 
 from qdrant_client.models import FieldCondition, Filter, MatchValue
 from sudachipy import Dictionary as _SudachiDictionary
@@ -20,6 +21,8 @@ from sudachipy.tokenizer import Tokenizer as _SudachiTokenizer
 from app.common.embedder import warm_models
 from app.common.query_rewrite import JAPANESE_RANGES
 from app.config import COLLECTION, PROC_DIR, qdrant_client
+from app.ja.counters import COUNTER_FORMS, COUNTER_GLOSSES, COUNTER_VARIANTS, SUFFIX_READINGS
+from app.ja.counters import counter_reading as _counter_reading
 from app.ja.headword_index import PAYLOAD_FIELDS, TrieIndex, add_entry, build_trie
 from app.ja.kanji import has_kanji, is_kanji
 from app.ja.transliterate import hiragana_to_katakana, katakana_prolonged, katakana_to_hiragana
@@ -196,61 +199,8 @@ def _num_gloss(norm: str) -> str:
     return f"{float(norm):,}" if "." in norm else f"{int(norm):,}"
 
 
-# Number x counter readings the "read each piece then regularize" rule can't
-# produce (2日 is ふつか, not ににち; 4時 is よじ). The numeral+counter fuse
-# below checks this table before falling back to the honest no-furigana chip.
-_DIGITS = {2: "に", 3: "さん", 4: "よん", 5: "ご", 6: "ろく", 7: "なな", 8: "はち", 9: "きゅう"}
-_TENS = {1: "じゅう", 2: "にじゅう", 3: "さんじゅう", 4: "よんじゅう", 5: "ごじゅう",
-         6: "ろくじゅう", 7: "ななじゅう", 8: "はちじゅう", 9: "きゅうじゅう"}
-
-# Single-digit irregulars only — their multi-digit cousins are mostly regular
-# (12日 is じゅうににち; only the -3/-4 tails stay みっか/よっか, handled by the
-# compose rule below). 1日 deliberately absent: ついたち vs いちにち is a real
-# ambiguity the dictionary entry (written 一日) already resolves.
-_COUNTER_SOLO = {
-    "日": {2: "ふつか", 3: "みっか", 4: "よっか", 7: "なのか", 9: "ここのか"},
-    "人": {1: "ひとり", 2: "ふたり", 4: "よにん"},
-    "時": {4: "よじ", 7: "しちじ", 9: "くじ"},
-    "分": {1: "いっぷん", 3: "さんぷん", 4: "よんぷん", 6: "ろっぷん", 8: "はっぷん", 10: "じゅっぷん"},
-}
-
-# Whole-value irregulars that resist both digitwise routes.
-_COUNTER_FIXED = {
-    ("日", 14): "じゅうよっか",
-    ("日", 20): "はつか",
-    ("歳", 20): "はたち",
-}
-_COUNTER_TAIL = {3: "みっか", 4: "よっか"}  # 日 multi-digit: only -3/-4 stay irregular
-
-
-def _counter_reading(num: str, counter: str) -> str:
-    """The contextually correct reading of a fused counter chip, or '' when
-    the combination isn't tabled (dropping furigana beats reading it wrong).
-
-    `num` is the numeral surface ("2", "23"), `counter` the counter's lemma
-    head (人, 日, 時…). Regular combinations (25日, 3人, 30歳) stay untabled —
-    generating geminated regular readings (いっぽん/ろっぽん…) without a
-    phonology engine is how the original 25日→にじゅうごか bug happened."""
-    # isdecimal, not isdigit: "²" and "⑤" are digits that int() rejects.
-    if not num.isdecimal() or int(num[0]) == 0:
-        return ""
-    n = int(num)
-    fixed = _COUNTER_FIXED.get((counter, n))
-    if fixed:
-        return fixed
-    solo = _COUNTER_SOLO.get(counter)
-    if solo and n <= 10 and n in solo:
-        return solo[n]
-    if counter == "日" and n > 10:
-        tail = _COUNTER_TAIL.get(n % 10)
-        tens = _TENS.get(n // 10) if 1 <= n // 10 <= 9 else None
-        if tail and tens:
-            return tens + tail
-    return ""
-
-
 _KC = "零一二三四五六七八九"
-_COUNTERS_RE = re.compile(r"^(\d{1,4})((?:日|人|時|分|秒|歳|年|月|週|回|階|枚|円|匹|頭|台|杯|冊|本|個|度|番|号))$")
+_COUNTERS_RE = re.compile(r"(\d{1,4})(\D+)")
 
 
 def _kanji_number(n: int) -> str:
@@ -281,16 +231,25 @@ def _counter_alias(query: str) -> str | None:
     numeral conversion away. Digit surface stays as-is when the spelling
     isn't a headword (二十五時間…) — then the fused chip + reading table
     answer instead. Pure digits without a counter unit are untouched."""
-    if not (m := _COUNTERS_RE.match(query)):
-        return None
-    alias = _kanji_number(int(m.group(1))) + m.group(2)
-    if not alias:
+    if not (m := _COUNTERS_RE.fullmatch(query)) or m[2] not in COUNTER_FORMS or int(m[1][0]) == 0:
         return None
     # Optional, like _hiragana_alias: never build the trie (a full Qdrant
     # scroll) just to try a spelling swap.
     if _headword_index is None and not _HEADWORD_INDEX_PATH.is_file():
         return None
-    return alias if alias in headword_index() else None
+    number = _kanji_number(int(m[1]))
+    index = headword_index()
+    alias = number + m[2]
+    if entries := index.get(alias):
+        # 十二分 is "more than enough", not twelve minutes. Likewise 四十九日
+        # names a memorial day. Don't redirect a numeric count to a headword
+        # whose readings only support the lexicalized sense.
+        if m[2] in ("分", "日") and (reading := _counter_reading(m[1], m[2])):
+            if not any(e["reading"] == reading for e in entries):
+                return None
+        return alias
+    canonical = COUNTER_VARIANTS.get(m[2])
+    return number + canonical if canonical and number + canonical in index else None
 
 
 _HIRAGANA_WORD = re.compile(r"[ぁ-ゖ][ぁ-ゖゝゞー]*")
@@ -531,6 +490,10 @@ class _Morph:
         self.reading = katakana_to_hiragana(m.reading_form())
 
 
+def _is_counter(m: _Morph) -> bool:
+    return m.pos == "接尾辞" or "助数詞" in m.pos_sub2 or m.surf in SUFFIX_READINGS
+
+
 def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
     """
     Real morphological split of a Japanese sentence: Sudachi gives morpheme
@@ -575,12 +538,16 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
         else:
             groups.append([i])
 
-    def _gloss(m: _Morph, prev_te: bool, conj: bool = False) -> dict | None:
+    def _gloss(i: int, conj: bool = False) -> dict[str, Any] | None:
         """One morpheme → segment fields; None = unresolvable token (skipped).
         conj marks a て/で used as a conjunctive inside an inflection tail —
         glossed as plain "particle", not its case-particle meaning."""
+        m = toks[i]
         surf, pos, reading = m.surf, m.pos, m.reading
-        if prev_te and (g := _SUBSIDIARY.get(m.lemma)):
+        if (surf == "目" and pos == "接尾辞" and i >= 2
+                and toks[i - 2].pos_sub == "数詞" and _is_counter(toks[i - 1])):
+            return {"text": surf, "kanji_form": surf, "reading": reading, "meanings": ["ordinal suffix (Nth)"]}
+        if i and _is_te(i - 1) and (g := _SUBSIDIARY.get(m.lemma)):
             return {"text": surf, "kanji_form": surf, "reading": reading, "meanings": [g]}
         if pos == _PARTICLE_POS:
             if conj and surf in ("て", "で"):
@@ -657,10 +624,10 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
         amb["reading"] = reading
         return amb
 
-    parts: list[dict] = []
+    parts: list[dict[str, Any]] = []
     for g in groups:
         if len(g) == 1:
-            if seg := _gloss(toks[g[0]], g[0] > 0 and _is_te(g[0] - 1)):
+            if seg := _gloss(g[0]):
                 seg["_start"] = seg["_end"] = g[0]
                 parts.append(seg)
             continue
@@ -673,9 +640,12 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
         # guessed headword would be confidently wrong.
         stem_entry: dict | None = None
         for i in g:
-            seg = _gloss(toks[i], i > 0 and _is_te(i - 1), conj=ending[i])
+            seg = _gloss(i, conj=ending[i])
             if seg is None:
                 continue
+            if i == g[0] and i and toks[i - 1].pos_sub == "数詞":
+                if counter_gloss := COUNTER_GLOSSES.get(toks[i].norm):
+                    seg = {**seg, "meanings": [counter_gloss], "options": []}
             if stem_entry is None and i == g[0] and seg.get("_idx") and "options" not in seg:
                 stem_entry = seg
             # One summary gloss per part — except the conjunctive て/で's
@@ -702,9 +672,9 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
         # Whole-word reading = the morphemes' contextual readings joined —
         # 食べ+まし+た → タベマシタ → たべました, so the chip gets furigana.
         reading = "".join(toks[i].reading for i in g)
-        chip: dict[str, object] = {"text": text, "kanji_form": text, "reading": reading,
-                                   "meanings": meanings[:4], "options": lines,
-                                   "_start": g[0], "_end": g[-1]}
+        chip: dict[str, Any] = {"text": text, "kanji_form": text, "reading": reading,
+                                "meanings": meanings[:4], "options": lines,
+                                "_start": g[0], "_end": g[-1]}
         if stem_entry:
             # `_lemma` carries the entry's canonical reading (走る → はしる) —
             # the `reading` field was overwritten with the token's inflected
@@ -717,45 +687,43 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
             }
         parts.append(chip)
 
-    # Fuse bare numeral + counter into one chip ("25日", "2分", "17歳"):
-    # Sudachi splits them and the counter's own entry reading is contextually
-    # wrong (日→か where the word is にじゅうごにち), so the fused chip keeps
-    # no furigana and glosses value + counter unit instead. The counter's own
-    # inflection tail rides along — "7" + "人です" → "7人です".
-    fused: list[dict] = []
+    # Fuse a numeral with its adjacent counter; retain any inflection tail.
+    fused: list[dict[str, Any]] = []
     for p in parts:
         prev = fused[-1] if fused else None
-        if (prev is not None and prev.get("_num")
+        if (prev is not None and prev["_start"] == prev["_end"] and toks[prev["_start"]].pos_sub == "数詞"
                 and p.get("_start") == prev.get("_end", -2) + 1
-                and (toks[p["_start"]].pos == "接尾辞" or "助数詞" in toks[p["_start"]].pos_sub2)):
-            # The counter's first gloss is often a homonym sense (日→"Sunday"
-            # where the chip means "counter for days") — prefer it. When the
+                and _is_counter(toks[p["_start"]])):
+            num_surf = prev["text"]
+            counter = toks[p["_start"]]
+            value = toks[prev["_start"]].norm if has_kanji(num_surf) else num_surf
+            base = _counter_reading(value, counter.norm)
+            # Keep the existing compound lookup for indexed forms (e.g. 三本).
+            # If no such entry exists, 六 + 匹 still needs the sound change.
+            suffix = SUFFIX_READINGS.get(counter.norm)
+            if not prev.get("_num") and (not (base or (suffix and num_surf.isdecimal()))
+                                         or num_surf + p["text"] in index):
+                fused.append(p)
+                continue
+            # Prefer the counter sense over homonyms like 本 "book". When the
             # counter heads an inflection group (7人です), its endings' glosses
             # trail the fused meaning; a lone counter stays one summary gloss.
-            gloss = next((g for g in p["meanings"] if "counter" in g),
-                         (p["meanings"] or [toks[p["_start"]].surf])[0])
+            gloss = COUNTER_GLOSSES.get(counter.norm) or next((g for g in p["meanings"] if "counter" in g),
+                                                              (p["meanings"] or [counter.surf])[0])
             tail = p["meanings"][1:] if p["_end"] != p["_start"] else []
-            num_surf = prev["text"]
-            # Number x counter reading table: 2日 → ふつか, 13日 → じゅうみっか,
-            # 1人 → ひとり, 20歳 → はたち. The counter's own inflection tail
-            # (7人*です*) joins the tabled reading so ruby covers the chip.
-            # Untabled combos keep reading "" — no furigana over one that
-            # would be wrong.
-            counter = toks[p["_start"]]
-            base = _counter_reading(num_surf, counter.norm or counter.surf)
             tail_reading = "".join(toks[i].reading for i in range(p["_start"] + 1, p["_end"] + 1))
             # The counter portion of 1ヶ月 and 12か月 is always かげつ,
             # even when the numeral contracts or Sudachi reads it digit by
             # digit. Keep that suffix reading separate from a whole-chip reading.
-            if counter.norm.startswith("箇") or counter.norm in {"週間", "時間", "年間"}:
-                prev["_counter_suffix"] = (p["text"], counter.reading + tail_reading)
-            prev.update(text=num_surf + p["text"], kanji_form=prev["kanji_form"] + p["text"],
-                        reading=base + tail_reading if base else "",
-                        meanings=[f"{num_surf} · {gloss}", *tail], _end=p["_end"])
-            prev.pop("_num")  # the counter ends the numeral — "2分4秒" fuses 秒 to 4, not 分
-            prev["_fused"] = True
+            text = num_surf + p["text"]
+            chip = {"text": text, "kanji_form": text, "reading": base + tail_reading if base else "",
+                    "meanings": [f"{num_surf} · {gloss}", *tail], "_start": prev["_start"],
+                    "_end": p["_end"], "_fused": True}
+            if suffix or counter.norm.startswith("箇"):
+                chip["_counter_suffix"] = (p["text"], (suffix or counter.reading) + tail_reading)
             if p.get("options"):
-                prev["options"] = [f"{num_surf} — {num_surf}"] + p["options"]
+                chip["options"] = [f"{num_surf} — {num_surf}"] + p["options"]
+            fused[-1] = chip
             continue
         fused.append(p)
     parts = fused

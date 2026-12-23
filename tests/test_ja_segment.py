@@ -58,24 +58,24 @@ def test_stem_does_not_leak_into_chip_whitelist_fields() -> None:
         ("3", "日", "みっか"),
         ("7", "日", "なのか"),
         ("9", "日", "ここのか"),
-        ("13", "日", "じゅうみっか"),
-        ("23", "日", "にじゅうみっか"),
+        ("13", "日", "じゅうさんにち"),
+        ("23", "日", "にじゅうさんにち"),
         ("14", "日", "じゅうよっか"),
         ("20", "日", "はつか"),
-        ("12", "日", ""),  # じゅうににち is regular — no furigana over honesty
-        ("25", "日", ""),  # the S3 bug case — never にじゅうごか
+        ("12", "日", "じゅうににち"),
+        ("25", "日", "にじゅうごにち"),
         ("1", "日", ""),  # ついたち vs いちにち: leave to the entry
         ("1", "人", "ひとり"),
         ("2", "人", "ふたり"),
         ("4", "人", "よにん"),
-        ("7", "人", ""),  # しちにん is regular
+        ("7", "人", "しちにん"),
         ("4", "時", "よじ"),
         ("9", "時", "くじ"),
-        ("3", "時", ""),
+        ("3", "時", "さんじ"),
         ("20", "歳", "はたち"),
         ("10", "分", "じゅっぷん"),
-        ("15", "分", ""),  # じゅうごふん untabled
-        ("25", "歳", ""),  # にじゅうごさい is regular
+        ("15", "分", "じゅうごふん"),
+        ("25", "歳", "にじゅうごさい"),
         ("あ", "日", ""),  # not a numeral
     ],
 )
@@ -96,12 +96,39 @@ def test_counter_chip_in_sentence_and_alone() -> None:
     assert bare and bare[0]["text"] == "2日" and bare[0]["reading"] == "ふつか"
 
 
+@pytest.mark.parametrize("surface,reading", [
+    ("3本", "さんぼん"), ("11本", "じゅういっぽん"), ("30本", "さんじゅっぽん"),
+    ("六匹", "ろっぴき"), ("8杯", "はっぱい"), ("3杯", "さんばい"),
+    ("4つ", "よっつ"), ("24日間", "にじゅうよっかかん"), ("10日", "とおか"),
+    ("34日", "さんじゅうよんにち"), ("1日間", "いちにちかん"), ("3分間", "さんぷんかん"),
+    ("14人", "じゅうよにん"), ("9月", "くがつ"), ("21才", "にじゅういっさい"),
+    ("3階", "さんがい"), ("6階", "ろっかい"), ("3軒", "さんげん"), ("1泊", "いっぱく"),
+    ("0時", "れいじ"),
+    ("1日", ""), ("2.5本", ""), ("01本", ""), ("1234杯", ""),
+])
+def test_counter_readings_in_sentence(surface, reading):
+    chip = next(p for p in segment_japanese(surface + "です") if p["text"].startswith(surface))
+    expected = reading + chip["text"][len(surface):] if reading else ""
+    assert chip["reading"] == expected
+
+
+def test_calendar_breakdown_agrees_with_dictionary_dates():
+    from app.ja.segment import _kanji_number, headword_index
+
+    index = headword_index()
+    for day in range(2, 32):  # 1日 has two contextual readings
+        segments = segment_japanese(f"{day}日に行く")
+        expected = {entry["reading"] for entry in index.get(_kanji_number(day) + "日")}
+        assert segments[0]["reading"] in expected, day
+
+
 @pytest.mark.parametrize(
     "sentence,number,counter,reading",
     [
         ("4ヶ月前", "4", "ヶ月", "かげつ"),
         ("もう12ヵ月前です", "12", "ヵ月", "かげつ"),
         ("約12カ月後", "12", "カ月", "かげつ"),
+        ("約１２カ月後", "\uff11\uff12", "カ月", "かげつ"),
         ("1ケ月間", "1", "ケ月", "かげつ"),
         ("10か月", "10", "か月", "かげつ"),
         ("6箇月前", "6", "箇月", "かげつ"),
@@ -109,6 +136,8 @@ def test_counter_chip_in_sentence_and_alone() -> None:
         ("3か所で", "3", "か所で", "かしょで"),
         ("2カ国から", "2", "カ国", "かこく"),
         ("4時間前", "4", "時間", "じかん"),
+        ("123枚です", "123", "枚です", "まいです"),
+        ("3曲を歌う", "3", "曲", "きょく"),
     ],
 )
 def test_fused_counter_has_suffix_ruby(sentence, number, counter, reading) -> None:
@@ -123,12 +152,12 @@ def test_fused_counter_has_suffix_ruby(sentence, number, counter, reading) -> No
     assert chip["reading"] == ""  # The suffix isn't a pronunciation for the whole chip.
 
 
-def test_month_counter_after_fullwidth_digits() -> None:
-    from app.ja.render import segment_chip
-
-    segments = segment_japanese("約１２カ月後")
-    counter = next(s for s in segments if s["text"] == "カ月")
-    assert segment_chip(counter)["ruby"] == [{"text": "カ月", "rt": "かげつ"}]
+def test_counter_and_ordinal_glosses_are_contextual() -> None:
+    chips = segment_japanese("3本目の本")
+    assert chips[0]["meanings"] == ["3 · counter for long, cylindrical things"]
+    assert chips[1]["meanings"] == ["ordinal suffix (Nth)"]
+    assert "book" in chips[-1]["meanings"]
+    assert "eye" in segment_japanese("目が痛い")[0]["meanings"]
 
 
 @pytest.mark.parametrize(
@@ -240,6 +269,13 @@ def test_kanji_number(n: int, kanji: str) -> None:
         ("4時", "四時"),
         ("100円", "百円"),
         ("1000年", "千年"),
+        ("1ヶ月", "一ヶ月"),
+        ("1ｹ月", "一箇月"),
+        ("1つ", "一つ"),
+        ("12分", None),  # 十二分 is じゅうにぶん "more than enough"
+        ("49日", None),  # 四十九日 names a Buddhist observance
+        ("0本", None),
+        ("01回", None),
         ("25kg", None),  # untabled counter unit
         ("12345日", None),  # beyond the alias ε-range
         ("二十五日", None),  # already kanji-spelled
