@@ -216,11 +216,11 @@
 		<EsResultCard result={r} style={`animation-delay: ${Math.min(i, 8) * 40}ms`} />
 	{/each}
 
-	{#if resp.results.length >= wantResults && wantResults < MAX_RESULTS}
+	{#if (resp.results.length >= wantResults && wantResults < MAX_RESULTS) || (error && resp.results.length < wantResults)}
 		<button
 			type="button"
 			class="btn-3d"
-			onclick={showNext}
+			onclick={error ? () => runSearch(committed) : showNext}
 			title={t('showMoreTitle', { max: formatNumber(MAX_RESULTS) })}
 		>
 			<Icon name="expand-more" size={16} /> {t('showNext', { count: formatNumber(PAGE_RESULTS) })}

@@ -19,6 +19,7 @@
 	import { pushRecent } from '#lib/recent.ts';
 	import { furigana } from '#lib/furigana.svelte.ts';
 	import { transliterate } from '#lib/transliterate.svelte.ts';
+	import { romajiParam } from '#lib/share-link.ts';
 	import { typewriter } from '#lib/typewriter.svelte.ts';
 	import { formatNumber, t } from '#lib/i18n.svelte.ts';
 	import { BRAND_DESCRIPTION, BRAND_TITLE } from '#lib/brand.ts';
@@ -78,6 +79,7 @@
 	}
 
 	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.isComposing || e.keyCode === 229) return; // the keys belong to the IME
 		const el = document.activeElement;
 		const typing = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement;
 		if (!e.metaKey && !e.ctrlKey && !e.altKey && resp?.results.length) {
@@ -148,7 +150,8 @@
 		}
 		const seq = focusSeq;
 		const sn = focusSense;
-		if (!seq || !sn || !resp) {
+		// Until the URL effect has committed a new query, `resp` still holds the old results.
+		if (!seq || !sn || !resp || committedQuery.trim() !== committed) {
 			if (!seq || !sn) focusedKey = '';
 			return;
 		}
@@ -228,6 +231,7 @@
 			searching = false;
 			resp = null; // skeletons take over until the new results land
 		}
+		transliterate.force(romajiParam(sp));
 		const urlKey = `${q}|${wantResults}|${transliterate.on}`;
 		if (urlKey === handledUrl) return;
 		handledUrl = urlKey;
@@ -248,6 +252,7 @@
 	let destroyed = false;
 	onDestroy(() => {
 		destroyed = true;
+		transliterate.force(null);
 		pendingSearch?.abort();
 	});
 
@@ -299,7 +304,8 @@
 		const u = new URL(page.url.href);
 		if (v) u.searchParams.set('q', v);
 		else u.searchParams.delete('q');
-		// Manual searches drop any xref deep-link target.
+		// Manual searches drop any xref deep-link target and shared-link setting.
+		u.searchParams.delete('romaji');
 		u.searchParams.delete('seq');
 		u.searchParams.delete('sense');
 		goto(u, { reset: false });
@@ -315,6 +321,7 @@
 		// into view and highlights (see the focus effect below).
 		if (ref?.seq) {
 			const u = new URL(page.url.href);
+			u.searchParams.delete('romaji');
 			u.searchParams.set('q', v);
 			u.searchParams.set('seq', ref.seq);
 			if (ref.sno) u.searchParams.set('sense', ref.sno);
@@ -350,7 +357,8 @@
 		randomBusy = true;
 		error = '';
 		try {
-			await openRandomKanji(level, () => !destroyed);
+			const start = committed; // a search made while waiting wins over the dice
+			await openRandomKanji(level, () => !destroyed && committed === start);
 		} catch (e) {
 			error = e instanceof Error ? e.message : t('randomFailed');
 		} finally {
@@ -592,11 +600,11 @@
 		/>
 	{/each}
 
-	{#if resp.results.length >= wantResults && wantResults < MAX_RESULTS}
+	{#if (resp.results.length >= wantResults && wantResults < MAX_RESULTS) || (error && resp.results.length < wantResults)}
 		<button
 			type="button"
 			class="btn-3d"
-			onclick={showNext}
+			onclick={error ? () => runSearch(committed) : showNext}
 			title={t('showMoreTitle', { max: formatNumber(MAX_RESULTS) })}
 		>
 			<Icon name="expand-more" size={16} /> {t('showNext', { count: formatNumber(PAGE_RESULTS) })}

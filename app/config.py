@@ -14,8 +14,10 @@ from contextlib import contextmanager
 from functools import cache, wraps
 from pathlib import Path
 
+import httpx
 from dotenv import find_dotenv, load_dotenv
 from qdrant_client import QdrantClient
+from qdrant_client.http.exceptions import ResponseHandlingException
 
 from app.common.llm import PROVIDERS
 
@@ -219,6 +221,19 @@ QDRANT_QUEUE_TIMEOUT = _env_int("QDRANT_QUEUE_TIMEOUT", 5)
 class QdrantBusy(RuntimeError):
     """The process-wide Qdrant concurrency budget stayed full past the queue
     timeout. Callers translate this into a retryable 503, not a 500."""
+
+
+_UNREACHABLE = (httpx.TransportError, ConnectionError, TimeoutError)
+
+
+def is_unreachable(exc: BaseException) -> bool:
+    """A transport failure, bare or as qdrant-client wraps it. The client's
+    ResponseHandlingException also wraps response *parsing* errors (a pydantic
+    ValidationError on a schema/version mismatch) — that is a bug to log in
+    full, not a retryable outage, so only its transport `source` counts."""
+    if isinstance(exc, ResponseHandlingException):
+        return isinstance(exc.source, _UNREACHABLE)
+    return isinstance(exc, _UNREACHABLE)
 
 
 _qdrant_slots = threading.BoundedSemaphore(max(1, QDRANT_MAX_CONCURRENCY))

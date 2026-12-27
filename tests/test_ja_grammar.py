@@ -393,3 +393,8 @@ def test_providers_registered():
     from app.common.llm import PROVIDERS
 
     assert set(PROVIDERS) == {"groq", "gemini", "cohere", "nebius"}
+
+
+def test_stream_drops_leaked_control_tokens():
+    out = "".join(ge._tidy_stream(iter(["- ok\n- fine<|im", "_end|>junk\nmore"]), 5))
+    assert "junk" not in out and "<|" not in out and "fine" in out

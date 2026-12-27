@@ -25,7 +25,6 @@ from collections.abc import Callable, Generator
 from contextlib import asynccontextmanager, closing, contextmanager
 from typing import Annotated, Any, Literal, cast, get_args
 
-import httpx
 from anyio import CancelScope
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
@@ -35,7 +34,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import AfterValidator, BaseModel, Field
-from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+from qdrant_client.http.exceptions import UnexpectedResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -55,6 +54,7 @@ from app.config import (
     RATE_LIMIT_SEARCH,
     TRUSTED_PROXY_HOPS,
     QdrantBusy,
+    is_unreachable,
     qdrant_client,
     qdrant_slot,
 )
@@ -107,17 +107,6 @@ def _database_busy() -> HTTPException:
 logger = logging.getLogger("reikun.api")
 
 
-_UNREACHABLE = (httpx.TransportError, ConnectionError, TimeoutError)
-
-
-def _unreachable(exc: BaseException) -> bool:
-    """A transport failure, bare or as qdrant-client wraps it. The client's
-    ResponseHandlingException also wraps response *parsing* errors (a pydantic
-    ValidationError on a schema/version mismatch) — that is a bug to log in
-    full, not a retryable outage, so only its transport `source` counts."""
-    if isinstance(exc, ResponseHandlingException):
-        return isinstance(exc.source, _UNREACHABLE)
-    return isinstance(exc, _UNREACHABLE)
 @contextmanager
 def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None]:
     """Map a dictionary-backend failure to an HTTP error: a full Qdrant queue
@@ -131,7 +120,7 @@ def _backend_errors(what: str, detail: str, status: int = 502) -> Generator[None
     except HTTPException:
         raise
     except Exception as exc:
-        if _unreachable(exc):
+        if is_unreachable(exc):
             # Same verdict as /ready: a retryable dependency outage, not a bad gateway.
             logger.warning("%s: Qdrant unreachable (%s)", what, type(exc).__name__)
             raise HTTPException(
@@ -347,7 +336,11 @@ async def _validation_error(request: Request, exc: RequestValidationError) -> Re
     """FastAPI's 422 body, serialised ASCII-safe: the errors echo the input, and
     a lone surrogate (JSON "\\ud800") cannot be encoded as UTF-8, which turned
     the 422 into a 500. Escaping keeps the standard `detail` shape."""
-    body = json.dumps({"detail": jsonable_encoder(exc.errors())}, ensure_ascii=True, separators=(",", ":"))
+    try:
+        detail = jsonable_encoder(exc.errors())
+    except (UnicodeDecodeError, RecursionError):  # a binary or absurdly nested body: don't echo it
+        detail = jsonable_encoder([{k: v for k, v in e.items() if k != "input"} for e in exc.errors()])
+    body = json.dumps({"detail": detail}, ensure_ascii=True, separators=(",", ":"))
     return Response(body, status_code=422, media_type="application/json")
 
 

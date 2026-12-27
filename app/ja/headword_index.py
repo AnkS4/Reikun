@@ -71,11 +71,13 @@ def add_entry(index: dict[str, list[dict]], pay: dict) -> None:
         # say (Issues.md S2); is_common alone left ingest order for ties.
         "wf": round(float(pay.get("wf_score") or 0.0), 3),
     }
-    pair = (entry["kanji_form"], entry["reading"])
+    # Meanings are part of the identity: homographs such as the two グル entries
+    # share both spelling and reading.
+    identity = (entry["kanji_form"], entry["reading"], entry["meanings"])
     keys = (pay.get("kanji_form"), pay.get("reading"), *(pay.get("kanji_forms") or ()), *(pay.get("readings") or ()))
     for key in dict.fromkeys(filter(None, keys)):
         cands = index.setdefault(key, [])
-        if all((c["kanji_form"], c["reading"]) != pair for c in cands):
+        if all((c["kanji_form"], c["reading"], c["meanings"]) != identity for c in cands):
             cands.append(entry)
 
 

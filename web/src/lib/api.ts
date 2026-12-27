@@ -207,7 +207,7 @@ export function apiSearch(
 			params: { query: { q, n, ...(transliterate ? { transliterate: true } : {}) } },
 			signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	}, TIMEOUT_MS, caller);
 }
@@ -216,7 +216,7 @@ export function apiSearch(
 export function esSearch(q: string, n: number, caller?: AbortSignal): Promise<SearchResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/es/search', { params: { query: { q, n } }, signal });
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	}, TIMEOUT_MS, caller);
 }
@@ -226,7 +226,7 @@ export function esConjugations(word: string): Promise<components['schemas']['EsC
 		const { data, error, response } = await client.GET('/es/conjugations', {
 			params: { query: { word } }, signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -234,7 +234,7 @@ export function esConjugations(word: string): Promise<components['schemas']['EsC
 export function esEtymologyFacets(): Promise<LoanwordsResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/es/etymology', { signal });
-		if (!data) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -244,7 +244,7 @@ export function esEtymologyEntries(lang: string, n: number, offset: number): Pro
 		const { data, error, response } = await client.GET('/es/etymology/entries', {
 			params: { query: { lang, n, offset } }, signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -252,7 +252,7 @@ export function esEtymologyEntries(lang: string, n: number, offset: number): Pro
 export function esFamilies(): Promise<EsFamiliesResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/es/families', { signal });
-		if (!data) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -268,7 +268,7 @@ export function esExplore(
 		const { data, error, response } = await client.GET('/es/explore/{section}', {
 			params: { path: { section }, query }, signal
 		});
-		if (!data) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -276,7 +276,7 @@ export function esExplore(
 export function apiKanjiBatch(chars: string): Promise<Record<string, KanjiHover | null>> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/kanji', { params: { query: { chars } }, signal });
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -287,7 +287,7 @@ export function apiKanjiCard(char: string): Promise<KanjiCard> {
 			params: { path: { char }, query: { strokes: true } },
 			signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -295,7 +295,7 @@ export function apiKanjiCard(char: string): Promise<KanjiCard> {
 export function apiRandomKanji(level: Level): Promise<string> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/kanji/random', { params: { query: { level } }, signal });
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data.kanji;
 	});
 }
@@ -306,7 +306,7 @@ export type KanjiGroupsResponse = components['schemas']['KanjiGroupsResponse'];
 export function apiKanjiGroups(): Promise<KanjiGroupsResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/kanji/groups', { signal });
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -317,7 +317,7 @@ export function apiKanjiGroup(by: GroupKey, value: number, n = 40, offset = 0): 
 			params: { query: { by, value, n, offset } },
 			signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -325,7 +325,7 @@ export function apiKanjiGroup(by: GroupKey, value: number, n = 40, offset = 0): 
 export function apiLoanwords(): Promise<LoanwordsResponse> {
 	return call(async (signal) => {
 		const { data, error, response } = await client.GET('/loanwords', { signal });
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }
@@ -336,7 +336,7 @@ export function apiLoanwordsLang(lang: string, n = 50, offset = 0): Promise<Loan
 			params: { path: { lang }, query: { n, offset } },
 			signal
 		});
-		if (error) throw asError(error, response.status);
+		if (!response.ok || !data) throw asError(error, response.status);
 		return data;
 	});
 }

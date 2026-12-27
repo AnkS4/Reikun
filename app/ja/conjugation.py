@@ -149,6 +149,10 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
         rows_map = _V5_ROWS_IKU
     elif _GODAN_U_SPECIAL in texts:
         rows_map = _V5_ROWS_U
+    # vs-s: every potential is 〜せる (愛せる, 察せる). Stems that don't end in っ/ん
+    # (愛する, 適する, 課する) also take the godan-like 愛さない / 愛そう.
+    special = _VS_SPECIAL in texts
+    sa_row = special and bool(kana) and kana.endswith("する") and kana[-3:-2] not in ("", "っ", "ん")
     spellings: list[str] = []
     for form in (kanji, kana):
         if not form:
@@ -165,7 +169,7 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
         return []
     tables = [
         _inflect(fam, form, rows_map, vs_only_included, imp="" if _KURERU in texts else "ろ",
-                 yoi=_YOI_ADJ in texts or form == "いい")
+                 yoi=_YOI_ADJ in texts or form == "いい", special=special, sa_row=sa_row)
         for form in spellings
     ]
     tables = [t for t in tables if t]
@@ -182,7 +186,7 @@ def conjugate(pos_texts: Iterable[str], kanji: str | None, kana: str | None) -> 
 
 def _inflect(
     fam: str, form: str, rows_map: dict[str, tuple[str, ...]], vs_only_included: bool = False, imp: str = "ろ",
-    yoi: bool = False,
+    yoi: bool = False, special: bool = False, sa_row: bool = False,
 ) -> dict[str, str]:
     """One paradigm applied to ONE spelling: label → inflected surface."""
     if fam == _V5:
@@ -194,7 +198,7 @@ def _inflect(
     if fam == _VK:
         return _kuru(form)
     if fam == _VS:
-        return _suru(form, vs_only_included)
+        return _suru(form, vs_only_included, special, sa_row)
     if fam == _AR:
         return _aru_verb(form)
     return _adjective(form, yoi)
@@ -302,7 +306,7 @@ def _kuru(form: str) -> dict[str, str]:
 _KURU_STEMS = {"来": ("来", "来"), "く": ("き", "こ")}
 
 
-def _suru(form: str, included_only: bool = False) -> dict[str, str]:
+def _suru(form: str, included_only: bool = False, special: bool = False, sa_row: bool = False) -> dict[str, str]:
     """The noun+する paradigm; 為る/する with an empty stem gets the same rows.
 
     The &vs-i; phrase verbs (気がする, 〜にする) ride a predicate subset: their
@@ -330,6 +334,10 @@ def _suru(form: str, included_only: bool = False) -> dict[str, str]:
         "Imperative": stem + "しろ",
         "Conditional": stem + "すれば",
     }
+    if special:
+        full["Potential"] = stem + "せる"
+    if sa_row:
+        full |= {"Negative": stem + "さない", "Past negative": stem + "さなかった", "Volitional": stem + "そう"}
     if not included_only:
         return full
     return {k: v for k, v in full.items() if k not in ("Potential", "Passive", "Causative", "Volitional", "Imperative")}

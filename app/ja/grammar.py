@@ -170,6 +170,9 @@ def _tidy_stream(deltas: Iterator[str], max_bullets: int) -> Iterator[str]:
     blanks = 0
     for delta in deltas:
         buf += delta
+        if leak := _LEAKED_SPECIAL_TOKEN.search(buf):
+            buf = buf[:leak.start()]  # control tokens: keep what preceded them, drop the rest
+            break
         while "\n" in buf:
             raw, buf = buf.split("\n", 1)
             line = tidier.line(raw)
@@ -182,6 +185,12 @@ def _tidy_stream(deltas: Iterator[str], max_bullets: int) -> Iterator[str]:
                 yield "\n" * blanks
                 blanks = 0
             yield f"{line}\n"
+    # A leak can leave whole lines in `buf`; each still goes through the tidier.
+    *rest, buf = buf.split("\n")
+    for raw in rest:
+        if (line := tidier.line(raw)) is not None and line.strip():
+            yield "\n" * blanks + f"{line}\n"
+            blanks = 0
     if buf and (line := tidier.line(buf)) is not None and line.strip():
         # Final partial line (stream ended mid-line or cut off): no trailing
         # newline, the "cut off" marker may follow directly.

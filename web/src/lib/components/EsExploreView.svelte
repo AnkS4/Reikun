@@ -29,7 +29,9 @@
 
 	let listing = $state.raw<EsExploreResponse | null>(null);
 	let failed = $state(false);
+	let retries = $state(0);
 	$effect(() => {
+		void retries; // resubmitting an unchanged query after a failure must refetch
 		const load = esExplore(section, { q, ending, pattern, kind, page: pageNo });
 		let stale = false;
 		listing = null;
@@ -53,6 +55,7 @@
 
 	function submit(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
 		event.preventDefault();
+		if (failed) retries++;
 		const search = new URLSearchParams();
 		for (const [name, raw] of new FormData(event.currentTarget)) {
 			if (typeof raw === 'string' && raw.trim()) search.set(name, raw.trim());

@@ -129,7 +129,7 @@
 		onpointerenter={onenter}
 		onpointerleave={onleave}
 		onfocus={onfocus}
-		onblur={onblur}
+		onfocusout={onblur}
 		onclick={toggle}
 		onkeydown={keyToggle}
 	>

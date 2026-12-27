@@ -36,8 +36,10 @@ both hurt MRR on this bilingual corpus — and was removed entirely.
 """
 
 import logging
+import re
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
@@ -82,7 +84,7 @@ from app.config import (
     qdrant_client,
     qdrant_limited,
 )
-from app.ja.segment import MAX_JA_QUERY_CHARS, _counter_alias, _hiragana_alias, segment_japanese
+from app.ja.segment import MAX_JA_QUERY_CHARS, _counter_alias, _hiragana_alias, _latin_alias, segment_japanese
 from app.ja.transliterate import transliterate_query
 
 log = logging.getLogger(__name__)
@@ -453,7 +455,7 @@ def hybrid_search(query: str, num_results: int = 5, *, vectors=None) -> list[dic
 
 def route_query(query: str) -> str:
     """ja | en_word | en_sentence — which retrieval plan fits this query."""
-    if is_japanese(query):
+    if is_japanese(query) or _latin_alias(query):
         return "ja"
     # ≤3 tokens covers gloss-style queries ("to eat", "to be late",
     # "thank you", "train station"); real descriptions run longer.
@@ -581,6 +583,9 @@ def _auto_search(query: str, num_results: int, *, vectors, route: str) -> list[d
 _SEARCHERS = {"hybrid": hybrid_search, "vector": vector_search, "text": text_search}
 
 
+_HALFWIDTH_KANA = re.compile("[\uff61-\uff9f]+")
+
+
 # ── Public entry point ───────────────────────────────────────────────────────
 
 def search(
@@ -614,10 +619,15 @@ def search(
         raise ValueError(f"mode must be one of {MODES}, got {mode!r}")
     t0 = time.perf_counter()
     original = query.strip()
-    normalized = " ".join(query.split())
+    # Half-width katakana (ﾈｺ) is Japanese too. Only that block is folded: full NFKC
+    # would also rewrite the full-width spellings headwords use (Ｔシャツ).
+    normalized = _HALFWIDTH_KANA.sub(lambda m: unicodedata.normalize("NFKC", m[0]), " ".join(query.split()))
     # Romaji transliteration reads case (HOTERU → katakana ホテル), so only the
     # plain path folds case into the cache key.
-    if not transliterate:
+    headword = _latin_alias(normalized)
+    if headword:
+        normalized = headword
+    elif not transliterate:
         normalized = normalized.lower()
     too_long = None
     if len(normalized) > MAX_QUERY_CHARS:
@@ -665,6 +675,8 @@ def _search_cached(
     t0 = time.perf_counter()
     if transliterate and (kana := transliterate_query(query)) != query:
         rw = Rewrite(query, normalise(kana), "transliterate")
+    elif _latin_alias(query):
+        rw = Rewrite(query, query, "none")  # rewriting would lowercase the headword
     else:
         rw = rewrite_query(query.lower(), rewrite_mode)
     # Digit-typed counter ('25日') never text-matches its kanji-spelled
@@ -791,7 +803,7 @@ def _retrieve_rewritten(
                             for s in segments[:num_results]
                         ]
             except Exception as exc:
-                log.warning("segmentation failed for %r: %s", retrieval_query, exc)
+                log.warning("segmentation failed: %s", type(exc).__name__)
                 degraded = True
             # Segmentation runs after t3 — without its own timer its whole cost
             # (Sudachi dict load on the cold path) hides inside latency_ms.

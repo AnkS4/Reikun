@@ -104,6 +104,10 @@ def download_snapshot(url: str, api_key: str | None, collection: str, name: str,
         raise
 
 
+class _ResponseLost(Exception):
+    """The connection dropped after the whole snapshot had been sent."""
+
+
 def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) -> None:
     """POST the snapshot to the target's snapshots/upload endpoint — replaces
     the collection's data wholesale (and creates it if missing), so a retry
@@ -120,21 +124,26 @@ def upload_snapshot(url: str, api_key: str | None, collection: str, path: Path) 
              size / 2**20, url)
     def attempt() -> None:
         with path.open("rb") as f:
-            resp = httpx.post(
-                f"{url}/collections/{collection}/snapshots/upload",
-                params={"wait": "true"},
-                headers=_auth(api_key),
-                files={"snapshot": (path.name, f)},
-                timeout=_UPLOAD_TIMEOUT,
-            )
+            try:
+                resp = httpx.post(
+                    f"{url}/collections/{collection}/snapshots/upload",
+                    params={"wait": "true"},
+                    headers=_auth(api_key),
+                    files={"snapshot": (path.name, f)},
+                    timeout=_UPLOAD_TIMEOUT,
+                )
+            except (httpx.ReadError, httpx.RemoteProtocolError) as exc:
+                if f.tell() < size:
+                    raise  # cut mid-upload: safe to send again
+                raise _ResponseLost from exc
         resp.raise_for_status()
         if resp.json().get("status") != "ok":
             raise RuntimeError(f"snapshot upload rejected: {resp.text[:300]}")
     try:
         retry(attempt, name="  snapshot upload", attempts=MAX_ATTEMPTS, delay_s=RETRY_DELAY,
               retry_on=_RETRYABLE_UPLOAD)
-    except httpx.ReadTimeout:
-        log.warning("  Upload response timed out — recovery may still be running on the target; "
+    except (httpx.ReadTimeout, _ResponseLost):
+        log.warning("  Upload response lost — recovery may still be running on the target; "
                     "waiting for the collection instead of re-uploading.")
 def wait_for_target(client: QdrantClient, collection: str, expected: int,
                     *, timeout_s: float = 1800, poll_s: float = 15) -> int:

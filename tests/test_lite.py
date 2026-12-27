@@ -1438,3 +1438,20 @@ def test_lite_kanji_pages_503_when_kanji_table_unavailable(
     assert r.status_code == 503
     assert r.headers["content-type"].startswith("text/html")
     assert r.headers["cache-control"] == "no-store"
+
+
+def test_bad_offset_and_host_do_not_crash(monkeypatch):
+    monkeypatch.setattr("app.lite.WEB_BASE_URL", "https://reikun.app")
+    assert client.get("/lite/about", headers={"x-reikun-host": "[1]"}).status_code == 200
+    r = client.get("/lite/loanwords/eng", params={"offset": "²"})
+    assert r.status_code != 500
+
+
+def test_spanish_lite_404_stays_spanish():
+    r = client.get("/es/lite/nope")
+    assert r.status_code == 404 and 'href="/es/lite/about"' in r.text
+
+
+def test_emblem_is_served_by_the_api():
+    assert client.get("/icons/emblem-es-dark.svg").headers["content-type"].startswith("image/svg")
+    assert client.get("/icons/favicon.svg").status_code == 404

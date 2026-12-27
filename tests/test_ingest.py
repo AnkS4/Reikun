@@ -101,3 +101,10 @@ def test_ja_chunks_refuse_the_spanish_collection(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(ingest, "COLLECTION", "es_words")
     with pytest.raises(ValueError, match="QDRANT_COLLECTION=jmdict_chunks"):
         ingest.run(lang="ja")
+
+
+def test_reusable_trusts_the_stored_sparse_signature():
+    chunk = {"id": 1, "meanings": ["house"], "text": "casa: house", "sparse_text": "casa: edificio; house"}
+    stored = {"meanings": ["house"], "inflected_forms": [], "sparse_sig": ingest._sparse_sig(chunk)}
+    assert ingest._reusable(stored, chunk) == (True, "")
+    assert ingest._reusable(stored, {**chunk, "sparse_text": "casa: hogar; house"}) == (False, "sparse text")

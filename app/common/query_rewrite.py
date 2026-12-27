@@ -41,9 +41,11 @@ JAPANESE_RANGES = (
 _JAPANESE = re.compile(f"[{JAPANESE_RANGES}]")
 _PATTERNS = [
     re.compile(r"^(?:how (?:do|would|can) (?:you|i|we) say|how to say)\s+(?P<x>.+?)(?:\s+in japanese)?$"),
-    re.compile(r"^(?:what(?:'s| is) (?:the )?(?:japanese )?(?:word|term|verb|noun|adjective) for)\s+(?P<x>.+)$"),
-    re.compile(r"^(?:japanese (?:word |term )?for|word for|meaning of|translate)\s+(?P<x>.+)$"),
-    re.compile(r"^(?:a|an|the)\s+(?:word|term)\s+(?:for|meaning|that means)\s+(?P<x>.+)$"),
+    re.compile(r"^(?:what(?:'s| is) (?:the )?(?:japanese )?(?:word|term|verb|noun|adjective) for)\s+"
+               r"(?P<x>.+?)(?:\s+in japanese)?$"),
+    re.compile(r"^(?:japanese (?:word |term )?for|word for|meaning of|translate)\s+"
+               r"(?P<x>.+?)(?:\s+(?:in|to|into) japanese)?$"),
+    re.compile(r"^(?:a|an|the)\s+(?:word|term)\s+(?:for|meaning|that means)\s+(?P<x>.+?)(?:\s+in japanese)?$"),
 ]
 _TRAILING = re.compile(r"[\s?!.。、]+$")
 _ARTICLES = re.compile(r"^(?:a|an|the)\s+")
@@ -204,6 +206,8 @@ def _parse_llm_rewrite(raw: str, fallback: str) -> tuple[str, tuple[str, ...]]:
     if isinstance(data, dict):
         english = _clean_english(data.get("english") or data.get("gloss") or "")
         japanese = _clean_japanese(data.get("japanese") or data.get("ja") or ())
+    elif text.startswith(("{", "[", "`")):
+        english, japanese = "", ()  # broken JSON: its first line ("{") is no gloss
     else:
         # Small/older models sometimes ignore the JSON instruction. Preserve
         # the old single-gloss behaviour rather than failing the search.

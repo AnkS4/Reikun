@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n.svelte.ts';
+	import { shareUrl } from '#lib/share-link.ts';
+	import { transliterate } from '#lib/transliterate.svelte.ts';
 	import Icon from './Icon.svelte';
 
 	let { query }: { query: string } = $props();
@@ -9,12 +11,9 @@
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	// Shared link = this search only — the JLPT level is a personal preference
-	// and the result-count paging is not part of what's being shared.
-	const url = $derived.by(() => {
-		const u = new URL(page.url.origin + page.url.pathname);
-		u.searchParams.set('q', query);
-		return u.toString();
-	});
+	// and the result-count paging is not part of what's being shared. The romaji
+	// toggle is, because it changes what a Latin query finds.
+	const url = $derived(shareUrl(page.url.origin + page.url.pathname, query, transliterate.on));
 
 	function flash() {
 		copied = true;
@@ -24,7 +23,7 @@
 
 	async function share() {
 		// Native share sheet when the browser/OS provides one (typically mobile);
-		// clipboard everywhere else. Same canonical ?q= link either way.
+		// clipboard everywhere else. Same link either way.
 		if (typeof navigator.share === 'function') {
 			try {
 				await navigator.share({ title: document.title, text: query, url });

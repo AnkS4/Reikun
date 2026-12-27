@@ -57,7 +57,7 @@ if $UPLOAD; then
   # it through app.config's dotenv loader — push_snapshot takes the cloud
   # QDRANT_URL/QDRANT_API_KEY from there, and the local refresh overrides them.
   echo "Refreshing local es_words payloads (vectors reused where inputs match)…"
-  QDRANT_URL=http://localhost:6333 QDRANT_COLLECTION=es_words \
+  QDRANT_URL=http://localhost:6333 QDRANT_API_KEY= QDRANT_COLLECTION=es_words \
     uv run python -m scripts.common.ingest --lang es --update --reuse-vectors
   echo "Uploading snapshot to the cloud cluster…"
   # scripts/common/push_snapshot.py compares the target's point count with the source's and

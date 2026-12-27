@@ -1,9 +1,9 @@
 # Python
 .venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
 *.egg-info/
 *.so
 .pytest_cache/

@@ -48,7 +48,8 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Callable, Coroutine, Generator, Mapping
+from contextlib import contextmanager
 from http import HTTPStatus
 from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
@@ -70,6 +71,7 @@ from app.config import (
     TRUSTED_PROXY_HOPS,
     WEB_BASE_URL,
     QdrantBusy,
+    is_unreachable,
     qdrant_client,
 )
 from app.es.search import ES_COLLECTION
@@ -242,6 +244,17 @@ def lite_fonts_css() -> Response:
             "ETag": f'"{_FONTS_CSS_HASH}"',
         },
     )
+
+
+@router.get("/icons/{name}", include_in_schema=False)
+def lite_emblem(name: str) -> Response:
+    if not re.fullmatch(r"emblem(-es)?(-dark)?\.svg", name):
+        return Response(status_code=404)
+    try:
+        data = (_PROJECT_ROOT / "web" / "static" / "icons" / name).read_bytes()
+    except OSError:
+        return Response(status_code=404)
+    return Response(data, media_type="image/svg+xml", headers={"Cache-Control": _CACHE_STATIC})
 
 
 @router.get("/lite/licenses/{document}", response_class=PlainTextResponse, include_in_schema=False)
@@ -621,7 +634,10 @@ def _allowed_host(host: str) -> bool:
     lowered = host.lower()
     if not _HOST_RE.match(lowered):
         return False
-    name = urlsplit(f"//{lowered}").hostname or ""
+    try:
+        name = urlsplit(f"//{lowered}").hostname or ""
+    except ValueError:  # "[1]" passes _HOST_RE but is no IPv6 address
+        return False
     if name in {"reikun.app", "localhost"} or name.endswith(".reikun.app"):
         return True
     if _WEB_BASE_HOST and name == _WEB_BASE_HOST:
@@ -666,6 +682,15 @@ def _public_origin(request: Request) -> str:
     return f"{scheme}://{host}"
 
 
+def _spa_query(query: str, page_size: int) -> str:
+    """A Lite pager query (`offset`, `n`) as the SPA's 0-based `page`."""
+    params = dict(parse_qsl(query))
+    params.pop("n", None)
+    if (page := _int(params.pop("offset", ""), 0) // page_size) > 0:
+        params["page"] = str(page)
+    return urlencode(params)
+
+
 def _full_switch_url(request: Request) -> str:
     """Map the current Lite page to its full-UI equivalent."""
     if _is_es_pack(request):
@@ -678,7 +703,8 @@ def _full_switch_url(request: Request) -> str:
         if path == "/lite/history":
             return f"{base}/history"
         if path == "/lite/etymology":
-            return f"{base}/etymology?{request.url.query}" if request.url.query else f"{base}/etymology"
+            query = _spa_query(request.url.query, 20)
+            return f"{base}/etymology?{query}" if query else f"{base}/etymology"
         if path == "/lite/families":
             return f"{base}/families?{request.url.query}" if request.url.query else f"{base}/families"
         if path in {"/lite/verbs", "/lite/idioms"}:
@@ -704,7 +730,7 @@ def _full_switch_url(request: Request) -> str:
         return base
     if path == "/lite/kanji/group":
         url = f"{base}/kanji-group"
-        if query:
+        if query := _spa_query(query, 48):
             url += f"?{query}"
         return url
     if path == "/lite/kanji/random":
@@ -731,9 +757,8 @@ def _full_switch_url(request: Request) -> str:
         # SPA pages by ?page= (50/page); lite pages by ?offset= (item count).
         lw_lang = path.rsplit("/", 1)[-1]
         qs = f"lang={quote(lw_lang, safe='')}"
-        off = request.query_params.get("offset", "")
-        if off.isdigit() and int(off) > 0:
-            qs += f"&page={int(off) // 50}"
+        if (off := _int(request.query_params.get("offset", ""), 0)) > 0:
+            qs += f"&page={off // 50}"
         return f"{base}/loanwords?{qs}"
     if path == "/lite/about":
         return f"{base}/about"
@@ -876,6 +901,17 @@ def _busy_page[R: Response](response: R) -> R:
     response.headers["Retry-After"] = "1"
     response.headers["Cache-Control"] = "no-store"
     return response
+@contextmanager
+def _retryable() -> Generator[None]:
+    """Report an unreachable Qdrant like a busy one: a retryable 503, not a 502."""
+    try:
+        yield
+    except Exception as exc:
+        if is_unreachable(exc):
+            raise QdrantBusy("dictionary unreachable") from exc
+        raise
+
+
 def _error_page(
     title: str,
     message: str,
@@ -1044,7 +1080,8 @@ def lite_search(
     try:
         # Heuristic rewrite only: a Lite session is AI-free by construction,
         # whatever QUERY_REWRITE the deployment configured for the SPA.
-        resp = search(query, _SEARCH_COUNT, "auto", rewrite_mode="heuristic", transliterate=translit)
+        with _retryable():
+            resp = search(query, _SEARCH_COUNT, "auto", rewrite_mode="heuristic", transliterate=translit)
     except QdrantBusy:
         logger.warning("lite search: dictionary busy")
         busy = _finish(
@@ -1089,7 +1126,12 @@ def http_error_page(request: Request, status_code: int, detail: str, headers: Ma
         title = HTTPStatus(status_code).phrase
     except ValueError:
         title = "Error"
-    response = _error_page(title, detail or title, status_code, _read_theme(request), _controls(request), lang)
+    if _is_es_pack(request):
+        from app.lite.es import _render_page  # es imports this module
+        body = f'<h1>{esc(title)}</h1><p>{esc(detail or title)}</p>'
+        response = _render_page(request, title, body, status_code=status_code)
+    else:
+        response = _error_page(title, detail or title, status_code, _read_theme(request), _controls(request), lang)
     if headers:
         response.headers.update(headers)
     return response
@@ -1750,7 +1792,8 @@ def lite_conjugations(request: Request, word: str = "", reading: str = "") -> Re
             canonical="/lite/conjugations",
         )
     try:
-        resp = search(word, 3, "auto", rewrite_mode="off")
+        with _retryable():
+            resp = search(word, 3, "auto", rewrite_mode="off")
     except QdrantBusy:
         logger.warning("lite conjugations: dictionary busy")
         return _busy_page(_error_page(
@@ -1978,6 +2021,9 @@ def lite_kanji_group(request: Request, by: str = "", value: str = "", n: str = "
     value_label = _kg_value_label(by, _int_value, lang)
     try:
         cards = kanji_group_cards(by, str(_int_value), size, start)
+        if cards and cards["total"] and start >= cards["total"]:
+            start = (cards["total"] - 1) // size * size
+            cards = kanji_group_cards(by, str(_int_value), size, start)
     except _KANJI_TABLE_ERRORS as exc:
         return _kanji_unavailable_page(request, exc)
     if cards is None or cards["total"] == 0:
@@ -2177,7 +2223,8 @@ def lite_loanwords(request: Request) -> Response:
     theme = _read_theme(request)
     lang = _read_lang(request)
     try:
-        facets = loanword_facets()
+        with _retryable():
+            facets = loanword_facets()
     except QdrantBusy:
         logger.warning("lite loanwords facets: dictionary busy")
         return _busy_page(_error_page(
@@ -2238,7 +2285,11 @@ def lite_loanwords_lang(
     base = "/lite/loanwords/" + quote(lang, safe="")
     start = max(_int(offset, 0), 0)
     try:
-        page = loanwords_page(lang, start, size)
+        with _retryable():
+            page = loanwords_page(lang, start, size)
+            if page and page["total"] and start >= page["total"]:
+                start = (page["total"] - 1) // size * size
+                page = loanwords_page(lang, start, size)
     except QdrantBusy:
         logger.warning("lite loanwords page: dictionary busy")
         return _busy_page(_error_page(

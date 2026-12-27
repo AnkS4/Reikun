@@ -19,7 +19,7 @@ from sudachipy import Dictionary as _SudachiDictionary
 from sudachipy.tokenizer import Tokenizer as _SudachiTokenizer
 
 from app.common.embedder import warm_models
-from app.common.query_rewrite import JAPANESE_RANGES
+from app.common.query_rewrite import JAPANESE_RANGES, contains_japanese
 from app.config import COLLECTION, PROC_DIR, qdrant_client
 from app.ja.counters import COUNTER_FORMS, COUNTER_GLOSSES, COUNTER_VARIANTS, SUFFIX_READINGS
 from app.ja.counters import counter_reading as _counter_reading
@@ -253,6 +253,22 @@ def _counter_alias(query: str) -> str | None:
 
 
 _HIRAGANA_WORD = re.compile(r"[ぁ-ゖ][ぁ-ゖゝゞー]*")
+
+
+_HALFWIDTH = {c + 0xFEE0: c for c in range(0x21, 0x7F)}
+_FULLWIDTH = str.maketrans({chr(c): chr(c + 0xFEE0) for c in range(0x21, 0x7F) if chr(c).isalnum()})
+
+
+def _latin_alias(query: str) -> str | None:
+    """`Tシャツ` / `ｔシャツ` → the `Ｔシャツ` headword. JMdict spells these with
+    full-width capitals, which case folding and ASCII input both miss."""
+    if not (contains_japanese(query) and any(ch.isalpha() and ch.isascii() for ch in query.translate(_HALFWIDTH))):
+        return None
+    if _headword_index is None and not _HEADWORD_INDEX_PATH.is_file():
+        return None
+    index = headword_index()
+    spellings = (query, query.translate(_FULLWIDTH), query.upper().translate(_FULLWIDTH))
+    return next((s for s in spellings if s in index), None)
 
 
 def _hiragana_alias(query: str) -> str | None:
@@ -697,7 +713,11 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
             num_surf = prev["text"]
             counter = toks[p["_start"]]
             value = toks[prev["_start"]].norm if has_kanji(num_surf) else num_surf
-            base = _counter_reading(value, counter.norm)
+            # 3分の1 is a third, not three minutes.
+            after = toks[p["_end"] + 1:p["_end"] + 3]
+            fraction = (counter.norm == "分" and len(after) == 2 and after[0].surf == "の"
+                        and after[1].pos_sub == "数詞")
+            base = _counter_reading(value, "分の" if fraction else counter.norm)
             # Keep the existing compound lookup for indexed forms (e.g. 三本).
             # If no such entry exists, 六 + 匹 still needs the sound change.
             suffix = SUFFIX_READINGS.get(counter.norm)
@@ -710,6 +730,8 @@ def _segment_sudachi(query: str, index: TrieIndex) -> list[dict] | None:
             # trail the fused meaning; a lone counter stays one summary gloss.
             gloss = COUNTER_GLOSSES.get(counter.norm) or next((g for g in p["meanings"] if "counter" in g),
                                                               (p["meanings"] or [counter.surf])[0])
+            if fraction:
+                gloss = "parts (of a fraction)"
             tail = p["meanings"][1:] if p["_end"] != p["_start"] else []
             tail_reading = "".join(toks[i].reading for i in range(p["_start"] + 1, p["_end"] + 1))
             # The counter portion of 1ヶ月 and 12か月 is always かげつ,
@@ -851,13 +873,13 @@ _JA_RUN = re.compile(rf"(?:[0-9\uff10-\uff19]*[{JAPANESE_RANGES}\uff66-\uff9f])+
 
 def _has_separate_japanese(text: str) -> bool:
     """True when `text` has a Japanese run that starts a separate phrase —
-    after whitespace/punctuation (→ 語…, 「語」) or at the start — rather than
-    glued to Latin (Lite版, test語)."""
+    after whitespace/punctuation (→ 語…, 「語」), at the start, or with a particle
+    or other hiragana (AIを学ぶ) — rather than a noun glued to Latin (Lite版, test語)."""
     for m in _JA_RUN.finditer(text):
         if m.start() == 0:
             return True
         prev = text[m.start() - 1]
-        if prev.isspace() or not prev.isalnum():
+        if prev.isspace() or not prev.isalnum() or "\u3041" <= m.group()[0] <= "\u309f":
             return True
     return False
 
@@ -887,7 +909,8 @@ def segment_japanese(query: str) -> list[dict] | None:
     # Handle mixed text: find where Japanese ends and English begins
     match = _JA_RUN.match(query)
     suffix = query[match.end():].strip() if match else ""
-    if match and suffix and _has_separate_japanese(suffix):
+    # Punctuation or digits alone (好き。 3分の1) are no English part: parse the whole query.
+    if match and (not any(c.isalpha() for c in suffix) or _has_separate_japanese(suffix)):
         match = None
     if match:
         ja_part = match.group()
@@ -905,11 +928,11 @@ def segment_japanese(query: str) -> list[dict] | None:
             try:
                 ja_segments = _segment_sudachi(ja_part, index)
             except Exception as exc:
-                log.warning("sudachi segmentation failed for %r: %s", ja_part, exc)
+                log.warning("sudachi segmentation failed: %s", type(exc).__name__)
                 try:
                     ja_segments = _segment_bare(ja_part)
                 except Exception as exc:
-                    log.warning("sudachi tokenizer failed for %r: %s", ja_part, exc)
+                    log.warning("sudachi tokenizer failed: %s", type(exc).__name__)
                     ja_segments = None
             if not ja_segments:
                 if parts := _segment_greedy(ja_part, index):
@@ -932,12 +955,12 @@ def segment_japanese(query: str) -> list[dict] | None:
     try:
         return _segment_sudachi(query, index)
     except Exception as exc:
-        log.warning("sudachi segmentation failed for %r: %s", query, exc)
+        log.warning("sudachi segmentation failed: %s", type(exc).__name__)
     try:
         if parts := _segment_bare(query):
             return parts
     except Exception as exc:
-        log.warning("sudachi tokenizer failed for %r: %s", query, exc)
+        log.warning("sudachi tokenizer failed: %s", type(exc).__name__)
     if parts := _segment_greedy(query, index):
         for p in parts:
             p["approx"] = True

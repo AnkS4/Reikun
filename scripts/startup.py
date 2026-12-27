@@ -86,7 +86,7 @@ def check_state() -> str:
             # silently truncated results. Warn-only rather than self-heal:
             # we can't distinguish a crash from a deliberately small scope.
             log.warning("Collection looks partial — %s points < %s entries; "
-                        "a full --ingest rebuilds it.", f"{count:,}", f"{expected:,}")
+                        "`python -m scripts.common.ingest --force` rebuilds it.", f"{count:,}", f"{expected:,}")
         return "ready" if (JA_PROC / "kanji_table.json").exists() else "build"
     return "ingest" if _chunks_current() else "full"
 
@@ -159,11 +159,14 @@ def _refresh_in_place() -> None:
     rebuilds chunks and upserts the new entry ids. Soft-fails throughout:
     a host without rsync (or without the ingest dependency group) just logs
     and keeps serving what it already has."""
+    previous = read_json(REFRESH_STATUS)
+    owed = isinstance(previous, dict) and previous.get("outcome") in ("failed", "pending")
     try:
         fetch_edrdg.check_rsync_available()
     except RuntimeError as exc:
         log.info("Refresh skipped — %s", exc)
-        _refresh_status("skipped", str(exc))
+        if not owed:  # keep the record of an update still to be applied
+            _refresh_status("skipped", str(exc))
         return
     try:
         changed = fetch_edrdg.main()  # rsync retries each file itself
@@ -172,13 +175,13 @@ def _refresh_in_place() -> None:
         _refresh_status("failed", str(exc))
         return
     # The fetch records the new upstream version before the update runs, so a
-    # refresh that failed after it would otherwise read "unchanged" on every
-    # later boot and never reach the collection: retry it until it succeeds.
-    previous = read_json(REFRESH_STATUS)
-    if not changed and (not isinstance(previous, dict) or previous.get("outcome") != "failed"):
+    # refresh that failed or was killed after it would otherwise read "unchanged"
+    # on every later boot and never reach the collection: retry until it succeeds.
+    if not changed and not owed:
         log.info("Upstream unchanged — collection already current.")
         _refresh_status("unchanged")
         return
+    _refresh_status("pending")
     try:
         from scripts.ja import build_chunks  # wordfreq/Sudachi are ingest-group deps
         if not build_chunks.outputs_current():

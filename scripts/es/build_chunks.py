@@ -165,6 +165,7 @@ def _chunk(entry: dict) -> dict:
         "kanji_form": None,
         "reading": word,
         "meanings": meanings,
+        "definitions_es": meanings,  # _merge_en swaps `meanings` for English glosses
         # English exact-match keys are filled by _merge_en; native gloss
         # tokens would pollute the English arm ("red social" -> "red").
         "gloss_keys": [],
@@ -235,14 +236,13 @@ def _merge_en(chunk: dict, en_entry: dict | None) -> None:
     only ever sees English queries, exactly like Japanese/JMdict) with the
     native definitions preserved in `definitions_es` for display.
     """
+    chunk["definitions_es"] = chunk["meanings"]
     if not en_entry:
-        chunk["definitions_es"] = chunk["meanings"]
         return
     en_senses = en_entry.get("senses") or []
     en_glosses: list[str] = []
     for s in en_senses:
         _add_unique(en_glosses, s.get("glosses") or s.get("raw_glosses") or [], cap=6)
-    chunk["definitions_es"] = chunk["meanings"]
     if en_glosses:
         chunk["meanings"] = en_glosses
         chunk["gloss_keys"] = _gloss_key_set(en_glosses)

@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, Response
 from app.common.query_text import has_content
 from app.common.ratelimit import rate_limited
 from app.common.telemetry import is_head_request, record_search
-from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy
+from app.config import RATE_LIMIT_SEARCH, TRUSTED_PROXY_HOPS, QdrantBusy, is_unreachable
 from app.es.explore import (
     EXPLORE_QUERY_MAX,
     EXPRESSION_KINDS,
@@ -133,7 +133,7 @@ def _render_page(
 
 
 def _lookup_error(request: Request, lang: str, error: Exception, *, query: str = "") -> HTMLResponse:
-    busy = isinstance(error, QdrantBusy)
+    busy = isinstance(error, QdrantBusy) or is_unreachable(error)
     unavailable = isinstance(error, ExploreUnavailable)
     if not (busy or unavailable):
         logger.exception("Spanish Lite lookup failed")
@@ -434,6 +434,9 @@ def es_lite_etymology(
         return _render_page(request, title, body)
     try:
         page = es_etymology_page(lang, start, _PAGE_SIZE)
+        if page and start >= page["total"]:
+            start = (page["total"] - 1) // _PAGE_SIZE * _PAGE_SIZE
+            page = es_etymology_page(lang, start, _PAGE_SIZE)
     except Exception as exc:
         return _lookup_error(request, ui_lang, exc)
     if not page:

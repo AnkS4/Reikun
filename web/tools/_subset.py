@@ -39,11 +39,12 @@ def main() -> int:
     want = set(unicodes)
     tt = TTFont(src)
     covered = set(tt.getBestCmap().keys())
-    # Require (nearly) full coverage of the requested range, not "any overlap":
-    # clipping a couple of overlapping codepoints produced faces that claimed
-    # the whole range while holding nothing (IBM Plex Sans/JP/Mono
-    # "devanagari" splits with zero Devanagari letters), serving tofu.
-    if len(want & covered) < 0.9 * len(want):
+    # Require the script's defining letter, not "any overlap": clipping a couple of
+    # shared codepoints produced "devanagari" faces with zero Devanagari letters,
+    # serving tofu. Percent coverage doesn't work, since no IBM Plex font fills
+    # these ranges. latin-ext has no defining letter and only needs some glyph.
+    marker = next((ord(ch) for ch in "a\u0915\u3042" if ord(ch) in want), None)
+    if not (want & covered) or (marker is not None and marker not in covered):
         return 2
     opts = subset.Options()
     opts.hinting = False          # TrueType hinting carries no value for woff2

@@ -67,6 +67,8 @@ def es_explore_page(
     kind = kind if kind in EXPRESSION_KINDS else "idiom"
     key = (kind, "") if section == "idioms" else (ending, pattern)
     rows = _index(section).get(key, [])
+    if q.strip() and not needle:  # "!?" folds to nothing: no match, not "no filter"
+        rows = []
     matches: list[list[dict]] = [[], [], []]
     if needle:
         for word, row in rows:

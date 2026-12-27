@@ -27,11 +27,27 @@ import argparse
 import bz2
 import gzip
 import json
+import os
 import re
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 
 KEEP_NS = {"0", "8", "10", "828"}
 _NS = re.compile(r"<ns>(-?\d+)</ns>")
+
+
+@contextmanager
+def _replacing(dst: str) -> Iterator[str]:
+    """Write beside `dst` and rename on success: an interrupted run must not leave
+    a well-formed but truncated archive for the next step to accept."""
+    tmp = f"{dst}.tmp"
+    try:
+        yield tmp
+        os.replace(tmp, dst)
+    finally:
+        with suppress(FileNotFoundError):
+            os.remove(tmp)
 
 
 def filter_lang(src: str, dst: str, lang: str) -> None:
@@ -40,7 +56,7 @@ def filter_lang(src: str, dst: str, lang: str) -> None:
     # Cheap byte check before json.loads: lang_code sits early in each object,
     # so most lines are skipped unparsed.
     needles = (f'"lang_code":"{lang}"'.encode(), f'"lang_code": "{lang}"'.encode())
-    with gzip.open(src, "rb") as f, gzip.open(dst, "wb") as out:
+    with gzip.open(src, "rb") as f, _replacing(dst) as tmp, gzip.open(tmp, "wb") as out:
         for line in f:
             total += 1
             if total % 2_000_000 == 0:
@@ -57,7 +73,8 @@ def filter_namespaces(src: str, dst: str) -> None:
     kept = dropped = 0
     page: list[str] = []
     in_page = False
-    with bz2.open(src, "rt", encoding="utf-8") as f, bz2.open(dst, "wt", encoding="utf-8") as out:
+    with (bz2.open(src, "rt", encoding="utf-8") as f, _replacing(dst) as tmp,
+          bz2.open(tmp, "wt", encoding="utf-8") as out):
         for line in f:
             if in_page:
                 page.append(line)

@@ -227,8 +227,15 @@ def _payload(chunk: dict, sig: str) -> dict:
 def _point(chunk: dict, vector: dict, sig: str | None) -> PointStruct:
     """`sig` is the signature already computed during an --update diff, or
     None to compute it here."""
-    return PointStruct(id=int(chunk["id"]), vector=vector,
-                       payload=_payload(chunk, sig if sig is not None else chunk_sig(chunk)))
+    payload = _payload(chunk, sig if sig is not None else chunk_sig(chunk))
+    # Proof of the stored BM25 input for --reuse-vectors. Kept out of _payload so
+    # it doesn't change every chunk_sig.
+    payload["sparse_sig"] = _sparse_sig(chunk)
+    return PointStruct(id=int(chunk["id"]), vector=vector, payload=payload)
+
+
+def _sparse_sig(chunk: dict) -> str:
+    return hashlib.sha1((chunk.get("sparse_text") or chunk["text"]).encode()).hexdigest()[:16]
 
 
 def to_point(chunk: dict, dense, sparse, sig: str | None = None) -> PointStruct:
@@ -324,6 +331,8 @@ def _reusable(old_payload: dict, chunk: dict) -> tuple[bool, str]:
     """
     if ", ".join(old_payload.get("meanings") or []) != ", ".join(chunk["meanings"]):
         return False, "meanings"
+    if stored := old_payload.get("sparse_sig"):
+        return (True, "") if stored == _sparse_sig(chunk) else (False, "sparse text")
     if _sparse_source(old_payload) == (chunk.get("sparse_text") or chunk["text"]):
         return True, ""
     if "inflected_forms" in old_payload:
@@ -360,7 +369,8 @@ def reuse_vectors_upload(client, todo: list[dict], fresh_sigs: dict[int, str], s
     log.info("Reusing server-side vectors (payload-only refresh, batch=%d) …", BATCH_SIZE)
     reader = source or client
     include = PayloadSelectorInclude(include=["meanings", "kanji_form", "reading",
-                                              "kanji_forms", "readings", "text", "inflected_forms"])
+                                              "kanji_forms", "readings", "text", "inflected_forms",
+                                              "sparse_sig"])
 
     def batches():
         for batch in batched(todo, BATCH_SIZE, strict=False):

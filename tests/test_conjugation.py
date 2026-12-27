@@ -204,11 +204,19 @@ def test_vs_s_full_paradigm() -> None:
     assert rows["Dictionary"]["surface"] == "愛する"
     assert (rows["Past"]["surface"], rows["Past"]["kana"]) == ("愛した", "あいした")
     assert rows["Polite present"]["surface"] == "愛します"
-    assert rows["Negative"]["surface"] == "愛しない"
+    assert (rows["Negative"]["surface"], rows["Negative"]["kana"]) == ("愛さない", "あいさない")
+    assert rows["Potential"]["surface"] == "愛せる"
     assert rows["Te-form"]["surface"] == "愛して"
     assert rows["Causative"]["surface"] == "愛させる"
-    assert rows["Volitional"]["surface"] == "愛しよう"
+    assert rows["Volitional"]["surface"] == "愛そう"
     assert rows["Imperative"]["surface"] == "愛しろ"
+
+
+def test_vs_s_geminate_stem_keeps_shi() -> None:
+    rows = row_map(["suru verb - special class"], "察する", "さっする")
+    assert rows["Potential"]["surface"] == "察せる"
+    assert rows["Negative"]["surface"] == "察しない"
+    assert rows["Volitional"]["surface"] == "察しよう"
 
 
 def test_vs_i_predicate_subset() -> None:

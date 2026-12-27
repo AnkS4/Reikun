@@ -25,6 +25,8 @@ export function togglePref(key: string, cookie: string, fallback: boolean) {
 		return local === 'on' ? true : local === 'off' ? false : fallback;
 	};
 	let on = $state(stored());
+	// A shared link's setting: applies while that link is open, never saved.
+	let forced = $state<boolean | null>(null);
 	const apply = () => {
 		if (browser) safeCookie.set(`${cookie}=${on ? '1' : '0'}; path=/; max-age=${COOKIE_AGE}; samesite=lax`);
 	};
@@ -44,14 +46,22 @@ export function togglePref(key: string, cookie: string, fallback: boolean) {
 			}
 		});
 	}
+	const set = (value: boolean) => {
+		forced = null;
+		on = value;
+		safeStorage.set(key, on ? 'on' : 'off');
+		apply();
+	};
 	return {
 		get on() {
-			return on;
+			return forced ?? on;
+		},
+		set,
+		force(value: boolean | null) {
+			forced = value;
 		},
 		toggle() {
-			on = !on;
-			safeStorage.set(key, on ? 'on' : 'off');
-			apply();
+			set(!(forced ?? on));
 		}
 	};
 }

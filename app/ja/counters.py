@@ -44,8 +44,9 @@ COUNTER_GLOSSES = {
 
 
 def counter_reading(num: str, counter: str) -> str:
-    """Whole-chip reading for a supported integer, otherwise leave it open."""
-    if counter not in _WHOLE_COUNTERS and counter not in _H_COUNTERS:
+    """Whole-chip reading for a supported integer, otherwise leave it open.
+    The pseudo-counter "分の" is the 分 of a fraction (3分の1, さんぶんのいち)."""
+    if counter != "分の" and counter not in _WHOLE_COUNTERS and counter not in _H_COUNTERS:
         return ""
     if len(num) > 2 or not num.isdecimal():
         return ""
@@ -58,6 +59,8 @@ def counter_reading(num: str, counter: str) -> str:
     regular = prefix + digit
     contracted = prefix + _CONTRACTED.get(unit, digit) if unit else prefix[:-1] + "っ"
 
+    if counter == "分の":
+        return regular + "ぶん"
     if counter in _H_COUNTERS:
         plain, voiced, stopped = _H_COUNTERS[counter]
         if unit in (0, 1, 6, 8):

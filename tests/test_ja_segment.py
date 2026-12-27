@@ -4,6 +4,8 @@ reads `_stem` lives behind a Qdrant-bound search."""
 
 import pytest
 
+from app.ja import retrieval, segment
+from app.ja.headword_index import add_entry
 from app.ja.segment import segment_japanese
 
 
@@ -319,3 +321,32 @@ def test_tokenizer_is_safe_under_concurrency() -> None:
         results = list(pool.map(lambda s: (s, segment_japanese(s), morph_hint(s)), work))
     for s, segs, hint in results:
         assert (segs, hint) == expected[s]
+
+
+@pytest.mark.parametrize("query", ["Ｔシャツ", "ｔシャツ", "Tシャツ", "tシャツ"])
+def test_latin_headwords_match_their_capitalised_spelling(query):
+    assert segment._latin_alias(query) == "Ｔシャツ"
+    assert retrieval.route_query(query) == "ja"
+
+
+@pytest.mark.parametrize("query", ["日本のAIを学ぶ", "私はTVを見る"])
+def test_particles_glued_to_latin_are_parsed(query: str) -> None:
+    texts = [s["text"] for s in segment_japanese(query)]
+    assert "を" in texts and "".join(texts) == query
+
+
+@pytest.mark.parametrize("query", ["猫が好き。", "元気ですか\uff1f"])
+def test_trailing_punctuation_makes_no_chip(query: str) -> None:
+    assert all(any(c.isalnum() for c in s["text"]) for s in segment_japanese(query))
+
+
+@pytest.mark.parametrize(("query", "reading"), [("3分の1", "さんぶん"), ("2分の1", "にぶん")])
+def test_fraction_is_not_read_as_minutes(query: str, reading: str) -> None:
+    assert segment_japanese(query)[0]["reading"] == reading
+
+
+def test_index_keeps_homographs_with_the_same_reading() -> None:
+    index: dict[str, list[dict]] = {}
+    for meaning in ("accomplice", "guru", "guru"):
+        add_entry(index, {"reading": "グル", "meanings": [meaning]})
+    assert [e["meanings"] for e in index["グル"]] == [["accomplice"], ["guru"]]

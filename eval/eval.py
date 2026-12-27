@@ -359,8 +359,8 @@ def write_category_report(rows: list[dict], meta: dict, out_dir) -> tuple[Path, 
           format_category_table(rows) + "\n",
           "\n| subset | n | Hit@1 | Hit@2 | Hit@5 |", "|---|---|---|---|---|"]
     for cat, cn, h1, h2, h5 in summary:
-        md.append(f"| {cat} | {cn} | {h1} ({100 * h1 / cn:.1f}%) | {h2} | {h5} |")
-    md.append(f"| **ranking total** | **{n}** | **{totals['hit1']} ({100 * totals['hit1'] / n:.1f}%)** "
+        md.append(f"| {cat} | {cn} | {h1} ({100 * h1 / max(cn, 1):.1f}%) | {h2} | {h5} |")
+    md.append(f"| **ranking total** | **{n}** | **{totals['hit1']} ({100 * totals['hit1'] / max(n, 1):.1f}%)** "
               f"| **{totals['hit2']}** | **{totals['hit5']}** |")
     md += ["\n## Misses (expected answer not at rank 1)\n"]
     ranking_rows = [r for r in rows if r.get("expected") and r["rank"] != 1
@@ -754,9 +754,10 @@ def judge(sentence: str, level: str, explanation: str) -> dict:
     user = f"Learner level: {level}\nSentence: {sentence}\n\nExplanation:\n{explanation}"
     raw = chat(JUDGE_SYSTEM, user, max_tokens=900)  # cap must cover gpt-oss reasoning + the JSON verdict
     try:
-        return json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+        verdict = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
     except (ValueError, json.JSONDecodeError):
-        return {"level_fit": None, "accuracy": None, "comment": raw.strip()[:200]}
+        verdict = {"comment": raw.strip()[:200]}
+    return {"level_fit": None, "accuracy": None, "comment": "", **verdict}
 
 
 def llm_evaluate(sentences: list[dict]) -> list[dict]:

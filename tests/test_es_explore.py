@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 
 from app.api import app
 from app.es import explore as es_explore
+from scripts.es import build_chunks
 from scripts.es.build_explore import build_idioms, build_verbs
 
 client = TestClient(app)
@@ -119,3 +120,12 @@ def test_missing_index_is_an_outage_and_recovers_when_restored(monkeypatch, tmp_
         assert response.json()["results"][0]["word"] == "pensar"
     finally:
         es_explore._index.cache_clear()
+
+
+def test_chunk_without_english_match_keeps_native_definition():
+    chunk = build_chunks._chunk({"word": "popular", "pos": "verb", "senses": [{"glosses": ["Hacer popular."]}]})
+    assert chunk["definitions_es"] == ["Hacer popular."]
+
+
+def test_punctuation_only_query_matches_nothing():
+    assert es_explore.es_explore_page("idioms", q="!?")["total"] == 0

@@ -246,3 +246,15 @@ def test_non_provider_error_does_not_trip_the_breaker(monkeypatch: pytest.Monkey
     monkeypatch.setattr(grammar_explain, "_complete", bad_request)
     assert query_rewrite.rewrite_query("a word for feeling very tired", "auto").failed
     assert not query_rewrite._breaker_open()
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("what is the word for cat in japanese", "cat"),
+    ("translate dog to japanese", "dog"),
+])
+def test_heuristic_strips_trailing_language(query, expected):
+    assert query_rewrite.heuristic_rewrite(query) == expected
+
+
+def test_broken_json_reply_falls_back():
+    assert query_rewrite._parse_llm_rewrite('{\n "english": "cat",\n}', "") == ("", ())

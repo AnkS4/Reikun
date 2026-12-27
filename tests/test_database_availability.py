@@ -56,3 +56,15 @@ def test_readiness_does_not_cache_a_busy_response(monkeypatch):
         assert response.status_code == 503
         assert response.headers["retry-after"] == "1"
         assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/lite/search?q=cat", "/lite/loanwords", "/es/lite/search?q=casa"])
+def test_lite_answers_an_unreachable_database_with_503(path):
+    # conftest pins an unreachable Qdrant
+    r = client.get(path)
+    assert r.status_code == 503 and r.headers["retry-after"] == "1"
+
+
+def test_binary_body_is_a_422():
+    r = client.post("/feedback", content=b"\xff", headers={"content-type": "text/plain"})
+    assert r.status_code == 422
