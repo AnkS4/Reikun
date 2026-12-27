@@ -9,11 +9,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Japanese headword audio**: 20,108 common headwords now show a Listen button in the full Japanese edition, backed by 18,225 reviewed synthetic clips on `audio.reikun.app`. Clips load only on press, play one at a time, and carry a “Synthetic voice · VOICEVOX Nemo” credit. Lite and the Spanish edition add no playback control. The clips are hosted separately from the Apache-2.0 source and are not offered for reuse.
+- **Romaji link sharing**: shared links to Japanese searches with romaji input now include `?romaji=1` to preserve the transliterate setting, so the recipient opens with the same search mode.
 
 ### Changed
 - Refreshed runtime, development and transitive Python dependencies, the uv build toolchain, the Compose Qdrant image, the web packages, and the pinned CI actions.
 
 ### Fixed
+- Spanish verb definitions are now populated during chunk build: 4,419 fewer entries have empty Spanish glosses (8,828 → 4,419 empty).
+- Capitalised fullwidth Latin headwords (Ｔシャツ, Ｘ線) are now found when searched with lowercase input by checking the headword index before lowercasing.
+- Special-class する verbs now conjugate with potential せる and sa-row forms (愛さない/愛そう) when the stem does not end in っ or ん.
+- Japanese sentence parsing no longer glues Latin text to adjacent Japanese when the Japanese run starts with a hiragana particle or the Latin part contains digits.
+- Spanish vector reuse during refresh now checks a stored sparse signature hash instead of recomputing the form list, avoiding false-positive mismatches.
+- Refresh retry logic now writes pending status when a change is detected, retries on pending or failed status, and prevents skip from overwriting a pending refresh.
+- Lite search and loanwords routes now wrap Qdrant calls in a retryable context that maps unreachable errors to 503 QdrantBusy instead of 502.
+- Lite error handling now validates integer parameters to prevent overflow, catches `urlsplit` ValueError, and handles UnicodeDecodeError and RecursionError in the 422 handler.
+- Lite navigation now converts offset to page correctly, clamps out-of-range offsets, renders Spanish error pages in Spanish edition, and serves emblem icons from `/icons/` path.
+- Spanish explore view now returns empty rows for punctuation-only queries instead of attempting a search.
+- Query rewrite patterns now strip trailing "in japanese" / "to japanese" / "into japanese" phrases, LLM stream control token check starts at `<|`, and level_fit/accuracy default to None instead of zero.
+- Malformed LLM JSON responses that start with `{` but fail to parse now return an empty fallback instead of raising an exception.
+- Japanese fraction readings now pass a 分の pseudo-counter when the counter is 分 followed by の and another numeral (e.g., 三分の一).
+- Headword deduplication now includes meanings in the identity tuple, not just spelling and reading, to properly distinguish homographs.
+- Half-width katakana input is now NFKC-normalized before routing, so `ｱｲｳｴｵ` matches the same entries as full-width `アイウエオ`.
+- Web API wrappers now check `!response.ok || !data` in all error paths instead of just `!response.ok`, preventing empty-body errors from being treated as success.
+- Random kanji selection now records the committed query at click time and checks it in the stillHere predicate, preventing navigation to a stale kanji.
+- Cross-reference scroll focus now includes a committedQuery trim check in its early-return condition, so focus is properly managed after searches.
+- IME composition now properly blocks window keyboard shortcuts by checking `e.isComposing || e.keyCode === 229` before handling arrow keys.
+- Show-next retry UI now appears when `error && resp.results.length < wantResults`, and Spanish explore view properly increments the retries state.
+- Kanji tooltip tab-out behavior now uses `onfocusout` instead of `onblur` for proper focus handling when tabbing to child elements.
+- Font coverage tool now checks for the presence of a defining letter (a/क/あ) instead of calculating percent coverage, which was misleading for sparse subset ranges.
+- Partial collection warning now recommends `--force` instead of plain `--ingest` for rebuilding.
+- Snapshot upload now catches `ReadError` and `RemoteProtocolError` after full send, preventing spurious upload failures.
+- Spanish data sync script now blanks `QDRANT_API_KEY` when writing Cloud Run config, preventing local API key leakage.
+- Spanish filter_dumps script now uses atomic writes with a temporary file to prevent partial writes on interruption.
+- Eval script now guards divide-by-zero when computing metrics with zero denominators.
+- Trailing punctuation on Japanese chip labels now uses `c.isalpha()` check instead of `c.isalnum()`, properly trimming punctuation.
 - Japanese counter breakdowns now handle sound changes such as `3本` (さんぼん) and `六匹` (ろっぴき), distinguish `23日` (にじゅうさんにち) from `24日` (にじゅうよっか), and gloss `目` after a count as an ordinal. Standalone counter searches recognize more dictionary spellings.
 - Japanese sentence breakdowns show `かげつ` over `ヶ月` in `4ヶ月前` and recognize alternate month-counter spellings. Counters with a known reading can show furigana even when the numeral's pronunciation is uncertain.
 - Japanese and Spanish now keep separate search histories. Full and Lite still share history within each edition.
